@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070b0a" />
+  <title>Easy Kanakk • ഈസി കണക്ക്</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Malayalam:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', 'Noto Sans Malayalam', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .glass-dark {
+      background: radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.28) 0%, rgba(6, 78, 59, 0.22) 38%, rgba(10, 14, 18, 0.98) 80%);
+      border: 1px solid rgba(34, 197, 94, 0.22);
+      box-shadow: 0 12px 35px -10px rgba(16, 185, 129, 0.22);
+    }
+    .glass-card {
+      background: #121716;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .light-mode .glass-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+    }
+    .light-mode .glass-dark {
+      background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .voice-orb {
+      background: radial-gradient(circle at 35% 30%, #86efac 0%, #22c55e 45%, #15803d 100%);
+      box-shadow: 0 0 26px rgba(34, 197, 94, 0.55), 0 4px 14px rgba(0, 0, 0, 0.6);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-[#030504] text-slate-100 transition-colors" id="bodyRoot">
+  <div id="appShell" class="w-full max-w-[440px] min-h-screen flex flex-col bg-[#070b0a] relative border-x border-white/5 shadow-2xl">
+    <!-- STICKY HEADER -->
+    <header id="appHeader" class="sticky top-0 z-30 bg-[#070b0a]/95 backdrop-blur-md border-b border-white/5 px-4 pt-3 pb-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-black text-sm shrink-0">EK</div>
+          <div class="min-w-0">
+            <h1 class="text-sm font-black tracking-tight truncate">Mabroook Market</h1>
+            <p class="text-[10px] font-bold tracking-wider uppercase text-emerald-400">Easy Kanakk • Riffa, Bahrain</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="togglePrivacyMode()" id="privacyBtn" title="Hide/Show Amounts" class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-xs flex items-center justify-center">👁️</button>
+          <button type="button" onclick="toggleTheme()" id="themeBtn" title="Toggle Light/Dark Mode" class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-xs flex items-center justify-center">☀️</button>
+          <div class="inline-flex rounded-xl bg-slate-900 p-0.5 border border-slate-800">
+            <button type="button" id="langMlBtn" onclick="setLang('ml')" class="px-2 py-1 text-[10px] font-extrabold rounded-lg bg-emerald-500 text-slate-950">മലയാളം</button>
+            <button type="button" id="langEnBtn" onclick="setLang('en')" class="px-2 py-1 text-[10px] font-extrabold rounded-lg text-slate-300">EN</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-2.5 flex items-center justify-between gap-2">
+        <button type="button" onclick="openDailyClosingModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-xs font-extrabold text-amber-300">
+          📊 <span id="hdrReportLbl">Auto Daily Sheet</span>
+        </button>
+        <button type="button" onclick="openCounterQrModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
+          <span>🇧🇭 BHD • BenefitPay QR</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- TOAST -->
+    <div id="toastBanner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-2xl border border-emerald-500/50 flex items-center gap-2 max-w-[92%]">
+      <span id="toastIcon">✅</span>
+      <span id="toastText">Saved</span>
+    </div>
+
+    <!-- MAIN -->
+    <main id="mainContent" class="flex-1 px-4 pt-3.5 pb-28 space-y-3.5 overflow-y-auto"></main>
+
+    <!-- ULTRA-PREMIUM BOTTOM NAV WITH FLOATING CENTER AI VOICE ORB -->
+    <nav id="bottomNav" class="fixed bottom-0 w-full max-w-[440px] bg-[#0a0f0e]/95 backdrop-blur-xl border-t border-white/5 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30">
+      <button type="button" onclick="setTab('home')" id="nav-home" class="flex flex-col items-center justify-center py-1 rounded-2xl text-emerald-400 font-extrabold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[9px] mt-1">Home</span>
+      </button>
+      <button type="button" onclick="setTab('customers')" id="nav-customers" class="flex flex-col items-center justify-center py-1 rounded-2xl text-slate-400 font-bold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span class="text-[9px] mt-1">പറ്റ്</span>
+      </button>
+
+      <!-- CENTER GLOWING EMERALD AI VOICE BUTTON -->
+      <div class="flex flex-col items-center justify-center -mt-7">
+        <button type="button" onclick="openAiVoiceModal()" title="AI Voice Entry" class="voice-orb w-14 h-14 rounded-full text-slate-950 flex items-center justify-center border-4 border-[#0a0f0e] active:scale-95 transition">
+          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 01-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z"/>
+          </svg>
+        </button>
+      </div>
+
+      <button type="button" onclick="setTab('suppliers')" id="nav-suppliers" class="flex flex-col items-center justify-center py-1 rounded-2xl text-slate-400 font-bold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <span class="text-[9px] mt-1">സപ്ലയർ</span>
+      </button>
+      <button type="button" onclick="setTab('settings')" id="nav-settings" class="flex flex-col items-center justify-center py-1 rounded-2xl text-slate-400 font-bold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[9px] mt-1">കണക്ക്</span>
+      </button>
+    </nav>
+
+    <!-- MODAL -->
+    <div id="modalBackdrop" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-40 hidden flex items-end justify-center">
+      <div class="bg-white text-slate-900 w-full max-w-[440px] rounded-t-3xl p-4 pb-6 shadow-2xl max-h-[92vh] overflow-y-auto space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <h3 id="modalTitle" class="text-base font-extrabold text-slate-900">Modal</h3>
+          <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center">✕</button>
+        </div>
+        <div id="modalBody" class="space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== SUPABASE CLOUD CONFIG ====================
+    const SUPABASE_URL = 'https://ghviaimzopuznwwgegzj.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_j6X4rIfEDGC7wExcyyUGGQ_BTfPjKhK';
+    let supabaseClient = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (err) {
+      console.warn('Supabase init error:', err);
+    }
+
+    const STORAGE_KEY = 'easy_kanakk_prod_v1';
+
+    const DEFAULT_STATE = {
+      lang: 'ml',
+      theme: 'dark',
+      privacyHidden: false,
+      activeTab: 'home',
+      expandedCustId: null,
+      custSearch: '',
+      decimals: 3,
+      currency: 'BHD',
+      upiOrBenefitId: '35304893@benefit',
+      cashAccounts: [
+        { id: 'ca_drawer', nameMl: 'ഡ്രോയർ ക്യാഷ്', nameEn: 'Drawer Cash', balance: 138.000 },
+        { id: 'ca_shelf', nameMl: 'ഷെൽഫ് ക്യാഷ്', nameEn: 'Shelf Cash', balance: 303.000 },
+        { id: 'ca_owner', nameMl: 'ഓണർക്ക് നൽകിയ ക്യാഷ്', nameEn: 'Given to Owner', balance: 110.000 }
+      ],
+      benefitPayToday: 301.000,
+      cashExpensesToday: 70.350,
+      specialItems: [
+        { id: 'sp1', nameMl: 'സിഗരറ്റ് (Cigarette)', nameEn: 'Cigarette', openingStock: 50, closingStock: 42, unitPrice: 1.500 },
+        { id: 'sp2', nameMl: 'കാർഡ് (Card)', nameEn: 'Card', openingStock: 30, closingStock: 24, unitPrice: 1.000 }
+      ],
+      customers: [
+        {
+          id: 'c_3156',
+          name: 'House 3156 (Riffa)',
+          phone: '+973 3530 4893',
+          balance: 65.000,
+          bills: [
+            { billNo: '107474', date: '16-12-2026', isoDate: '2026-12-16', ob: 58.350, current: 6.650, total: 65.000, type: 'credit', items: 'Gold Cone x2, General, Anchor Milk 900g' },
+            { billNo: 'PAY-19', date: '14-12-2026', isoDate: '2026-12-14', ob: 78.350, current: -20.000, total: 58.350, type: 'paid', items: 'BenefitPay Received' },
+            { billNo: '107432', date: '12-12-2026', isoDate: '2026-12-12', ob: 63.850, current: 14.500, total: 78.350, type: 'credit', items: 'Almarai Milk, Bread, Eggs, Juice' }
+          ]
+        },
+        {
+          id: 'c_204',
+          name: 'റഷീദ് (Flat 4)',
+          phone: '+973 3611 2244',
+          balance: 18.500,
+          bills: [
+            { billNo: '107460', date: '15-12-2026', isoDate: '2026-12-15', ob: 12.000, current: 6.500, total: 18.500, type: 'credit', items: 'Milk, Bread, Eggs' },
+            { billNo: 'PAY-14', date: '13-12-2026', isoDate: '2026-12-13', ob: 22.000, current: -10.000, total: 12.000, type: 'paid', items: 'Cash Paid' }
+          ]
+        }
+      ],
+      suppliers: [
+        {
+          id: 's_bp',
+          name: 'Bahrain Pharmacy & General Store',
+          bills: [
+            { invNo: 'GS-26-13871', date: '09/09/2026', total: 45.197, paid: 20.000, note: 'Handwritten: 20.000 paid on 15-12-26' }
+          ]
+        },
+        {
+          id: 's_ahmadi',
+          name: 'Ahmadi Industries (Pepsi / Aquafina)',
+          bills: [
+            { invNo: '242012262', date: '16/08/2026', total: 30.000, paid: 30.000, note: 'Receipt #245022422 • Online Paid' }
+          ]
+        }
+      ],
+      entries: [
+        { id: 'e1', title: 'House 3156 (Bill #107474)', sub: 'OB: 58.350 + Bill: 6.650 = 65.000 BHD', amount: 6.650, type: 'credit' },
+        { id: 'e2', title: 'Bahrain Pharmacy (GS-26-13871)', sub: 'AI Scan • 20.000 Paid (Due: 25.197)', amount: 20.000, type: 'expense' }
+      ],
+      stmtFilter: {
+        custId: 'c_3156',
+        fromDate: '2026-12-01',
+        toDate: '2026-12-19',
+        sortOrder: 'desc',
+        includeQr: true,
+        qrRail: 'BenefitPay'
+      }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...parsed };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('LocalStorage save failed:', e);
+      }
+    }
+
+    const appState = loadState();
+
+    // ==================== HELPERS ====================
+    function fmt(val) {
+      return `${Number(val || 0).toFixed(appState.decimals)} ${appState.currency}`;
+    }
+
+    function maskFmt(val) {
+      return appState.privacyHidden ? `•••••• ${appState.currency}` : fmt(val);
+    }
+
+    function accLabel(a) {
+      return appState.lang === 'ml' ? (a.nameMl || a.nameEn) : (a.nameEn || a.nameMl);
+    }
+
+    function showBanner(msg, isWarn = false) {
+      const b = document.getElementById('toastBanner');
+      if (!b) return;
+      document.getElementById('toastIcon').textContent = isWarn ? '⚠️' : '✅';
+      document.getElementById('toastText').textContent = msg;
+      b.classList.remove('hidden');
+      clearTimeout(window._tb);
+      window._tb = setTimeout(() => b.classList.add('hidden'), 2800);
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+
+    function togglePrivacyMode() {
+      appState.privacyHidden = !appState.privacyHidden;
+      saveState();
+      renderAll();
+      showBanner(appState.privacyHidden ? 'എല്ലാ തുകകളും മറച്ചു (Privacy Mode ON)' : 'എല്ലാ തുകകളും കാണിക്കുന്നു (Privacy Mode OFF)');
+    }
+
+    function setLang(l) {
+      appState.lang = l;
+      saveState();
+      renderAll();
+    }
+
+    function setTab(t) {
+      appState.activeTab = t;
+      saveState();
+      renderAll();
+    }
+
+    function applyTheme() {
+      const body = document.getElementById('bodyRoot');
+      const shell = document.getElementById('appShell');
+      const header = document.getElementById('appHeader');
+      const nav = document.getElementById('bottomNav');
+      const btn = document.getElementById('themeBtn');
+      const pBtn = document.getElementById('privacyBtn');
+      if (pBtn) pBtn.textContent = appState.privacyHidden ? '🙈' : '👁️';
+      if (appState.theme === 'light') {
+        body.className = 'min-h-screen flex justify-center bg-slate-200 text-slate-900 light-mode';
+        shell.className = 'w-full max-w-[440px] min-h-screen flex flex-col bg-slate-50 relative border-x border-slate-300 shadow-2xl';
+        header.className = 'sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 pt-3 pb-3 text-slate-900';
+        nav.className = 'fixed bottom-0 w-full max-w-[440px] bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30';
+        if (btn) btn.textContent = '🌙';
+      } else {
+        body.className = 'min-h-screen flex justify-center bg-[#030504] text-slate-100';
+        shell.className = 'w-full max-w-[440px] min-h-screen flex flex-col bg-[#070b0a] relative border-x border-white/5 shadow-2xl';
+        header.className = 'sticky top-0 z-30 bg-[#070b0a]/95 backdrop-blur-md border-b border-white/5 px-4 pt-3 pb-3';
+        nav.className = 'fixed bottom-0 w-full max-w-[440px] bg-[#0a0f0e]/95 backdrop-blur-xl border-t border-white/5 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30';
+        if (btn) btn.textContent = '☀️';
+      }
+    }
+
+    function toggleTheme() {
+      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+      renderAll();
+    }
+
+    // ==================== SUPABASE CONNECTION TEST ====================
+    async function testSupabaseConnection() {
+      if (!supabaseClient) {
+        showBanner('Supabase client not initialized', true);
+        return;
+      }
+      try {
+        const { error } = await supabaseClient.from('shops').select('id').limit(1);
+        if (error) throw error;
+        showBanner('Supabase Cloud Connected Successfully! ☁️✅');
+      } catch (err) {
+        console.warn('Supabase test error:', err);
+        showBanner('Cloud check: ' + (err.message || 'Check connection'), true);
+      }
+    }
+
+    // ==================== MODALS ====================
+    function openAutoObBillModal(preselectedId = '') {
+      const isMl = appState.lang === 'ml';
+      const firstCust = appState.customers.find(c => c.id === preselectedId) || appState.customers[0];
+      const currentOb = firstCust ? firstCust.balance : 0;
+      const defaultTotal = currentOb + 6.650;
+
+      openModal(
+        isMl ? '🧾 പുതിയ പറ്റ് ബിൽ (Auto-OB Card)' : '🧾 New Credit Bill (Auto-OB)',
+        `
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">${isMl ? 'കസ്റ്റമർ / House No' : 'Customer / House No'}</label>
+          <select id="obCustSelect" onchange="recalcObCard()" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 text-xs font-extrabold bg-white">
+            ${appState.customers.map(c => `<option value="${c.id}" ${c.id === firstCust.id ? 'selected' : ''}>${c.name} (OB: ${fmt(c.balance)})</option>`).join('')}
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">POS Bill No</label>
+            <input id="obBillNo" type="text" value="${Math.floor(107475 + Math.random() * 50)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-extrabold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">${isMl ? 'പുതിയ ബിൽ തുക' : 'Current Bill'}</label>
+            <input id="obCurrAmt" type="number" step="any" value="6.650" oninput="recalcObCard()" class="w-full px-3 py-2 rounded-xl border-2 border-emerald-500 text-base font-black tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">${isMl ? 'സാധനങ്ങൾ' : 'Items'}</label>
+          <input id="obItems" type="text" value="Gold Cone x2, General, Anchor Milk" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold" />
+        </div>
+        <div class="rounded-2xl overflow-hidden border-2 border-slate-900 bg-white shadow-md">
+          <div class="bg-slate-950 text-white px-3.5 py-2 flex items-center justify-between text-[11px]">
+            <span class="font-extrabold text-emerald-400">Mabroook Market • Riffa</span>
+            <span>19-12-2026</span>
+          </div>
+          <div class="p-3 space-y-1.5 text-xs tabular-nums">
+            <div class="flex justify-between"><span class="text-slate-500 font-bold">Old Balance (OB):</span><span id="obCardOld" class="font-extrabold">${fmt(currentOb)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500 font-bold">Current Bill:</span><span id="obCardCurr" class="font-extrabold text-rose-600">+6.650 BHD</span></div>
+            <div class="border-t border-slate-200 pt-1.5 flex justify-between text-sm"><span class="font-black">New Total Due:</span><span id="obCardTotal" class="font-black text-emerald-700">${fmt(defaultTotal)}</span></div>
+          </div>
+        </div>
+        <button type="button" onclick="saveAndSendAutoObBill()" class="w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">
+          📲 Save & Send Auto-OB Card
+        </button>
+        `
+      );
+    }
+
+    function recalcObCard() {
+      const cust = appState.customers.find(c => c.id === document.getElementById('obCustSelect')?.value);
+      const ob = cust ? cust.balance : 0;
+      const curr = parseFloat(document.getElementById('obCurrAmt')?.value || '0') || 0;
+      document.getElementById('obCardOld').textContent = fmt(ob);
+      document.getElementById('obCardCurr').textContent = `+${fmt(curr)}`;
+      document.getElementById('obCardTotal').textContent = fmt(ob + curr);
+    }
+
+    function saveAndSendAutoObBill() {
+      const cust = appState.customers.find(c => c.id === document.getElementById('obCustSelect')?.value);
+      const billNo = document.getElementById('obBillNo')?.value || 'NEW';
+      const curr = parseFloat(document.getElementById('obCurrAmt')?.value || '0');
+      const items = document.getElementById('obItems')?.value || 'Delivery Bill';
+      if (!cust || isNaN(curr) || curr <= 0) return;
+      const ob = cust.balance;
+      const newTotal = Number((ob + curr).toFixed(3));
+      cust.balance = newTotal;
+      cust.bills.unshift({ billNo, date: '19-12-2026', isoDate: '2026-12-19', ob, current: curr, total: newTotal, type: 'credit', items });
+      appState.entries.unshift({ id: 'b_' + Date.now(), title: `${cust.name} (#${billNo})`, sub: `OB: ${fmt(ob)} + ${fmt(curr)} = ${fmt(newTotal)}`, amount: curr, type: 'credit' });
+      saveState();
+      closeModal();
+      renderAll();
+      showBanner(`Saved! OB ${fmt(ob)} + ${fmt(curr)} = ${fmt(newTotal)}`);
+    }
+
+    function openFullStatementModal(custId) {
+      appState.stmtFilter.custId = custId;
+      const sf = appState.stmtFilter;
+      const cust = appState.customers.find(c => c.id === sf.custId) || appState.customers[0];
+      if (!cust) return;
+      openModal(
+        '📊 Full Ledger Statement',
+        `
+        <div class="rounded-2xl overflow-hidden border-2 border-slate-900 bg-white shadow-md">
+          <div class="bg-slate-950 text-white px-3.5 py-2.5 flex items-center justify-between">
+            <div class="text-xs font-extrabold">${cust.name}</div>
+            <div class="text-[10px] text-emerald-400">Due: ${fmt(cust.balance)}</div>
+          </div>
+          <div class="divide-y divide-slate-100 max-h-56 overflow-y-auto">
+            ${cust.bills.map(b => `
+              <div class="px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+                <div class="min-w-0">
+                  <div class="font-extrabold text-slate-900 truncate">${b.billNo} • ${b.items}</div>
+                  <div class="text-[10px] text-slate-500">${b.date}</div>
+                </div>
+                <div class="font-black tabular-nums shrink-0 ${b.type === 'paid' ? 'text-emerald-600' : 'text-rose-600'}">
+                  ${b.type === 'paid' ? '' : '+'}${fmt(b.current)}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <button type="button" onclick="window.print()" class="w-full py-3 rounded-2xl bg-slate-950 text-white font-extrabold text-xs">🖨️ Print Statement</button>
+        `
+      );
+    }
+
+    function openAiVoiceModal() {
+      const isMl = appState.lang === 'ml';
+      openModal(
+        isMl ? '🎤 AI Voice Entry' : '🎤 AI Voice Ledger Entry',
+        `
+        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-bold">
+          ${isMl ? 'ഉദാഹരണം തൊട്ടുനോക്കൂ — റഷീദിന്റെ അക്കൗണ്ടിലേക്ക് 4.000 BHD പറ്റ് തനിയെ ആഡ് ആകും:' : 'Tap the sample voice command to post directly to ledger:'}
+        </div>
+        <button type="button" onclick="postSampleVoiceEntry()" class="w-full py-3.5 px-3 rounded-2xl bg-slate-950 text-white font-extrabold text-xs text-left flex items-center justify-between">
+          <span>"റഷീദിന് 4.000 ദിനാർ സാധനം കടം കൊടുത്തു"</span>
+          <span class="px-2 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-black shrink-0 ml-2">Post →</span>
+        </button>
+        `
+      );
+    }
+
+    function postSampleVoiceEntry() {
+      const cust = appState.customers.find(c => c.id === 'c_204');
+      if (cust) {
+        const ob = cust.balance;
+        cust.balance = Number((cust.balance + 4.000).toFixed(3));
+        cust.bills.unshift({ billNo: 'VOICE-' + Math.floor(10 + Math.random() * 89), date: '19-12-2026', isoDate: '2026-12-19', ob, current: 4.000, total: cust.balance, type: 'credit', items: 'AI Voice Entry (Credit)' });
+        appState.entries.unshift({ id: 'v_' + Date.now(), title: `${cust.name} (AI Voice)`, sub: `OB: ${fmt(ob)} + 4.000 = ${fmt(cust.balance)}`, amount: 4.000, type: 'credit' });
+        saveState();
+      }
+      closeModal();
+      renderAll();
+      showBanner('റഷീദിന്റെ പറ്റ് അക്കൗണ്ടിലേക്ക് 4.000 BHD പോസ്റ്റ് ചെയ്തു!');
+    }
+
+    function openAiSupplierScanModal() {
+      openModal('📷 AI Supplier Bill Scanner', `<p class="text-xs text-slate-600">Upload invoice photo to auto-read printed & handwritten payments.</p><button type="button" onclick="closeModal(); showBanner('Demo scan ready!')" class="w-full py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">✅ Run Demo Scan</button>`);
+    }
+
+    function openDailyClosingModal() {
+      const totalCash = appState.cashAccounts.reduce((s, a) => s + a.balance, 0);
+      openModal('📊 Auto Daily Closing Sheet', `<div class="p-3 rounded-xl bg-slate-100 text-xs font-extrabold flex justify-between"><span>Total Cash + BenefitPay:</span><span>${maskFmt(totalCash + appState.benefitPayToday)}</span></div>`);
+    }
+
+    function openCounterQrModal() {
+      openModal('🇧🇭 BenefitPay Dynamic QR', `<div class="p-4 rounded-xl bg-slate-950 text-white text-center text-xs font-bold">BenefitPay ID: ${appState.upiOrBenefitId}</div>`);
+    }
+
+    // ==================== RENDER TABS ====================
+    function renderHomeTab() {
+      const isMl = appState.lang === 'ml';
+      const totalCash = appState.cashAccounts.reduce((s, a) => s + a.balance, 0);
+      const totalOb = appState.customers.reduce((s, c) => s + c.balance, 0);
+      return `
+        <!-- 1. HERO CARD -->
+        <section class="glass-dark rounded-[28px] p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-300">${isMl ? 'ആകെ ബാലൻസ് (Total Cash)' : 'Total Balance'}</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-[10px] font-bold text-slate-200">All Accounts ▾</span>
+          </div>
+          <div class="flex items-baseline gap-2.5">
+            <div class="text-4xl font-extrabold tracking-tight text-white tabular-nums">${maskFmt(totalCash)}</div>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold">+12.4%</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
+            <div>
+              <div class="text-[10px] font-semibold text-slate-300">${isMl ? 'ഇന്നത്തെ BenefitPay' : "Today's BenefitPay"}</div>
+              <div class="text-sm font-extrabold text-white mt-0.5 tabular-nums">${maskFmt(appState.benefitPayToday)}</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-semibold text-slate-300">${isMl ? 'ആകെ പറ്റ് (Total Due)' : 'Total Credit Due'}</div>
+              <div class="text-sm font-extrabold text-rose-400 mt-0.5 tabular-nums">${maskFmt(totalOb)}</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. PILL ACTION ROW -->
+        <section class="flex items-center gap-2.5">
+          <button type="button" onclick="openAutoObBillModal()" class="flex-1 py-3 px-4 rounded-full bg-white text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition">
+            <span>↗</span> <span>${isMl ? '+ പറ്റ് ബിൽ' : '+ Credit Bill'}</span>
+          </button>
+          <button type="button" onclick="openDailyClosingModal()" class="flex-1 py-3 px-4 rounded-full bg-[#161c1b] border border-white/10 text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <span>↙</span> <span>Daily Sheet</span>
+          </button>
+          <button type="button" onclick="openCounterQrModal()" title="BenefitPay QR" class="w-11 h-11 rounded-full bg-[#161c1b] border border-white/10 text-emerald-400 flex items-center justify-center shrink-0 active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 3h2v3h-2v-3zm4-3h2v6h-2v-6zm-4-1h2v2h-2v-2z"/></svg>
+          </button>
+        </section>
+
+        <!-- 3. TWO-COLUMN INSIGHTS + CLOUD SYNC -->
+        <section class="grid grid-cols-2 gap-3">
+          <button type="button" onclick="testSupabaseConnection()" class="glass-card rounded-3xl p-4 flex flex-col justify-between text-left active:scale-95 transition">
+            <div class="flex items-center justify-between w-full">
+              <div class="w-8 h-8 rounded-full bg-emerald-500/15 flex items-center justify-center text-emerald-400 text-xs">☁️</div>
+              <span class="flex items-center gap-1 text-[10px] font-bold text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live</span>
+            </div>
+            <div class="mt-4">
+              <div class="text-xs font-extrabold tracking-wide uppercase">Cloud Sync</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">${supabaseClient ? 'Supabase Connected ✓' : 'LocalStorage Active'}</div>
+            </div>
+          </button>
+
+          <div class="glass-card rounded-3xl p-4 flex flex-col items-center justify-center text-center">
+            <div class="text-[9px] font-bold uppercase tracking-widest text-slate-400 mb-2">Collection</div>
+            <div class="relative w-20 h-20 flex items-center justify-center">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="3.2"/>
+                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#22c55e" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="78 100"/>
+              </svg>
+              <span class="absolute text-sm font-black">78%</span>
+            </div>
+            <div class="text-[10px] font-bold text-slate-400 mt-2">${isMl ? 'പറ്റ് പിരിവ് ലക്ഷ്യം' : 'Monthly Target'}</div>
+          </div>
+        </section>
+
+        <!-- 4. RECENT ACTIVITY -->
+        <section class="glass-card rounded-3xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold">${isMl ? 'അവസാന എൻട്രികൾ' : 'Recent Activity'}</span>
+            <button type="button" onclick="setTab('customers')" class="text-[10px] font-bold text-emerald-400">View All</button>
+          </div>
+          <div class="divide-y divide-white/5">
+            ${appState.entries.slice(0, 4).map(e => `
+              <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xs shrink-0 font-black">
+                    ${e.type === 'credit' ? '↙' : '↗'}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-bold truncate">${e.title}</div>
+                    <div class="text-[10px] text-slate-400 truncate">${e.sub}</div>
+                  </div>
+                </div>
+                <span class="font-black tabular-nums shrink-0 ${e.type === 'credit' ? 'text-rose-400' : 'text-emerald-400'}">${fmt(e.amount)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function toggleExpandCust(id) {
+      appState.expandedCustId = appState.expandedCustId === id ? null : id;
+      renderAll();
+    }
+
+    function onCustSearchInput(val) {
+      appState.custSearch = val;
+      renderAll();
+      const inp = document.getElementById('custSearchBox');
+      if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
+    }
+
+    function renderCustomersTab() {
+      const isMl = appState.lang === 'ml';
+      const q = (appState.custSearch || '').trim().toLowerCase();
+      const list = [...appState.customers]
+        .filter(c => !q || c.name.toLowerCase().includes(q) || c.phone.includes(q))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      return `
+        <section class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold">${isMl ? 'പറ്റ് ബുക്ക് (A–Z)' : 'Credit Book (A–Z)'}</h2>
+            <button type="button" onclick="openAutoObBillModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black">+ New Bill</button>
+          </div>
+          <input id="custSearchBox" type="text" value="${appState.custSearch}" oninput="onCustSearchInput(this.value)" placeholder="${isMl ? 'കസ്റ്റമർ പേര് തിരയുക...' : 'Search customer name...'}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
+          <div class="space-y-2">
+            ${list.map(c => {
+              const isOpen = appState.expandedCustId === c.id;
+              return `
+                <div class="glass-card rounded-2xl overflow-hidden transition">
+                  <button type="button" onclick="toggleExpandCust('${c.id}')" class="w-full p-3.5 flex items-center justify-between text-left">
+                    <div>
+                      <div class="text-xs font-extrabold">${c.name}</div>
+                      <div class="text-[10px] text-slate-400">${c.phone}</div>
+                    </div>
+                    <div class="text-right tabular-nums">
+                      <div class="text-sm font-black text-rose-400">${fmt(c.balance)}</div>
+                      <div class="text-[9px] text-slate-400 font-bold">${isOpen ? '▲ Hide' : '▼ Options'}</div>
+                    </div>
+                  </button>
+                  ${isOpen ? `
+                    <div class="px-3.5 pb-3.5 pt-2 border-t border-slate-800/80 space-y-2.5 bg-slate-950/30">
+                      <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="openAutoObBillModal('${c.id}')" class="py-2 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black">+ Auto-OB Bill</button>
+                        <button type="button" onclick="openFullStatementModal('${c.id}')" class="py-2 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black">📊 Full Stmt</button>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderSuppliersTab() {
+      return `
+        <section class="space-y-3">
+          <button type="button" onclick="openAiSupplierScanModal()" class="w-full py-4 px-4 rounded-3xl bg-amber-400 text-slate-950 font-black text-sm shadow-lg flex items-center justify-center gap-2">
+            <span>📷</span>
+            <span>സപ്ലയർ ബിൽ ഫോട്ടോ അപ്‌ലോഡ് (AI Scan)</span>
+          </button>
+          <div class="space-y-2">
+            ${appState.suppliers.map(s => {
+              const due = s.bills.reduce((sum, b) => sum + (b.total - b.paid), 0);
+              return `
+                <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-extrabold">${s.name}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">${s.bills.length} Invoice(s)</div>
+                  </div>
+                  <div class="text-right tabular-nums">
+                    <div class="text-sm font-black ${due > 0 ? 'text-rose-400' : 'text-emerald-400'}">${due > 0 ? `Due: ${fmt(due)}` : 'Paid ✓'}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderSettingsTab() {
+      const isMl = appState.lang === 'ml';
+      return `
+        <div class="space-y-3">
+          <section class="glass-card rounded-3xl p-4 space-y-2.5">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">${isMl ? 'സ്പെഷ്യൽ ഐറ്റംസ് (ഡേ-എൻഡ് ക്ലോസിംഗ്)' : 'Special Items (Closing Stock)'}</h2>
+            ${appState.specialItems.map(sp => {
+              const sold = Math.max(0, sp.openingStock - sp.closingStock);
+              return `
+                <div class="p-3 rounded-2xl bg-slate-950/30 border border-slate-800/40 flex items-center justify-between text-xs">
+                  <div>
+                    <div class="font-extrabold">${isMl ? sp.nameMl : sp.nameEn}</div>
+                    <div class="text-[10px] text-slate-400">Open: ${sp.openingStock} • Close: ${sp.closingStock} • Sold: ${sold}</div>
+                  </div>
+                  <div class="text-right tabular-nums font-black text-emerald-400">${fmt(sold * sp.unitPrice)}</div>
+                </div>
+              `;
+            }).join('')}
+          </section>
+          <section class="glass-card rounded-3xl p-4 space-y-2 text-xs">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">${isMl ? 'ക്യാഷ് അക്കൗണ്ടുകൾ' : 'Cash Accounts'}</h2>
+            ${appState.cashAccounts.map(a => `
+              <div class="p-2.5 rounded-2xl bg-slate-950/30 border border-slate-800/40 flex justify-between">
+                <span class="font-bold">${accLabel(a)}</span>
+                <span class="font-extrabold text-emerald-400 tabular-nums">${fmt(a.balance)}</span>
+              </div>
+            `).join('')}
+          </section>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      const mlBtn = document.getElementById('langMlBtn');
+      const enBtn = document.getElementById('langEnBtn');
+      if (mlBtn && enBtn) {
+        mlBtn.className = appState.lang === 'ml' ? 'px-2 py-1 text-[10px] font-extrabold rounded-lg bg-emerald-500 text-slate-950' : 'px-2 py-1 text-[10px] font-extrabold rounded-lg text-slate-400';
+        enBtn.className = appState.lang === 'en' ? 'px-2 py-1 text-[10px] font-extrabold rounded-lg bg-emerald-500 text-slate-950' : 'px-2 py-1 text-[10px] font-extrabold rounded-lg text-slate-400';
+      }
+      ['home', 'customers', 'suppliers', 'settings'].forEach(tab => {
+        const el = document.getElementById('nav-' + tab);
+        if (!el) return;
+        el.className = appState.activeTab === tab
+          ? 'flex flex-col items-center justify-center py-1 rounded-2xl text-emerald-400 font-extrabold transition'
+          : 'flex flex-col items-center justify-center py-1 rounded-2xl text-slate-400 font-bold transition';
+      });
+      const main = document.getElementById('mainContent');
+      if (!main) return;
+      if (appState.activeTab === 'home') main.innerHTML = renderHomeTab();
+      else if (appState.activeTab === 'customers') main.innerHTML = renderCustomersTab();
+      else if (appState.activeTab === 'suppliers') main.innerHTML = renderSuppliersTab();
+      else main.innerHTML = renderSettingsTab();
+    }
+
+    window.onload = function () {
+      applyTheme();
+      renderAll();
+      if (supabaseClient) {
+        setTimeout(() => showBanner('Supabase Cloud Connected! ☁️'), 500);
+      }
+    };
+  </script>
+</body>
+</html>

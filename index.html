@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#070b0a" />
   <title>Easy Kanakk • ഈസി കണക്ക്</title>
-  <link rel="icon" type="image/jpeg" href="icon.png.jpeg" />
+  <link rel="icon" type="image/png" href="icon.png.jpeg" />
   <link rel="apple-touch-icon" href="icon.png.jpeg" />
   <meta name="apple-mobile-web-app-title" content="Easy Kanakk" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -166,8 +166,7 @@
           balance: 65.000,
           bills: [
             { billNo: '107474', date: '16-12-2026', isoDate: '2026-12-16', ob: 58.350, current: 6.650, total: 65.000, type: 'credit', items: 'Gold Cone x2, General, Anchor Milk 900g' },
-            { billNo: 'PAY-19', date: '14-12-2026', isoDate: '2026-12-14', ob: 78.350, current: -20.000, total: 58.350, type: 'paid', items: 'BenefitPay Received' },
-            { billNo: '107432', date: '12-12-2026', isoDate: '2026-12-12', ob: 63.850, current: 14.500, total: 78.350, type: 'credit', items: 'Almarai Milk, Bread, Eggs, Juice' }
+            { billNo: 'PAY-19', date: '14-12-2026', isoDate: '2026-12-14', ob: 78.350, current: -20.000, total: 58.350, type: 'paid', items: 'BenefitPay Received' }
           ]
         },
         {
@@ -176,8 +175,7 @@
           phone: '+973 3611 2244',
           balance: 18.500,
           bills: [
-            { billNo: '107460', date: '15-12-2026', isoDate: '2026-12-15', ob: 12.000, current: 6.500, total: 18.500, type: 'credit', items: 'Milk, Bread, Eggs' },
-            { billNo: 'PAY-14', date: '13-12-2026', isoDate: '2026-12-13', ob: 22.000, current: -10.000, total: 12.000, type: 'paid', items: 'Cash Paid' }
+            { billNo: '107460', date: '15-12-2026', isoDate: '2026-12-15', ob: 12.000, current: 6.500, total: 18.500, type: 'credit', items: 'Milk, Bread, Eggs' }
           ]
         }
       ],
@@ -204,7 +202,7 @@
       stmtFilter: {
         custId: 'c_3156',
         fromDate: '2026-12-01',
-        toDate: '2026-12-19',
+        toDate: '2026-12-18',
         sortOrder: 'desc',
         includeQr: true,
         qrRail: 'BenefitPay'
@@ -214,11 +212,81 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
-        const parsed = JSON.parse(raw);
-        return { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...parsed };
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...DEFAULT_STATE, ...parsed };
+        }
       } catch (e) {
-        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        console.warn('LocalStorage load failed:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    // ==================== SUPABASE CONNECTION TEST & REALTIME SYNC ====================
+    async function testSupabaseConnection() {
+      if (!supabaseClient) {
+        showBanner('Supabase client not initialized', true);
+        return;
+      }
+      try {
+        const { error } = await supabaseClient.from('shops').select('id').limit(1);
+        if (error) throw error;
+        showBanner('Supabase Cloud Connected Successfully! ☁️✅');
+      } catch (err) {
+        console.warn('Supabase test error:', err);
+        showBanner('Cloud check: ' + (err.message || 'Check connection'), true);
+      }
+    }
+
+    async function syncFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const { data: custData, error: cErr } = await supabaseClient.from('customers').select('*').order('name');
+        if (cErr) throw cErr;
+        if (custData && custData.length > 0) {
+          appState.customers = custData.map(c => ({
+            id: c.id,
+            name: c.name,
+            phone: c.phone || '',
+            balance: Number(c.current_balance || 0),
+            bills: []
+          }));
+          const { data: txData } = await supabaseClient.from('customer_transactions').select('*').order('created_at', { ascending: false });
+          if (txData && txData.length > 0) {
+            txData.forEach(tx => {
+              const target = appState.customers.find(c => c.id === tx.customer_id);
+              if (target) {
+                target.bills.push({
+                  billNo: tx.bill_no || 'TX',
+                  date: tx.tx_date || '19-12-2026',
+                  isoDate: tx.tx_date || '2026-12-19',
+                  ob: Number(tx.opening_balance || 0),
+                  current: tx.tx_type === 'payment' ? -Math.abs(Number(tx.amount)) : Number(tx.amount),
+                  total: Number(tx.closing_balance || 0),
+                  type: tx.tx_type === 'payment' ? 'paid' : 'credit',
+                  items: tx.items_note || ''
+                });
+              }
+            });
+          }
+          saveState();
+          renderAll();
+        }
+      } catch (err) {
+        console.warn('Supabase sync error:', err);
+      }
+    }
+
+    function initSupabaseRealtime() {
+      if (!supabaseClient) return;
+      try {
+        supabaseClient
+          .channel('easy-kanakk-live')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'customers' }, () => syncFromSupabase())
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'customer_transactions' }, () => syncFromSupabase())
+          .subscribe();
+      } catch (err) {
+        console.warn('Realtime subscribe error:', err);
       }
     }
 
@@ -312,22 +380,6 @@
       saveState();
       applyTheme();
       renderAll();
-    }
-
-    // ==================== SUPABASE CONNECTION TEST ====================
-    async function testSupabaseConnection() {
-      if (!supabaseClient) {
-        showBanner('Supabase client not initialized', true);
-        return;
-      }
-      try {
-        const { error } = await supabaseClient.from('shops').select('id').limit(1);
-        if (error) throw error;
-        showBanner('Supabase Cloud Connected Successfully! ☁️✅');
-      } catch (err) {
-        console.warn('Supabase test error:', err);
-        showBanner('Cloud check: ' + (err.message || 'Check connection'), true);
-      }
     }
 
     // ==================== MODALS ====================
@@ -714,6 +766,8 @@
       applyTheme();
       renderAll();
       if (supabaseClient) {
+        syncFromSupabase();
+        initSupabaseRealtime();
         setTimeout(() => showBanner('Supabase Cloud Connected! ☁️'), 500);
       }
     };

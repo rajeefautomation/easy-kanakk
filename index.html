@@ -47,8 +47,8 @@
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-black text-sm shrink-0">EK</div>
           <div class="min-w-0">
-            <h1 class="text-sm font-black tracking-tight truncate">Mabroook Market</h1>
-            <p class="text-[10px] font-bold tracking-wider uppercase text-emerald-400">Easy Kanakk • Riffa, Bahrain</p>
+            <h1 id="headerShopName" class="text-sm font-black tracking-tight truncate">Easy Kanakk</h1>
+            <p id="headerShopLocation" class="text-[10px] font-bold tracking-wider uppercase text-emerald-400">ഈസി കണക്ക് • Guest / Demo</p>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -142,6 +142,7 @@
           <div id="authSignupFields" class="space-y-2.5 hidden">
             <input id="authConfirmPassword" type="password" placeholder="Confirm Password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
             <input id="authShopName" type="text" placeholder="Shop Name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
+            <input id="authPlace" type="text" placeholder="Place / Area (e.g. Doha, Riffa, Kozhikode)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
             <div class="flex gap-1.5">
               <select id="authCountryCode" class="px-2.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500 shrink-0">
                 <option value="+974" selected>🇶🇦 +974</option>
@@ -438,6 +439,33 @@
     let currentUser = null;
     let authMode = 'login';
 
+    const COUNTRY_MAP = {
+      '+974': 'Qatar',
+      '+973': 'Bahrain',
+      '+971': 'UAE',
+      '+966': 'Saudi Arabia',
+      '+968': 'Oman',
+      '+965': 'Kuwait',
+      '+91': 'India'
+    };
+
+    function updateHeaderShopInfo() {
+      const nameEl = document.getElementById('headerShopName');
+      const locEl = document.getElementById('headerShopLocation');
+      if (!nameEl || !locEl) return;
+      if (currentUser && currentUser.user_metadata) {
+        const meta = currentUser.user_metadata;
+        nameEl.textContent = meta.shop_name || 'Easy Kanakk';
+        const place = meta.place || '';
+        const country = meta.country || '';
+        const locParts = [place, country].filter(Boolean).join(', ');
+        locEl.textContent = locParts || '';
+      } else {
+        nameEl.textContent = 'Mabroook Market';
+        locEl.textContent = 'Riffa, Bahrain';
+      }
+    }
+
     function setAuthMode(mode) {
       authMode = mode;
       const signupFields = document.getElementById('authSignupFields');
@@ -494,10 +522,11 @@
       const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) return setAuthMsg(error.message, true);
       currentUser = data.user;
+      updateHeaderShopInfo();
       showAuthOverlay(false);
       syncFromSupabase();
       initSupabaseRealtime();
-      showBanner(`Welcome back, ${currentUser.email}!`);
+      showBanner(`Welcome back, ${currentUser.user_metadata?.shop_name || currentUser.email}!`);
     }
 
     async function handleAuthSignup() {
@@ -505,7 +534,9 @@
       const password = document.getElementById('authPassword')?.value || '';
       const confirmPassword = document.getElementById('authConfirmPassword')?.value || '';
       const shopName = document.getElementById('authShopName')?.value?.trim() || 'My Shop';
+      const place = document.getElementById('authPlace')?.value?.trim() || '';
       const countryCode = document.getElementById('authCountryCode')?.value || '+974';
+      const country = COUNTRY_MAP[countryCode] || '';
       const rawPhone = (document.getElementById('authPhone')?.value || '').replace(/\s+/g, '').replace(/^0+/, '');
       const rawConfirmPhone = (document.getElementById('authConfirmPhone')?.value || '').replace(/\s+/g, '').replace(/^0+/, '');
       const phone = rawPhone ? `${countryCode}${rawPhone}` : '';
@@ -518,7 +549,7 @@
       const { data, error } = await supabaseClient.auth.signUp({
         email,
         password,
-        options: { data: { shop_name: shopName, phone } }
+        options: { data: { shop_name: shopName, place, country, phone } }
       });
       if (error) return setAuthMsg(error.message, true);
       if (data.user) {
@@ -526,6 +557,8 @@
           owner_user_id: data.user.id,
           name_ml: shopName,
           name_en: shopName,
+          area: place,
+          country: countryCode,
           payment_rail_id: phone
         }]);
       }
@@ -535,6 +568,7 @@
     async function handleAuthLogout() {
       if (supabaseClient) await supabaseClient.auth.signOut();
       currentUser = null;
+      updateHeaderShopInfo();
       showAuthOverlay(true);
       showBanner('Logged out safely.');
     }
@@ -577,9 +611,8 @@
       showBanner('Password updated successfully! ഇനി ലോഗിൻ ചെയ്യാം.');
     }
 
-    function skipAuthDemo() {
-      showAuthOverlay(false);
-      showBanner('Offline / Demo Mode Active');
+    function updateHeaderShopName() {
+      updateHeaderShopInfo();
     }
 
     async function checkAuthSession() {
@@ -594,6 +627,7 @@
         const { data } = await supabaseClient.auth.getSession();
         if (data?.session?.user) {
           currentUser = data.session.user;
+          updateHeaderShopInfo();
           showAuthOverlay(false);
           syncFromSupabase();
           initSupabaseRealtime();
@@ -1321,6 +1355,7 @@
     }
 
     function renderAll() {
+      updateHeaderShopName();
       const mlBtn = document.getElementById('langMlBtn');
       const enBtn = document.getElementById('langEnBtn');
       if (mlBtn && enBtn) {

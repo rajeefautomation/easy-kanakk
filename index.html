@@ -147,6 +147,9 @@
         </div>
         <div id="authMsg" class="text-[11px] font-bold text-amber-300 hidden"></div>
         <button type="button" id="authSubmitBtn" onclick="submitAuthForm()" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs active:scale-95 transition">🔑 Login</button>
+        <div id="authForgotWrap" class="text-center">
+          <button type="button" onclick="handleForgotPassword()" class="text-[11px] font-bold text-emerald-400 hover:underline">Forgot Password? (പാസ്‌വേഡ് മറന്നോ?)</button>
+        </div>
         <button type="button" onclick="skipAuthDemo()" class="w-full py-2 text-[11px] font-bold text-slate-400 hover:text-emerald-300">Continue in Offline / Demo Mode →</button>
       </div>
     </div>
@@ -430,16 +433,19 @@
       const tabSignup = document.getElementById('authTabSignup');
       const submitBtn = document.getElementById('authSubmitBtn');
       const subtitle = document.getElementById('authSubtitle');
+      const forgotWrap = document.getElementById('authForgotWrap');
       const msg = document.getElementById('authMsg');
       if (msg) msg.classList.add('hidden');
       if (mode === 'signup') {
         signupFields?.classList.remove('hidden');
+        forgotWrap?.classList.add('hidden');
         if (tabLogin) tabLogin.className = 'py-2 rounded-xl text-xs font-black text-slate-400 transition';
         if (tabSignup) tabSignup.className = 'py-2 rounded-xl text-xs font-black bg-emerald-500 text-slate-950 transition';
         if (submitBtn) submitBtn.textContent = '✨ Create Account (Sign Up)';
         if (subtitle) subtitle.textContent = 'Create New Shop Account';
       } else {
         signupFields?.classList.add('hidden');
+        forgotWrap?.classList.remove('hidden');
         if (tabLogin) tabLogin.className = 'py-2 rounded-xl text-xs font-black bg-emerald-500 text-slate-950 transition';
         if (tabSignup) tabSignup.className = 'py-2 rounded-xl text-xs font-black text-slate-400 transition';
         if (submitBtn) submitBtn.textContent = '🔑 Login';
@@ -515,6 +521,18 @@
       currentUser = null;
       showAuthOverlay(true);
       showBanner('Logged out safely.');
+    }
+
+    async function handleForgotPassword() {
+      const email = document.getElementById('authEmail')?.value?.trim();
+      if (!email) return setAuthMsg('ആദ്യം മുകളിൽ നിങ്ങളുടെ Email നൽകുക, എന്നിട്ട് Forgot Password അമർത്തുക.', true);
+      if (!supabaseClient) return setAuthMsg('Supabase not connected', true);
+      setAuthMsg('Sending reset link...');
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin
+      });
+      if (error) return setAuthMsg(error.message, true);
+      setAuthMsg('Password reset link നിങ്ങളുടെ Email-ലേക്ക് അയച്ചിട്ടുണ്ട്! Inbox / Spam പരിശോധിക്കുക.');
     }
 
     function skipAuthDemo() {

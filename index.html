@@ -535,6 +535,32 @@
       setAuthMsg('Password reset link നിങ്ങളുടെ Email-ലേക്ക് അയച്ചിട്ടുണ്ട്! Inbox / Spam പരിശോധിക്കുക.');
     }
 
+    function openResetPasswordModal() {
+      openModal(
+        '🔐 Set New Password (പുതിയ പാസ്‌വേഡ്)',
+        `
+        <div class="space-y-2.5 text-xs">
+          <p class="text-slate-600 font-semibold">നിങ്ങളുടെ അക്കൗണ്ടിനായി പുതിയൊരു പാസ്‌വേഡ് നൽകുക:</p>
+          <input id="newPassInp" type="password" placeholder="New Password (min 6 chars)" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold outline-none focus:border-emerald-500" />
+          <input id="newPassConfirmInp" type="password" placeholder="Confirm New Password" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold outline-none focus:border-emerald-500" />
+          <button type="button" onclick="saveNewPassword()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">✅ Update Password</button>
+        </div>
+        `
+      );
+    }
+
+    async function saveNewPassword() {
+      const p1 = document.getElementById('newPassInp')?.value || '';
+      const p2 = document.getElementById('newPassConfirmInp')?.value || '';
+      if (p1.length < 6) return showBanner('കുറഞ്ഞത് 6 അക്ഷരമുള്ള പാസ്‌വേഡ് നൽകുക', true);
+      if (p1 !== p2) return showBanner('രണ്ട് പാസ്‌വേഡും ഒരുപോലെയാകണം!', true);
+      if (!supabaseClient) return showBanner('Supabase not connected', true);
+      const { error } = await supabaseClient.auth.updateUser({ password: p1 });
+      if (error) return showBanner(error.message, true);
+      closeModal();
+      showBanner('Password updated successfully! ഇനി ലോഗിൻ ചെയ്യാം.');
+    }
+
     function skipAuthDemo() {
       showAuthOverlay(false);
       showBanner('Offline / Demo Mode Active');
@@ -543,15 +569,18 @@
     async function checkAuthSession() {
       if (!supabaseClient) return;
       try {
+        supabaseClient.auth.onAuthStateChange((event, session) => {
+          if (event === 'PASSWORD_RECOVERY') {
+            currentUser = session?.user || null;
+            openResetPasswordModal();
+          }
+        });
         const { data } = await supabaseClient.auth.getSession();
         if (data?.session?.user) {
           currentUser = data.session.user;
           showAuthOverlay(false);
           syncFromSupabase();
           initSupabaseRealtime();
-        } else {
-          // Uncomment line below once you enable Auth in Supabase dashboard to force login:
-          // showAuthOverlay(true);
         }
       } catch (err) {
         console.warn('Auth session check skipped:', err);
@@ -592,8 +621,6 @@
 
     function initSupabaseRealtime() {
       if (!supabaseClient) return;
-      // Canvas preview sandboxes block WebSocket (wss://) connections.
-      // Enable Realtime only on real hosted domains (e.g., Vercel / localhost).
       const host = window.location.hostname || '';
       const isSandboxedPreview = !host || host.includes('usercontent') || host.includes('canvas') || window.location.protocol === 'about:' || window.location.protocol === 'blob:';
       if (isSandboxedPreview) {
@@ -614,6 +641,7 @@
         console.warn('Supabase realtime init skipped:', err);
       }
     }
+
     async function saveAndSendAutoObBill() {
       const cust = appState.customers.find(c => c.id === document.getElementById('obCustSelect')?.value);
       const billNo = document.getElementById('obBillNo')?.value || 'NEW';
@@ -709,47 +737,6 @@
       showBanner('റഷീദിന്റെ പറ്റ് അക്കൗണ്ടിലേക്ക് 4.000 BHD പോസ്റ്റ് & സിങ്ക് ചെയ്തു!');
     }
 
-    async function saveExpense() {
-      const category = document.getElementById('expCat')?.value || 'Other';
-      const amount = parseFloat(document.getElementById('expAmt')?.value || '0');
-      const note = document.getElementById('expNote')?.value || category;
-      if (isNaN(amount) || amount <= 0) {
-        showBanner('ശരിയായ തുക നൽകുക', true);
-        return;
-      }
-      if (!appState.expenses) appState.expenses = [];
-      const today = new Date().toISOString().slice(0, 10);
-      appState.expenses.unshift({ id: 'ex_' + Date.now(), category, note, amount, date: today });
-      appState.entries.unshift({ id: 'ex_' + Date.now(), title: `${category} (Expense)`, sub: note, amount, type: 'expense' });
-      saveState();
-      closeModal();
-      renderAll();
-      await cloudInsert('expenses', { expense_date: today, category, note, amount });
-      showBanner(`${category}: ${fmt(amount)} സേവ് & സിങ്ക് ചെയ്തു!`);
-    }
-
-    async function saveEmployeePayment(empId) {
-      const emp = (appState.employees || []).find(e => e.id === empId);
-      const amount = parseFloat(document.getElementById('epAmt')?.value || '0');
-      const type = document.getElementById('epType')?.value || 'Salary';
-      const note = document.getElementById('epNote')?.value || `${emp?.name || ''} ${type}`;
-      if (!emp || isNaN(amount) || amount <= 0) {
-        showBanner('ശരിയായ തുക നൽകുക', true);
-        return;
-      }
-      const today = new Date().toISOString().slice(0, 10);
-      if (!emp.payments) emp.payments = [];
-      emp.payments.unshift({ id: 'ep_' + Date.now(), date: today, type, amount, note });
-      if (!appState.expenses) appState.expenses = [];
-      appState.expenses.unshift({ id: 'ex_' + Date.now(), category: 'Salary', note: `${emp.name} (${type})`, amount, date: today });
-      appState.entries.unshift({ id: 'ep_' + Date.now(), title: `${emp.name} (${type})`, sub: note, amount, type: 'expense' });
-      saveState();
-      closeModal();
-      renderAll();
-      await cloudInsert('expenses', { expense_date: today, category: 'Salary', note: `${emp.name} (${type}) - ${note}`, amount });
-      showBanner(`${fmt(amount)} paid to ${emp.name} & synced!`);
-    }
-
     function openFullStatementModal(custId) {
       appState.stmtFilter.custId = custId;
       const sf = appState.stmtFilter;
@@ -796,20 +783,6 @@
         </button>
         `
       );
-    }
-
-    function postSampleVoiceEntry() {
-      const cust = appState.customers.find(c => c.id === 'c_204');
-      if (cust) {
-        const ob = cust.balance;
-        cust.balance = Number((cust.balance + 4.000).toFixed(3));
-        cust.bills.unshift({ billNo: 'VOICE-' + Math.floor(10 + Math.random() * 89), date: '19-12-2026', isoDate: '2026-12-19', ob, current: 4.000, total: cust.balance, type: 'credit', items: 'AI Voice Entry (Credit)' });
-        appState.entries.unshift({ id: 'v_' + Date.now(), title: `${cust.name} (AI Voice)`, sub: `OB: ${fmt(ob)} + 4.000 = ${fmt(cust.balance)}`, amount: 4.000, type: 'credit' });
-        saveState();
-      }
-      closeModal();
-      renderAll();
-      showBanner('റഷീദിന്റെ പറ്റ് അക്കൗണ്ടിലേക്ക് 4.000 BHD പോസ്റ്റ് ചെയ്തു!');
     }
 
     function openAiSupplierScanModal() {
@@ -1054,7 +1027,6 @@
           </button>
         ` : ''}
         ${db.heroCard ? `
-        <!-- 1. HERO CARD -->
         <section class="glass-dark rounded-[28px] p-5 space-y-4">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-semibold text-slate-300">${isMl ? 'ആകെ ബാലൻസ് (Total Cash)' : 'Total Balance'}</span>
@@ -1078,7 +1050,6 @@
         ` : ''}
 
         ${db.quickActions ? `
-        <!-- 2. PILL ACTION ROW -->
         <section class="flex items-center gap-2.5">
           <button type="button" onclick="openAutoObBillModal()" class="flex-1 py-3 px-4 rounded-full bg-white text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition">
             <span>↗</span> <span>${isMl ? '+ പറ്റ് ബിൽ' : '+ Credit Bill'}</span>
@@ -1093,7 +1064,6 @@
         ` : ''}
 
         ${showInsights ? `
-        <!-- 3. TWO-COLUMN INSIGHTS + CLOUD SYNC -->
         <section class="grid ${db.cloudSync && db.collectionRing ? 'grid-cols-2' : 'grid-cols-1'} gap-3">
           ${db.cloudSync ? `
           <button type="button" onclick="testSupabaseConnection()" class="glass-card rounded-3xl p-4 flex flex-col justify-between text-left active:scale-95 transition">
@@ -1125,7 +1095,6 @@
         ` : ''}
 
         ${db.recentActivity ? `
-        <!-- 4. RECENT ACTIVITY -->
         <section class="glass-card rounded-3xl p-4 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold">${isMl ? 'അവസാന എൻട്രികൾ' : 'Recent Activity'}</span>
@@ -1244,7 +1213,6 @@
 
     function renderSettingsTab() {
       const isMl = appState.lang === 'ml';
-      const totalExp = (appState.expenses || []).reduce((s, e) => s + Number(e.amount || 0), 0);
       const db = Object.assign({}, DEFAULT_STATE.dashboardBadges, appState.dashboardBadges || {});
       const badgeItems = [
         { key: 'expiryAlert', label: isMl ? '⚠️ എക്സ്പയറി റിമൈൻഡർ' : '⚠️ Expiry Reminder' },

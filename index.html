@@ -872,17 +872,182 @@
     function openAiVoiceModal() {
       const isMl = appState.lang === 'ml';
       openModal(
-        isMl ? '🎤 AI Voice Entry' : '🎤 AI Voice Ledger Entry',
+        isMl ? '🎤 AI Voice Entry (മലയാളം)' : '🎤 AI Voice Ledger Entry',
         `
-        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-bold">
-          ${isMl ? 'ഉദാഹരണം തൊട്ടുനോക്കൂ — റഷീദിന്റെ അക്കൗണ്ടിലേക്ക് 4.000 BHD പറ്റ് തനിയെ ആഡ് ആകും:' : 'Tap the sample voice command to post directly to ledger:'}
+        <div class="space-y-3">
+          <div class="text-center p-4 rounded-2xl bg-slate-950 text-white space-y-2">
+            <button type="button" id="voiceMicBtn" onclick="toggleVoiceRecognition()" class="w-16 h-16 mx-auto rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg active:scale-95 transition">
+              <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 01-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z"/></svg>
+            </button>
+            <div id="voiceStatus" class="text-xs font-extrabold text-emerald-400">
+              ${isMl ? 'മൈക്ക് അമർത്തി മലയാളത്തിൽ സംസാരിക്കൂ...' : 'Tap mic & speak in Malayalam / English...'}
+            </div>
+            <div class="text-[10px] text-slate-400">${isMl ? 'ഉദാ: "റഷീദിന് 4.500 കടം കൊടുത്തു" / "റഷീദ് 10 തന്നു"' : 'Ex: "Rasheed 4.500 credit" or "Rasheed paid 10"'}</div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">${isMl ? 'സംസാരിച്ചത് (അല്ലെങ്കിൽ ഇവിടെ ടൈപ്പ് ചെയ്യൂ)' : 'Transcript (or type here)'}</label>
+            <textarea id="voiceTranscript" rows="2" oninput="parseVoiceCommand(this.value)" placeholder="${isMl ? 'ഉദാ: റഷീദിന് 4.000 ദിനാർ കടം കൊടുത്തു' : 'Type e.g. House 3156 paid 5'}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold"></textarea>
+          </div>
+
+          <div id="voicePreviewBox" class="hidden rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-3 space-y-2 text-xs text-slate-900">
+            <div class="flex items-center justify-between font-black">
+              <span id="vpCustName" class="text-slate-900">Customer</span>
+              <span id="vpTypeBadge" class="px-2 py-0.5 rounded-lg bg-rose-600 text-white text-[10px]">CREDIT</span>
+            </div>
+            <div class="flex justify-between tabular-nums font-bold">
+              <span>${isMl ? 'തുക (Amount):' : 'Amount:'}</span>
+              <span id="vpAmount" class="text-base font-black text-emerald-800">0.000</span>
+            </div>
+            <button type="button" onclick="confirmParsedVoiceEntry()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-black text-xs">
+              ✅ ${isMl ? 'കൺഫേം & ലെഡ്ജറിൽ സേവ് ചെയ്യുക' : 'Confirm & Save to Cloud'}
+            </button>
+          </div>
+
+          <button type="button" onclick="postSampleVoiceEntry()" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 font-bold text-[11px] text-left flex items-center justify-between">
+            <span>🧪 Sample: "റഷീദിന് 4.000 ദിനാർ സാധനം കടം കൊടുത്തു"</span>
+            <span class="text-emerald-700 font-black shrink-0 ml-2">Post →</span>
+          </button>
         </div>
-        <button type="button" onclick="postSampleVoiceEntry()" class="w-full py-3.5 px-3 rounded-2xl bg-slate-950 text-white font-extrabold text-xs text-left flex items-center justify-between">
-          <span>"റഷീദിന് 4.000 ദിനാർ സാധനം കടം കൊടുത്തു"</span>
-          <span class="px-2 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-black shrink-0 ml-2">Post →</span>
-        </button>
         `
       );
+    }
+
+    let voiceRecognition = null;
+    let isListeningVoice = false;
+    let parsedVoiceData = null;
+
+    function toggleVoiceRecognition() {
+      const statusEl = document.getElementById('voiceStatus');
+      const micBtn = document.getElementById('voiceMicBtn');
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (!SpeechRec) {
+        if (statusEl) statusEl.textContent = 'ഈ ബ്രൗസറിൽ Voice സപ്പോർട്ട് ഇല്ല — താഴെ ടൈപ്പ് ചെയ്യൂ.';
+        return;
+      }
+
+      if (isListeningVoice && voiceRecognition) {
+        voiceRecognition.stop();
+        return;
+      }
+
+      voiceRecognition = new SpeechRec();
+      voiceRecognition.lang = appState.lang === 'ml' ? 'ml-IN' : 'en-US';
+      voiceRecognition.interimResults = true;
+      voiceRecognition.maxAlternatives = 1;
+
+      voiceRecognition.onstart = () => {
+        isListeningVoice = true;
+        if (statusEl) statusEl.textContent = appState.lang === 'ml' ? '🔴 കേൾക്കുന്നുണ്ട്... ഇപ്പോൾ സംസാരിക്കൂ' : '🔴 Listening... speak now';
+        if (micBtn) micBtn.className = 'w-16 h-16 mx-auto rounded-full bg-rose-500 text-white flex items-center justify-center shadow-lg animate-pulse transition';
+      };
+
+      voiceRecognition.onresult = (event) => {
+        let text = '';
+        for (let i = 0; i < event.results.length; i++) {
+          text += event.results[i][0].transcript + ' ';
+        }
+        const inp = document.getElementById('voiceTranscript');
+        if (inp) inp.value = text.trim();
+        parseVoiceCommand(text.trim());
+      };
+
+      voiceRecognition.onerror = (e) => {
+        if (statusEl) statusEl.textContent = `Error: ${e.error || 'Try again'}`;
+      };
+
+      voiceRecognition.onend = () => {
+        isListeningVoice = false;
+        if (statusEl) statusEl.textContent = appState.lang === 'ml' ? 'മൈക്ക് അമർത്തി വീണ്ടും സംസാരിക്കൂ' : 'Tap mic to speak again';
+        if (micBtn) micBtn.className = 'w-16 h-16 mx-auto rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg active:scale-95 transition';
+      };
+
+      voiceRecognition.start();
+    }
+
+    function parseVoiceCommand(rawText) {
+      const box = document.getElementById('voicePreviewBox');
+      if (!rawText || !box) return;
+      const text = rawText.toLowerCase();
+
+      // 1. Extract amount (supports decimals like 4.500 or integers like 10)
+      const numMatch = rawText.match(/(\d+(?:\.\d{1,3})?)/);
+      const amount = numMatch ? parseFloat(numMatch[1]) : 0;
+      if (!amount || amount <= 0) {
+        box.classList.add('hidden');
+        parsedVoiceData = null;
+        return;
+      }
+
+      // 2. Detect payment vs credit
+      const isPayment = /paid|payment|received|got|തന്നു|കിട്ടി|അടച്ചു|പേയ്മെന്റ്|തുക തന്നു/.test(text);
+      const txType = isPayment ? 'payment' : 'credit';
+
+      // 3. Match existing customer by name, house number, or partial keyword
+      let matchedCust = appState.customers.find(c => {
+        const nameLower = c.name.toLowerCase();
+        const firstWord = nameLower.split(/[\s(]+/)[0];
+        const digits = (nameLower.match(/\d{3,}/) || [])[0];
+        return (firstWord && firstWord.length > 2 && text.includes(firstWord)) || (digits && text.includes(digits));
+      });
+      if (!matchedCust && /റഷീദ്|rasheed/.test(text)) {
+        matchedCust = appState.customers.find(c => c.id === 'c_204');
+      }
+      if (!matchedCust) matchedCust = appState.customers[0];
+
+      parsedVoiceData = { cust: matchedCust, amount, txType, rawText };
+      document.getElementById('vpCustName').textContent = matchedCust.name;
+      const badge = document.getElementById('vpTypeBadge');
+      badge.textContent = txType === 'payment' ? 'PAYMENT (RECEIVED)' : 'CREDIT (പറ്റ്)';
+      badge.className = `px-2 py-0.5 rounded-lg text-white text-[10px] ${txType === 'payment' ? 'bg-emerald-600' : 'bg-rose-600'}`;
+      document.getElementById('vpAmount').textContent = `${txType === 'payment' ? '-' : '+'}${fmt(amount)}`;
+      box.classList.remove('hidden');
+    }
+
+    async function confirmParsedVoiceEntry() {
+      if (!parsedVoiceData || !parsedVoiceData.cust) return;
+      const { cust, amount, txType, rawText } = parsedVoiceData;
+      const ob = cust.balance;
+      const signedAmt = txType === 'payment' ? -amount : amount;
+      const newTotal = Number((ob + signedAmt).toFixed(3));
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const billNo = (txType === 'payment' ? 'VPAY-' : 'VOICE-') + Math.floor(10 + Math.random() * 89);
+
+      cust.balance = newTotal;
+      cust.bills.unshift({
+        billNo,
+        date: '20-12-2026',
+        isoDate: todayIso,
+        ob,
+        current: signedAmt,
+        total: newTotal,
+        type: txType === 'payment' ? 'paid' : 'credit',
+        items: `🎤 ${rawText}`
+      });
+      appState.entries.unshift({
+        id: 'v_' + Date.now(),
+        title: `${cust.name} (AI Voice)`,
+        sub: `OB: ${fmt(ob)} ${txType === 'payment' ? '-' : '+'} ${fmt(amount)} = ${fmt(newTotal)}`,
+        amount,
+        type: txType === 'payment' ? 'paid' : 'credit'
+      });
+      saveState();
+      closeModal();
+      renderAll();
+
+      await cloudInsertCustomerTransaction(cust.name, cust.phone, {
+        bill_no: billNo,
+        tx_date: todayIso,
+        tx_type: txType,
+        opening_balance: ob,
+        amount,
+        closing_balance: newTotal,
+        items_note: `AI Voice: ${rawText}`,
+        entry_source: 'ai_voice'
+      });
+      parsedVoiceData = null;
+      showBanner(`${cust.name}: ${fmt(amount)} (${txType}) സേവ് & സിങ്ക് ചെയ്തു!`);
     }
 
     function openAiSupplierScanModal() {

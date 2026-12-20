@@ -128,20 +128,25 @@
           <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-black text-base">EK</div>
           <div>
             <h2 class="text-base font-black text-white">Easy Kanakk • ഈസി കണക്ക്</h2>
-            <p class="text-[11px] font-bold text-emerald-400">Shopkeeper Login / Sign Up</p>
+            <p class="text-[11px] font-bold text-emerald-400" id="authSubtitle">Shopkeeper Login</p>
           </div>
+        </div>
+        <!-- Mode Tabs -->
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-900 border border-slate-800">
+          <button type="button" id="authTabLogin" onclick="setAuthMode('login')" class="py-2 rounded-xl text-xs font-black bg-emerald-500 text-slate-950 transition">🔑 Login</button>
+          <button type="button" id="authTabSignup" onclick="setAuthMode('signup')" class="py-2 rounded-xl text-xs font-black text-slate-400 transition">✨ Sign Up</button>
         </div>
         <div class="space-y-2.5">
           <input id="authEmail" type="email" placeholder="Email (e.g. shop@example.com)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
           <input id="authPassword" type="password" placeholder="Password (min 6 chars)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
-          <input id="authConfirmPassword" type="password" placeholder="Confirm Password (for Sign Up)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
-          <input id="authShopName" type="text" placeholder="Shop Name (Only for new Sign Up)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
+          <div id="authSignupFields" class="space-y-2.5 hidden">
+            <input id="authConfirmPassword" type="password" placeholder="Confirm Password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
+            <input id="authShopName" type="text" placeholder="Shop Name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
+            <input id="authPhone" type="tel" placeholder="Mobile / WhatsApp Number (e.g. +973 3300...)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
+          </div>
         </div>
         <div id="authMsg" class="text-[11px] font-bold text-amber-300 hidden"></div>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="handleAuthLogin()" class="py-3 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs active:scale-95 transition">🔑 Login</button>
-          <button type="button" onclick="handleAuthSignup()" class="py-3 rounded-xl bg-slate-800 border border-slate-600 text-white font-black text-xs active:scale-95 transition">✨ Sign Up</button>
-        </div>
+        <button type="button" id="authSubmitBtn" onclick="submitAuthForm()" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs active:scale-95 transition">🔑 Login</button>
         <button type="button" onclick="skipAuthDemo()" class="w-full py-2 text-[11px] font-bold text-slate-400 hover:text-emerald-300">Continue in Offline / Demo Mode →</button>
       </div>
     </div>
@@ -416,10 +421,41 @@
 
     // ==================== AUTH & MULTI-SHOP SECURITY ====================
     let currentUser = null;
+    let authMode = 'login';
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const signupFields = document.getElementById('authSignupFields');
+      const tabLogin = document.getElementById('authTabLogin');
+      const tabSignup = document.getElementById('authTabSignup');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      const subtitle = document.getElementById('authSubtitle');
+      const msg = document.getElementById('authMsg');
+      if (msg) msg.classList.add('hidden');
+      if (mode === 'signup') {
+        signupFields?.classList.remove('hidden');
+        if (tabLogin) tabLogin.className = 'py-2 rounded-xl text-xs font-black text-slate-400 transition';
+        if (tabSignup) tabSignup.className = 'py-2 rounded-xl text-xs font-black bg-emerald-500 text-slate-950 transition';
+        if (submitBtn) submitBtn.textContent = '✨ Create Account (Sign Up)';
+        if (subtitle) subtitle.textContent = 'Create New Shop Account';
+      } else {
+        signupFields?.classList.add('hidden');
+        if (tabLogin) tabLogin.className = 'py-2 rounded-xl text-xs font-black bg-emerald-500 text-slate-950 transition';
+        if (tabSignup) tabSignup.className = 'py-2 rounded-xl text-xs font-black text-slate-400 transition';
+        if (submitBtn) submitBtn.textContent = '🔑 Login';
+        if (subtitle) subtitle.textContent = 'Shopkeeper Login';
+      }
+    }
+
+    function submitAuthForm() {
+      if (authMode === 'signup') handleAuthSignup();
+      else handleAuthLogin();
+    }
 
     function showAuthOverlay(show) {
       const el = document.getElementById('authOverlay');
       if (!el) return;
+      if (show) setAuthMode('login');
       el.classList.toggle('hidden', !show);
     }
 
@@ -451,17 +487,24 @@
       const password = document.getElementById('authPassword')?.value || '';
       const confirmPassword = document.getElementById('authConfirmPassword')?.value || '';
       const shopName = document.getElementById('authShopName')?.value?.trim() || 'My Shop';
+      const phone = document.getElementById('authPhone')?.value?.trim() || '';
       if (!email || password.length < 6) return setAuthMsg('Valid email & 6+ char password required', true);
       if (password !== confirmPassword) return setAuthMsg('Passwords do not match! (രണ്ട് പാസ്‌വേഡും ഒരുപോലെയാകണം)', true);
+      if (!phone) return setAuthMsg('Mobile / WhatsApp number നൽകുക', true);
       if (!supabaseClient) return setAuthMsg('Supabase not connected', true);
       setAuthMsg('Creating account...');
-      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { data: { shop_name: shopName, phone } }
+      });
       if (error) return setAuthMsg(error.message, true);
       if (data.user) {
         await supabaseClient.from('shops').insert([{
           owner_user_id: data.user.id,
           name_ml: shopName,
-          name_en: shopName
+          name_en: shopName,
+          payment_rail_id: phone
         }]);
       }
       setAuthMsg('Account created! Now press Login (or check email if verification is ON).');

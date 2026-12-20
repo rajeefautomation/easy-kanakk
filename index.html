@@ -1285,16 +1285,6 @@
           </section>
           ` : ''}
           <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">🔐 ${isMl ? 'അക്കൗണ്ട് (Account)' : 'Account'}</h2>
-              <p class="text-[10px] text-slate-400 truncate">${currentUser ? currentUser.email : 'Guest / Offline Mode'}</p>
-            </div>
-            ${currentUser
-              ? `<button type="button" onclick="handleAuthLogout()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[11px] font-black shrink-0">Logout</button>`
-              : `<button type="button" onclick="showAuthOverlay(true)" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black shrink-0">Login</button>`
-            }
-          </section>
-          <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
             <div>
               <h2 class="text-xs font-extrabold uppercase tracking-wider text-rose-400">${isMl ? '🚫 Disabled / Archived' : '🚫 Disabled / Archived'}</h2>
               <p class="text-[10px] text-slate-400">${isMl ? 'ഡിസേബിൾ ചെയ്ത Staff / Customer / Supplier-മാരെ കാണുക' : 'Show disabled staff, customers & suppliers'}</p>

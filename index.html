@@ -120,6 +120,30 @@
         <div id="modalBody" class="space-y-3"></div>
       </div>
     </div>
+
+    <!-- LOGIN / SIGN UP OVERLAY -->
+    <div id="authOverlay" class="fixed inset-0 z-50 hidden bg-[#070b0a] flex items-center justify-center p-4">
+      <div class="w-full max-w-[380px] glass-dark rounded-[28px] p-6 space-y-4 shadow-2xl">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-black text-base">EK</div>
+          <div>
+            <h2 class="text-base font-black text-white">Easy Kanakk • ഈസി കണക്ക്</h2>
+            <p class="text-[11px] font-bold text-emerald-400">Shopkeeper Login / Sign Up</p>
+          </div>
+        </div>
+        <div class="space-y-2.5">
+          <input id="authEmail" type="email" placeholder="Email (e.g. shop@example.com)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
+          <input id="authPassword" type="password" placeholder="Password (min 6 chars)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
+          <input id="authShopName" type="text" placeholder="Shop Name (Only for new Sign Up)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
+        </div>
+        <div id="authMsg" class="text-[11px] font-bold text-amber-300 hidden"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="handleAuthLogin()" class="py-3 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs active:scale-95 transition">🔑 Login</button>
+          <button type="button" onclick="handleAuthSignup()" class="py-3 rounded-xl bg-slate-800 border border-slate-600 text-white font-black text-xs active:scale-95 transition">✨ Sign Up</button>
+        </div>
+        <button type="button" onclick="skipAuthDemo()" class="w-full py-2 text-[11px] font-bold text-slate-400 hover:text-emerald-300">Continue in Offline / Demo Mode →</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -389,18 +413,84 @@
       showBanner(supabaseClient ? 'Supabase Cloud Connected! ☁️' : 'LocalStorage Mode Active');
     }
 
-    async function cloudInsert(table, payload) {
-      if (!supabaseClient) return null;
+    // ==================== AUTH & MULTI-SHOP SECURITY ====================
+    let currentUser = null;
+
+    function showAuthOverlay(show) {
+      const el = document.getElementById('authOverlay');
+      if (!el) return;
+      el.classList.toggle('hidden', !show);
+    }
+
+    function setAuthMsg(msg, isError = false) {
+      const el = document.getElementById('authMsg');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `text-[11px] font-bold ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
+      el.classList.remove('hidden');
+    }
+
+    async function handleAuthLogin() {
+      const email = document.getElementById('authEmail')?.value?.trim();
+      const password = document.getElementById('authPassword')?.value || '';
+      if (!email || !password) return setAuthMsg('Email & Password നൽകുക', true);
+      if (!supabaseClient) return setAuthMsg('Supabase not connected', true);
+      setAuthMsg('Logging in...');
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) return setAuthMsg(error.message, true);
+      currentUser = data.user;
+      showAuthOverlay(false);
+      syncFromSupabase();
+      initSupabaseRealtime();
+      showBanner(`Welcome back, ${currentUser.email}!`);
+    }
+
+    async function handleAuthSignup() {
+      const email = document.getElementById('authEmail')?.value?.trim();
+      const password = document.getElementById('authPassword')?.value || '';
+      const shopName = document.getElementById('authShopName')?.value?.trim() || 'My Shop';
+      if (!email || password.length < 6) return setAuthMsg('Valid email & 6+ char password required', true);
+      if (!supabaseClient) return setAuthMsg('Supabase not connected', true);
+      setAuthMsg('Creating account...');
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) return setAuthMsg(error.message, true);
+      if (data.user) {
+        await supabaseClient.from('shops').insert([{
+          owner_user_id: data.user.id,
+          name_ml: shopName,
+          name_en: shopName
+        }]);
+      }
+      setAuthMsg('Account created! Now press Login (or check email if verification is ON).');
+    }
+
+    async function handleAuthLogout() {
+      if (supabaseClient) await supabaseClient.auth.signOut();
+      currentUser = null;
+      showAuthOverlay(true);
+      showBanner('Logged out safely.');
+    }
+
+    function skipAuthDemo() {
+      showAuthOverlay(false);
+      showBanner('Offline / Demo Mode Active');
+    }
+
+    async function checkAuthSession() {
+      if (!supabaseClient) return;
       try {
-        const { data, error } = await supabaseClient.from(table).insert([payload]).select();
-        if (error) {
-          console.warn(`Supabase insert (${table}) skipped:`, error.message);
-          return null;
+        const { data } = await supabaseClient.auth.getSession();
+        if (data?.session?.user) {
+          currentUser = data.session.user;
+          showAuthOverlay(false);
+          syncFromSupabase();
+          initSupabaseRealtime();
+        } else {
+          // Uncomment line below once you enable Auth in Supabase dashboard to force login:
+          // showAuthOverlay(true);
         }
-        return data?.[0] || null;
       } catch (err) {
-        console.warn(`Supabase insert (${table}) error:`, err);
-        return null;
+        console.warn('Auth session check skipped:', err);
       }
     }
 
@@ -1103,6 +1193,16 @@
       return `
         <div class="space-y-3">
           <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">🔐 ${isMl ? 'അക്കൗണ്ട് (Account)' : 'Account'}</h2>
+              <p class="text-[10px] text-slate-400 truncate">${currentUser ? currentUser.email : 'Guest / Offline Mode'}</p>
+            </div>
+            ${currentUser
+              ? `<button type="button" onclick="handleAuthLogout()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[11px] font-black shrink-0">Logout</button>`
+              : `<button type="button" onclick="showAuthOverlay(true)" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black shrink-0">Login</button>`
+            }
+          </section>
+          <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
             <div>
               <h2 class="text-xs font-extrabold uppercase tracking-wider text-rose-400">${isMl ? '🚫 Disabled / Archived' : '🚫 Disabled / Archived'}</h2>
               <p class="text-[10px] text-slate-400">${isMl ? 'ഡിസേബിൾ ചെയ്ത Staff / Customer / Supplier-മാരെ കാണുക' : 'Show disabled staff, customers & suppliers'}</p>
@@ -1198,6 +1298,7 @@
       applyTheme();
       renderAll();
       if (supabaseClient) {
+        checkAuthSession();
         syncFromSupabase();
         initSupabaseRealtime();
         setTimeout(() => showBanner('Supabase Cloud Connected! ☁️'), 500);

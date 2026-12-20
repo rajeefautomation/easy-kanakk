@@ -194,75 +194,22 @@
       currency: 'BHD',
       upiOrBenefitId: '35304893@benefit',
       cashAccounts: [
-        { id: 'ca_drawer', nameMl: 'ഡ്രോയർ ക്യാഷ്', nameEn: 'Drawer Cash', balance: 138.000 },
-        { id: 'ca_shelf', nameMl: 'ഷെൽഫ് ക്യാഷ്', nameEn: 'Shelf Cash', balance: 303.000 },
-        { id: 'ca_owner', nameMl: 'ഓണർക്ക് നൽകിയ ക്യാഷ്', nameEn: 'Given to Owner', balance: 110.000 }
+        { id: 'ca_drawer', nameMl: 'ഡ്രോയർ ക്യാഷ്', nameEn: 'Drawer Cash', balance: 0 },
+        { id: 'ca_shelf', nameMl: 'ഷെൽഫ് ക്യാഷ്', nameEn: 'Shelf Cash', balance: 0 },
+        { id: 'ca_owner', nameMl: 'ഓണർക്ക് നൽകിയ ക്യാഷ്', nameEn: 'Given to Owner', balance: 0 }
       ],
-      benefitPayToday: 301.000,
-      cashExpensesToday: 70.350,
-      expenses: [
-        { id: 'ex1', category: 'Salary', note: 'Staff advance', amount: 40.000, date: '2026-12-20' },
-        { id: 'ex2', category: 'Utility', note: 'Electricity / Water', amount: 30.350, date: '2026-12-20' }
-      ],
-      employees: [
-        {
-          id: 'emp_1',
-          name: 'അബ്ദുൽ റഹിമാൻ (Staff)',
-          phone: '+973 3300 1122',
-          monthlySalary: 150.000,
-          idNumber: '',
-          idExpiry: '2027-01-10',
-          visaNumber: '',
-          visaExpiry: '',
-          passportNumber: '',
-          passportExpiry: '',
-          payments: [
-            { id: 'ep1', date: '2026-12-10', type: 'Advance', amount: 40.000, note: 'Mid-month advance' }
-          ]
-        }
-      ],
+      benefitPayToday: 0,
+      cashExpensesToday: 0,
+      expenses: [],
+      employees: [],
       specialItems: [
-        { id: 'sp1', nameMl: 'സിഗരറ്റ് (Cigarette)', nameEn: 'Cigarette', openingStock: 50, closingStock: 42, unitPrice: 1.500 },
-        { id: 'sp2', nameMl: 'കാർഡ് (Card)', nameEn: 'Card', openingStock: 30, closingStock: 24, unitPrice: 1.000 }
+        { id: 'sp1', nameMl: 'സിഗരറ്റ് (Cigarette)', nameEn: 'Cigarette', openingStock: 0, closingStock: 0, unitPrice: 0 },
+        { id: 'sp2', nameMl: 'കാർഡ് (Card)', nameEn: 'Card', openingStock: 0, closingStock: 0, unitPrice: 0 }
       ],
-      customers: [
-        {
-          id: 'c_3156',
-          name: 'House 3156 (Riffa)',
-          phone: '+973 3000 0001',
-          balance: 65.000,
-          bills: [
-            { billNo: '107474', date: '16-12-2026', isoDate: '2026-12-16', ob: 58.350, current: 6.650, total: 65.000, type: 'credit', items: 'Gold Cone x2, General, Anchor Milk 900g' },
-            { billNo: 'PAY-19', date: '14-12-2026', isoDate: '2026-12-14', ob: 78.350, current: -20.000, total: 58.350, type: 'paid', items: 'BenefitPay Received' }
-          ]
-        },
-        {
-          id: 'c_204',
-          name: 'റഷീദ് (Flat 4)',
-          phone: '+973 3000 0002',
-          balance: 18.500,
-          bills: [
-            { billNo: '107460', date: '15-12-2026', isoDate: '2026-12-15', ob: 12.000, current: 6.500, total: 18.500, type: 'credit', items: 'Milk, Bread, Eggs' }
-          ]
-        }
-      ],
-      suppliers: [
-        {
-          id: 's_bp',
-          name: 'Bahrain Pharmacy & General Store',
-          bills: [{ invNo: 'GS-26-13871', date: '09/09/2026', total: 45.197, paid: 20.000 }]
-        },
-        {
-          id: 's_ahmadi',
-          name: 'Ahmadi Industries (Pepsi / Aquafina)',
-          bills: [{ invNo: '242012262', date: '16/08/2026', total: 30.000, paid: 30.000 }]
-        }
-      ],
-      entries: [
-        { id: 'e1', title: 'House 3156 (Bill #107474)', sub: 'OB: 58.350 + Bill: 6.650 = 65.000 BHD', amount: 6.650, type: 'credit' },
-        { id: 'e2', title: 'Bahrain Pharmacy (GS-26-13871)', sub: 'AI Scan • 20.000 Paid (Due: 25.197)', amount: 20.000, type: 'expense' }
-      ],
-      stmtFilter: { custId: 'c_3156' },
+      customers: [],
+      suppliers: [],
+      entries: [],
+      stmtFilter: { custId: '' },
       showArchived: false,
       dashboardBadges: {
         expiryAlert: true,
@@ -297,6 +244,14 @@
       } catch (e) {
         console.warn('LocalStorage save failed:', e);
       }
+    }
+
+    function clearLocalCacheData() {
+      localStorage.removeItem(STORAGE_KEY);
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      renderAll();
+      showBanner('All local dummy data cleared! Fresh start ready.');
     }
 
     function fmt(val) {
@@ -389,6 +344,42 @@
       saveState();
       renderAll();
       showBanner('Dashboard badge updated!');
+    }
+
+    function openResetDataModal() {
+      const isMl = appState.lang === 'ml';
+      openModal(
+        isMl ? '🗑️ ഡമ്മി ഡാറ്റ ക്ലിയർ ചെയ്യുക' : '🗑️ Clear Dummy / Reset Data',
+        `
+        <div class="space-y-3 text-xs text-slate-700">
+          <p class="font-bold">${isMl ? 'നിങ്ങളുടെ ആപ്പിലുള്ള എല്ലാ കസ്റ്റമർമാരും, ബില്ലുകളും, സപ്ലയർമാരും, ചെലവുകളും, ബാലൻസുകളും 0 ആക്കി തുടക്കം മുതൽ ആരംഭിക്കണോ?' : 'Are you sure you want to clear all dummy customers, bills, suppliers, expenses, and reset balances to 0?'}</p>
+          <p class="text-[11px] text-rose-600 font-bold">${isMl ? 'ശ്രദ്ധിക്കുക: ഈ ഫോണിലെ/ബ്രൗസറിലെ പഴയ ഡാറ്റ പൂർണ്ണമായും നീക്കം ചെയ്യപ്പെടും.' : 'Note: This will clear all local data on this device.'}</p>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="py-3 rounded-2xl bg-slate-200 text-slate-800 font-extrabold">${isMl ? 'റദ്ദാക്കുക' : 'Cancel'}</button>
+            <button type="button" onclick="confirmClearAllData()" class="py-3 rounded-2xl bg-rose-600 text-white font-extrabold">${isMl ? '✅ ക്ലിയർ ചെയ്യുക' : '✅ Clear All'}</button>
+          </div>
+        </div>
+        `
+      );
+    }
+
+    function confirmClearAllData() {
+      appState.cashAccounts = (appState.cashAccounts || []).map(a => ({ ...a, balance: 0 }));
+      appState.benefitPayToday = 0;
+      appState.cashExpensesToday = 0;
+      appState.expenses = [];
+      appState.employees = [];
+      appState.specialItems = (appState.specialItems || []).map(sp => ({ ...sp, openingStock: 0, closingStock: 0 }));
+      appState.customers = [];
+      appState.suppliers = [];
+      appState.entries = [];
+      appState.expandedCustId = null;
+      appState.custSearch = '';
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      saveState();
+      closeModal();
+      renderAll();
+      showBanner(appState.lang === 'ml' ? 'എല്ലാ ഡമ്മി ഡാറ്റയും ക്ലിയർ ചെയ്തു! ✨' : 'All dummy data cleared! ✨');
     }
 
     function toggleShowArchived() {
@@ -1564,12 +1555,20 @@
               </div>
             `).join('')}
           </section>
-          ${currentUser ? `
-          <section class="pt-2 pb-4 text-center space-y-2">
-            <p class="text-[10px] font-bold text-slate-500">${currentUser.email}</p>
-            <button type="button" onclick="handleAuthLogout()" class="w-full py-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-extrabold text-xs active:scale-95 transition">🚪 ${isMl ? 'ലോഗൗട്ട് (Logout)' : 'Logout'}</button>
+          <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">🗑️ ${isMl ? 'ഡമ്മി ഡാറ്റ ക്ലിയർ ചെയ്യുക' : 'Clear Dummy Data'}</h2>
+              <p class="text-[10px] text-slate-400">${isMl ? 'എല്ലാ സാമ്പിൾ ബില്ലുകളും ബാലൻസുകളും 0 ആക്കുക' : 'Reset all sample bills & balances to 0'}</p>
+            </div>
+            <button type="button" onclick="openResetDataModal()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-black shrink-0">${isMl ? 'ക്ലിയർ' : 'Clear'}</button>
           </section>
-          ` : ''}
+          <section class="pt-2 pb-4 text-center space-y-2">
+            <button type="button" onclick="clearLocalCacheData()" class="w-full py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs active:scale-95 transition">🧹 ${isMl ? 'പഴയ ഡാറ്റ ക്ലിയർ ചെയ്യുക (Reset Local Cache)' : 'Clear Local Cache / Dummy Data'}</button>
+            ${currentUser ? `
+            <p class="text-[10px] font-bold text-slate-500 pt-1">${currentUser.email}</p>
+            <button type="button" onclick="handleAuthLogout()" class="w-full py-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-extrabold text-xs active:scale-95 transition">🚪 ${isMl ? 'ലോഗൗട്ട് (Logout)' : 'Logout'}</button>
+            ` : ''}
+          </section>
         </div>
       `;
     }

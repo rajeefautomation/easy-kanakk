@@ -437,6 +437,7 @@
 
     // ==================== AUTH & MULTI-SHOP SECURITY ====================
     let currentUser = null;
+    let currentShopId = null;
     let authMode = 'login';
 
     const COUNTRY_MAP = {
@@ -568,73 +569,102 @@
     async function handleAuthLogout() {
       if (supabaseClient) await supabaseClient.auth.signOut();
       currentUser = null;
+      currentShopId = null;
       updateHeaderShopInfo();
+      renderAll();
       showAuthOverlay(true);
-      showBanner('Logged out safely.');
     }
 
-    async function handleForgotPassword() {
-      const email = document.getElementById('authEmail')?.value?.trim();
-      if (!email) return setAuthMsg('ആദ്യം മുകളിൽ നിങ്ങളുടെ Email നൽകുക, എന്നിട്ട് Forgot Password അമർത്തുക.', true);
-      if (!supabaseClient) return setAuthMsg('Supabase not connected', true);
-      setAuthMsg('Sending reset link...');
-      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin
-      });
-      if (error) return setAuthMsg(error.message, true);
-      setAuthMsg('Password reset link നിങ്ങളുടെ Email-ലേക്ക് അയച്ചിട്ടുണ്ട്! Inbox / Spam പരിശോധിക്കുക.');
+    function skipAuthDemo() {
+      showAuthOverlay(false);
+      showBanner('Demo / Offline Mode Active');
     }
 
-    function openResetPasswordModal() {
-      openModal(
-        '🔐 Set New Password (പുതിയ പാസ്‌വേഡ്)',
-        `
-        <div class="space-y-2.5 text-xs">
-          <p class="text-slate-600 font-semibold">നിങ്ങളുടെ അക്കൗണ്ടിനായി പുതിയൊരു പാസ്‌വേഡ് നൽകുക:</p>
-          <input id="newPassInp" type="password" placeholder="New Password (min 6 chars)" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold outline-none focus:border-emerald-500" />
-          <input id="newPassConfirmInp" type="password" placeholder="Confirm New Password" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 font-bold outline-none focus:border-emerald-500" />
-          <button type="button" onclick="saveNewPassword()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">✅ Update Password</button>
-        </div>
-        `
-      );
-    }
-
-    async function saveNewPassword() {
-      const p1 = document.getElementById('newPassInp')?.value || '';
-      const p2 = document.getElementById('newPassConfirmInp')?.value || '';
-      if (p1.length < 6) return showBanner('കുറഞ്ഞത് 6 അക്ഷരമുള്ള പാസ്‌വേഡ് നൽകുക', true);
-      if (p1 !== p2) return showBanner('രണ്ട് പാസ്‌വേഡും ഒരുപോലെയാകണം!', true);
-      if (!supabaseClient) return showBanner('Supabase not connected', true);
-      const { error } = await supabaseClient.auth.updateUser({ password: p1 });
-      if (error) return showBanner(error.message, true);
-      closeModal();
-      showBanner('Password updated successfully! ഇനി ലോഗിൻ ചെയ്യാം.');
+    async function checkAuthSession() {
+      if (!supabaseClient) return;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        if (data?.session?.user) {
+          currentUser = data.session.user;
+          updateHeaderShopInfo();
+          renderAll();
+        }
+      } catch (err) {
+        console.warn('Auth session check skipped:', err);
+      }
     }
 
     function updateHeaderShopName() {
       updateHeaderShopInfo();
     }
 
-    async function checkAuthSession() {
-      if (!supabaseClient) return;
+    async function ensureCurrentShopId() {
+      if (!supabaseClient || !currentUser) return null;
+      if (currentShopId) return currentShopId;
       try {
-        supabaseClient.auth.onAuthStateChange((event, session) => {
-          if (event === 'PASSWORD_RECOVERY') {
-            currentUser = session?.user || null;
-            openResetPasswordModal();
-          }
-        });
-        const { data } = await supabaseClient.auth.getSession();
-        if (data?.session?.user) {
-          currentUser = data.session.user;
-          updateHeaderShopInfo();
-          showAuthOverlay(false);
-          renderAll();
-          syncFromSupabase();
-          initSupabaseRealtime();
+        const { data, error } = await supabaseClient
+          .from('shops')
+          .select('id')
+          .eq('owner_user_id', currentUser.id)
+          .limit(1)
+          .maybeSingle();
+        if (!error && data?.id) {
+          currentShopId = data.id;
+          return currentShopId;
         }
       } catch (err) {
-        console.warn('Auth session check skipped:', err);
+        console.warn('Shop lookup skipped:', err);
+      }
+      return null;
+    }
+
+    async function cloudInsertCustomerTransaction(customerName, phone, txPayload) {
+      if (!supabaseClient || !currentUser) return;
+      try {
+        const shopId = await ensureCurrentShopId();
+        if (!shopId) return;
+
+        // 1. Find or create customer in Supabase
+        let { data: custRow } = await supabaseClient
+          .from('customers')
+          .select('id')
+          .eq('shop_id', shopId)
+          .eq('name', customerName)
+          .maybeSingle();
+
+        if (!custRow) {
+          const { data: created, error: createErr } = await supabaseClient
+            .from('customers')
+            .insert([{ shop_id: shopId, name: customerName, phone: phone || '', current_balance: txPayload.closing_balance }])
+            .select('id')
+            .single();
+          if (createErr) throw createErr;
+          custRow = created;
+        } else {
+          await supabaseClient
+            .from('customers')
+            .update({ current_balance: txPayload.closing_balance })
+            .eq('id', custRow.id);
+        }
+
+        // 2. Insert transaction row
+        const { error: txErr } = await supabaseClient
+          .from('customer_transactions')
+          .insert([{
+            shop_id: shopId,
+            customer_id: custRow.id,
+            bill_no: txPayload.bill_no,
+            tx_date: txPayload.tx_date,
+            tx_type: txPayload.tx_type,
+            opening_balance: txPayload.opening_balance,
+            amount: txPayload.amount,
+            closing_balance: txPayload.closing_balance,
+            items_note: txPayload.items_note,
+            entry_source: txPayload.entry_source || 'manual'
+          }]);
+        if (txErr) throw txErr;
+      } catch (err) {
+        console.warn('Live Cloud Write skipped:', err?.message || err);
       }
     }
 
@@ -708,7 +738,16 @@
       saveState();
       closeModal();
       renderAll();
-      await cloudUpdateBalance(cust.name, newTotal);
+      await cloudInsertCustomerTransaction(cust.name, cust.phone, {
+        bill_no: billNo,
+        tx_date: todayIso,
+        tx_type: 'credit',
+        opening_balance: ob,
+        amount: curr,
+        closing_balance: newTotal,
+        items_note: items,
+        entry_source: 'manual'
+      });
       showBanner(`Saved & synced! OB ${fmt(ob)} + ${fmt(curr)} = ${fmt(newTotal)}`);
     }
 
@@ -778,10 +817,20 @@
         const ob = cust.balance;
         cust.balance = Number((cust.balance + 4.000).toFixed(3));
         const todayIso = new Date().toISOString().slice(0, 10);
-        cust.bills.unshift({ billNo: 'VOICE-' + Math.floor(10 + Math.random() * 89), date: '20-12-2026', isoDate: todayIso, ob, current: 4.000, total: cust.balance, type: 'credit', items: 'AI Voice Entry (Credit)' });
+        const billNo = 'VOICE-' + Math.floor(10 + Math.random() * 89);
+        cust.bills.unshift({ billNo, date: '20-12-2026', isoDate: todayIso, ob, current: 4.000, total: cust.balance, type: 'credit', items: 'AI Voice Entry (Credit)' });
         appState.entries.unshift({ id: 'v_' + Date.now(), title: `${cust.name} (AI Voice)`, sub: `OB: ${fmt(ob)} + 4.000 = ${fmt(cust.balance)}`, amount: 4.000, type: 'credit' });
         saveState();
-        await cloudUpdateBalance(cust.name, cust.balance);
+        await cloudInsertCustomerTransaction(cust.name, cust.phone, {
+          bill_no: billNo,
+          tx_date: todayIso,
+          tx_type: 'credit',
+          opening_balance: ob,
+          amount: 4.000,
+          closing_balance: cust.balance,
+          items_note: 'AI Voice Entry (Credit)',
+          entry_source: 'ai_voice'
+        });
       }
       closeModal();
       renderAll();

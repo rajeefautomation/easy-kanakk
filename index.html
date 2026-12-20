@@ -629,6 +629,7 @@
           currentUser = data.session.user;
           updateHeaderShopInfo();
           showAuthOverlay(false);
+          renderAll();
           syncFromSupabase();
           initSupabaseRealtime();
         }
@@ -1274,6 +1275,15 @@
       ];
       return `
         <div class="space-y-3">
+          ${!currentUser ? `
+          <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">🔐 ${isMl ? 'അക്കൗണ്ട് (Account)' : 'Account'}</h2>
+              <p class="text-[10px] text-slate-400 truncate">Guest / Offline Mode</p>
+            </div>
+            <button type="button" onclick="showAuthOverlay(true)" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black shrink-0">Login</button>
+          </section>
+          ` : ''}
           <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">🔐 ${isMl ? 'അക്കൗണ്ട് (Account)' : 'Account'}</h2>
@@ -1350,6 +1360,12 @@
               </div>
             `).join('')}
           </section>
+          ${currentUser ? `
+          <section class="pt-2 pb-4 text-center space-y-2">
+            <p class="text-[10px] font-bold text-slate-500">${currentUser.email}</p>
+            <button type="button" onclick="handleAuthLogout()" class="w-full py-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-extrabold text-xs active:scale-95 transition">🚪 ${isMl ? 'ലോഗൗട്ട് (Logout)' : 'Logout'}</button>
+          </section>
+          ` : ''}
         </div>
       `;
     }

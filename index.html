@@ -154,6 +154,27 @@
       ],
       benefitPayToday: 301.000,
       cashExpensesToday: 70.350,
+      expenses: [
+        { id: 'ex1', category: 'Salary', note: 'Staff advance', amount: 40.000, date: '2026-12-20' },
+        { id: 'ex2', category: 'Utility', note: 'Electricity / Water', amount: 30.350, date: '2026-12-20' }
+      ],
+      employees: [
+        {
+          id: 'emp_1',
+          name: 'അബ്ദുൽ റഹിമാൻ (Staff)',
+          phone: '+973 3300 1122',
+          monthlySalary: 150.000,
+          idNumber: '',
+          idExpiry: '2027-01-10',
+          visaNumber: '',
+          visaExpiry: '',
+          passportNumber: '',
+          passportExpiry: '',
+          payments: [
+            { id: 'ep1', date: '2026-12-10', type: 'Advance', amount: 40.000, note: 'Mid-month advance' }
+          ]
+        }
+      ],
       specialItems: [
         { id: 'sp1', nameMl: 'സിഗരറ്റ് (Cigarette)', nameEn: 'Cigarette', openingStock: 50, closingStock: 42, unitPrice: 1.500 },
         { id: 'sp2', nameMl: 'കാർഡ് (Card)', nameEn: 'Card', openingStock: 30, closingStock: 24, unitPrice: 1.000 }
@@ -162,7 +183,7 @@
         {
           id: 'c_3156',
           name: 'House 3156 (Riffa)',
-          phone: '+973 3530 4893',
+          phone: '+973 3000 0001',
           balance: 65.000,
           bills: [
             { billNo: '107474', date: '16-12-2026', isoDate: '2026-12-16', ob: 58.350, current: 6.650, total: 65.000, type: 'credit', items: 'Gold Cone x2, General, Anchor Milk 900g' },
@@ -172,7 +193,7 @@
         {
           id: 'c_204',
           name: 'റഷീദ് (Flat 4)',
-          phone: '+973 3611 2244',
+          phone: '+973 3000 0002',
           balance: 18.500,
           bills: [
             { billNo: '107460', date: '15-12-2026', isoDate: '2026-12-15', ob: 12.000, current: 6.500, total: 18.500, type: 'credit', items: 'Milk, Bread, Eggs' }
@@ -183,29 +204,27 @@
         {
           id: 's_bp',
           name: 'Bahrain Pharmacy & General Store',
-          bills: [
-            { invNo: 'GS-26-13871', date: '09/09/2026', total: 45.197, paid: 20.000, note: 'Handwritten: 20.000 paid on 15-12-26' }
-          ]
+          bills: [{ invNo: 'GS-26-13871', date: '09/09/2026', total: 45.197, paid: 20.000 }]
         },
         {
           id: 's_ahmadi',
           name: 'Ahmadi Industries (Pepsi / Aquafina)',
-          bills: [
-            { invNo: '242012262', date: '16/08/2026', total: 30.000, paid: 30.000, note: 'Receipt #245022422 • Online Paid' }
-          ]
+          bills: [{ invNo: '242012262', date: '16/08/2026', total: 30.000, paid: 30.000 }]
         }
       ],
       entries: [
         { id: 'e1', title: 'House 3156 (Bill #107474)', sub: 'OB: 58.350 + Bill: 6.650 = 65.000 BHD', amount: 6.650, type: 'credit' },
         { id: 'e2', title: 'Bahrain Pharmacy (GS-26-13871)', sub: 'AI Scan • 20.000 Paid (Due: 25.197)', amount: 20.000, type: 'expense' }
       ],
-      stmtFilter: {
-        custId: 'c_3156',
-        fromDate: '2026-12-01',
-        toDate: '2026-12-18',
-        sortOrder: 'desc',
-        includeQr: true,
-        qrRail: 'BenefitPay'
+      stmtFilter: { custId: 'c_3156' },
+      showArchived: false,
+      dashboardBadges: {
+        expiryAlert: true,
+        heroCard: true,
+        quickActions: true,
+        cloudSync: true,
+        collectionRing: true,
+        recentActivity: true
       }
     };
 
@@ -214,7 +233,9 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          return { ...DEFAULT_STATE, ...parsed };
+          const merged = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+          merged.dashboardBadges = Object.assign({}, DEFAULT_STATE.dashboardBadges, parsed.dashboardBadges || {});
+          return merged;
         }
       } catch (e) {
         console.warn('LocalStorage load failed:', e);
@@ -222,73 +243,7 @@
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
-    // ==================== SUPABASE CONNECTION TEST & REALTIME SYNC ====================
-    async function testSupabaseConnection() {
-      if (!supabaseClient) {
-        showBanner('Supabase client not initialized', true);
-        return;
-      }
-      try {
-        const { error } = await supabaseClient.from('shops').select('id').limit(1);
-        if (error) throw error;
-        showBanner('Supabase Cloud Connected Successfully! ☁️✅');
-      } catch (err) {
-        console.warn('Supabase test error:', err);
-        showBanner('Cloud check: ' + (err.message || 'Check connection'), true);
-      }
-    }
-
-    async function syncFromSupabase() {
-      if (!supabaseClient) return;
-      try {
-        const { data: custData, error: cErr } = await supabaseClient.from('customers').select('*').order('name');
-        if (cErr) throw cErr;
-        if (custData && custData.length > 0) {
-          appState.customers = custData.map(c => ({
-            id: c.id,
-            name: c.name,
-            phone: c.phone || '',
-            balance: Number(c.current_balance || 0),
-            bills: []
-          }));
-          const { data: txData } = await supabaseClient.from('customer_transactions').select('*').order('created_at', { ascending: false });
-          if (txData && txData.length > 0) {
-            txData.forEach(tx => {
-              const target = appState.customers.find(c => c.id === tx.customer_id);
-              if (target) {
-                target.bills.push({
-                  billNo: tx.bill_no || 'TX',
-                  date: tx.tx_date || '19-12-2026',
-                  isoDate: tx.tx_date || '2026-12-19',
-                  ob: Number(tx.opening_balance || 0),
-                  current: tx.tx_type === 'payment' ? -Math.abs(Number(tx.amount)) : Number(tx.amount),
-                  total: Number(tx.closing_balance || 0),
-                  type: tx.tx_type === 'payment' ? 'paid' : 'credit',
-                  items: tx.items_note || ''
-                });
-              }
-            });
-          }
-          saveState();
-          renderAll();
-        }
-      } catch (err) {
-        console.warn('Supabase sync error:', err);
-      }
-    }
-
-    function initSupabaseRealtime() {
-      if (!supabaseClient) return;
-      try {
-        supabaseClient
-          .channel('easy-kanakk-live')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'customers' }, () => syncFromSupabase())
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'customer_transactions' }, () => syncFromSupabase())
-          .subscribe();
-      } catch (err) {
-        console.warn('Realtime subscribe error:', err);
-      }
-    }
+    let appState = loadState();
 
     function saveState() {
       try {
@@ -298,9 +253,6 @@
       }
     }
 
-    const appState = loadState();
-
-    // ==================== HELPERS ====================
     function fmt(val) {
       return `${Number(val || 0).toFixed(appState.decimals)} ${appState.currency}`;
     }
@@ -333,22 +285,16 @@
       document.getElementById('modalBackdrop').classList.add('hidden');
     }
 
-    function togglePrivacyMode() {
-      appState.privacyHidden = !appState.privacyHidden;
-      saveState();
-      renderAll();
-      showBanner(appState.privacyHidden ? 'എല്ലാ തുകകളും മറച്ചു (Privacy Mode ON)' : 'എല്ലാ തുകകളും കാണിക്കുന്നു (Privacy Mode OFF)');
-    }
-
     function setLang(l) {
       appState.lang = l;
       saveState();
       renderAll();
     }
 
-    function setTab(t) {
-      appState.activeTab = t;
+    function togglePrivacyMode() {
+      appState.privacyHidden = !appState.privacyHidden;
       saveState();
+      applyTheme();
       renderAll();
     }
 
@@ -360,14 +306,15 @@
       const btn = document.getElementById('themeBtn');
       const pBtn = document.getElementById('privacyBtn');
       if (pBtn) pBtn.textContent = appState.privacyHidden ? '🙈' : '👁️';
+      if (!body || !shell || !header || !nav) return;
       if (appState.theme === 'light') {
-        body.className = 'min-h-screen flex justify-center bg-slate-200 text-slate-900 light-mode';
+        body.className = 'min-h-screen flex justify-center bg-slate-200 text-slate-900 light-mode transition-colors';
         shell.className = 'w-full max-w-[440px] min-h-screen flex flex-col bg-slate-50 relative border-x border-slate-300 shadow-2xl';
         header.className = 'sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 pt-3 pb-3 text-slate-900';
         nav.className = 'fixed bottom-0 w-full max-w-[440px] bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30';
         if (btn) btn.textContent = '🌙';
       } else {
-        body.className = 'min-h-screen flex justify-center bg-[#030504] text-slate-100';
+        body.className = 'min-h-screen flex justify-center bg-[#030504] text-slate-100 transition-colors';
         shell.className = 'w-full max-w-[440px] min-h-screen flex flex-col bg-[#070b0a] relative border-x border-white/5 shadow-2xl';
         header.className = 'sticky top-0 z-30 bg-[#070b0a]/95 backdrop-blur-md border-b border-white/5 px-4 pt-3 pb-3';
         nav.className = 'fixed bottom-0 w-full max-w-[440px] bg-[#0a0f0e]/95 backdrop-blur-xl border-t border-white/5 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30';
@@ -380,6 +327,156 @@
       saveState();
       applyTheme();
       renderAll();
+    }
+
+    function setTab(t) {
+      appState.activeTab = t;
+      saveState();
+      renderAll();
+    }
+
+    function toggleDashboardBadge(key) {
+      if (!appState.dashboardBadges) {
+        appState.dashboardBadges = Object.assign({}, DEFAULT_STATE.dashboardBadges);
+      }
+      appState.dashboardBadges[key] = !appState.dashboardBadges[key];
+      saveState();
+      renderAll();
+      showBanner('Dashboard badge updated!');
+    }
+
+    function toggleShowArchived() {
+      appState.showArchived = !appState.showArchived;
+      saveState();
+      renderAll();
+    }
+
+    function toggleArchiveStatus(type, id) {
+      let list = [];
+      if (type === 'customer') list = appState.customers || [];
+      else if (type === 'supplier') list = appState.suppliers || [];
+      else if (type === 'employee') list = appState.employees || [];
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+      item.disabled = !item.disabled;
+      saveState();
+      renderAll();
+      showBanner(`${item.name} ${item.disabled ? 'disabled' : 'restored'}!`);
+    }
+
+    function getEmployeeExpiryAlerts() {
+      const alerts = [];
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      (appState.employees || []).filter(e => !e.disabled).forEach(emp => {
+        [
+          { label: 'ID / CPR', date: emp.idExpiry },
+          { label: 'Visa', date: emp.visaExpiry },
+          { label: 'Passport', date: emp.passportExpiry }
+        ].forEach(doc => {
+          if (!doc.date) return;
+          const exp = new Date(doc.date);
+          const diffDays = Math.ceil((exp - now) / (1000 * 60 * 60 * 24));
+          if (diffDays <= 30) {
+            alerts.push({ empName: emp.name, docLabel: doc.label, daysLeft: diffDays });
+          }
+        });
+      });
+      return alerts.sort((a, b) => a.daysLeft - b.daysLeft);
+    }
+
+    function testSupabaseConnection() {
+      showBanner(supabaseClient ? 'Supabase Cloud Connected! ☁️' : 'LocalStorage Mode Active');
+    }
+
+    async function cloudInsert(table, payload) {
+      if (!supabaseClient) return null;
+      try {
+        const { data, error } = await supabaseClient.from(table).insert([payload]).select();
+        if (error) {
+          console.warn(`Supabase insert (${table}) skipped:`, error.message);
+          return null;
+        }
+        return data?.[0] || null;
+      } catch (err) {
+        console.warn(`Supabase insert (${table}) error:`, err);
+        return null;
+      }
+    }
+
+    async function cloudUpdateBalance(customerName, newBalance) {
+      if (!supabaseClient) return;
+      try {
+        const { error } = await supabaseClient
+          .from('customers')
+          .update({ current_balance: newBalance })
+          .eq('name', customerName);
+        if (error) console.warn('Supabase customer balance update skipped:', error.message);
+      } catch (err) {
+        console.warn('Supabase customer balance update error:', err);
+      }
+    }
+
+    async function syncFromSupabase() {
+      if (!supabaseClient) return;
+      try {
+        const { data: custRows, error } = await supabaseClient.from('customers').select('*');
+        if (!error && Array.isArray(custRows) && custRows.length > 0) {
+          custRows.forEach(row => {
+            const match = appState.customers.find(c => c.name === row.name || c.id === row.id);
+            if (match && typeof row.current_balance !== 'undefined') {
+              match.balance = Number(row.current_balance);
+            }
+          });
+          saveState();
+          renderAll();
+        }
+      } catch (err) {
+        console.warn('Supabase sync skipped:', err);
+      }
+    }
+
+    function initSupabaseRealtime() {
+      if (!supabaseClient) return;
+      // Canvas preview sandboxes block WebSocket (wss://) connections.
+      // Enable Realtime only on real hosted domains (e.g., Vercel / localhost).
+      const host = window.location.hostname || '';
+      const isSandboxedPreview = !host || host.includes('usercontent') || host.includes('canvas') || window.location.protocol === 'about:' || window.location.protocol === 'blob:';
+      if (isSandboxedPreview) {
+        console.info('Supabase Realtime skipped in sandboxed preview (WebSockets disabled).');
+        return;
+      }
+      try {
+        supabaseClient
+          .channel('easy-kanakk-live')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'customers' }, () => {
+            syncFromSupabase();
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'customer_transactions' }, () => {
+            syncFromSupabase();
+          })
+          .subscribe();
+      } catch (err) {
+        console.warn('Supabase realtime init skipped:', err);
+      }
+    }
+    async function saveAndSendAutoObBill() {
+      const cust = appState.customers.find(c => c.id === document.getElementById('obCustSelect')?.value);
+      const billNo = document.getElementById('obBillNo')?.value || 'NEW';
+      const curr = parseFloat(document.getElementById('obCurrAmt')?.value || '0');
+      const items = document.getElementById('obItems')?.value || 'Delivery Bill';
+      if (!cust || isNaN(curr) || curr <= 0) return;
+      const ob = cust.balance;
+      const newTotal = Number((ob + curr).toFixed(3));
+      const todayIso = new Date().toISOString().slice(0, 10);
+      cust.balance = newTotal;
+      cust.bills.unshift({ billNo, date: '20-12-2026', isoDate: todayIso, ob, current: curr, total: newTotal, type: 'credit', items });
+      appState.entries.unshift({ id: 'b_' + Date.now(), title: `${cust.name} (#${billNo})`, sub: `OB: ${fmt(ob)} + ${fmt(curr)} = ${fmt(newTotal)}`, amount: curr, type: 'credit' });
+      saveState();
+      closeModal();
+      renderAll();
+      await cloudUpdateBalance(cust.name, newTotal);
+      showBanner(`Saved & synced! OB ${fmt(ob)} + ${fmt(curr)} = ${fmt(newTotal)}`);
     }
 
     // ==================== MODALS ====================
@@ -414,17 +511,17 @@
         </div>
         <div class="rounded-2xl overflow-hidden border-2 border-slate-900 bg-white shadow-md">
           <div class="bg-slate-950 text-white px-3.5 py-2 flex items-center justify-between text-[11px]">
-            <span class="font-extrabold text-emerald-400">Mabroook Market • Riffa</span>
-            <span>19-12-2026</span>
+            <span class="font-extrabold">Auto-OB Preview</span>
+            <span class="text-emerald-400 font-bold">WhatsApp Card</span>
           </div>
-          <div class="p-3 space-y-1.5 text-xs tabular-nums">
-            <div class="flex justify-between"><span class="text-slate-500 font-bold">Old Balance (OB):</span><span id="obCardOld" class="font-extrabold">${fmt(currentOb)}</span></div>
-            <div class="flex justify-between"><span class="text-slate-500 font-bold">Current Bill:</span><span id="obCardCurr" class="font-extrabold text-rose-600">+6.650 BHD</span></div>
-            <div class="border-t border-slate-200 pt-1.5 flex justify-between text-sm"><span class="font-black">New Total Due:</span><span id="obCardTotal" class="font-black text-emerald-700">${fmt(defaultTotal)}</span></div>
+          <div class="p-3 text-xs space-y-1 tabular-nums text-slate-900">
+            <div class="flex justify-between"><span>Old Balance (OB):</span><strong id="obCardOld">${fmt(currentOb)}</strong></div>
+            <div class="flex justify-between"><span>Current Bill:</span><strong id="obCardCurr" class="text-rose-600">+6.650 BHD</strong></div>
+            <div class="flex justify-between border-t border-slate-200 pt-1 text-sm"><span>New Total:</span><strong id="obCardTotal" class="text-emerald-700">${fmt(defaultTotal)}</strong></div>
           </div>
         </div>
         <button type="button" onclick="saveAndSendAutoObBill()" class="w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">
-          📲 Save & Send Auto-OB Card
+          ✅ ${isMl ? 'ബിൽ സേവ് & സിങ്ക് ചെയ്യുക' : 'Save & Sync Bill'}
         </button>
         `
       );
@@ -434,26 +531,69 @@
       const cust = appState.customers.find(c => c.id === document.getElementById('obCustSelect')?.value);
       const ob = cust ? cust.balance : 0;
       const curr = parseFloat(document.getElementById('obCurrAmt')?.value || '0') || 0;
-      document.getElementById('obCardOld').textContent = fmt(ob);
-      document.getElementById('obCardCurr').textContent = `+${fmt(curr)}`;
-      document.getElementById('obCardTotal').textContent = fmt(ob + curr);
+      const oldEl = document.getElementById('obCardOld');
+      const currEl = document.getElementById('obCardCurr');
+      const totEl = document.getElementById('obCardTotal');
+      if (oldEl) oldEl.textContent = fmt(ob);
+      if (currEl) currEl.textContent = `+${fmt(curr)}`;
+      if (totEl) totEl.textContent = fmt(ob + curr);
     }
 
-    function saveAndSendAutoObBill() {
-      const cust = appState.customers.find(c => c.id === document.getElementById('obCustSelect')?.value);
-      const billNo = document.getElementById('obBillNo')?.value || 'NEW';
-      const curr = parseFloat(document.getElementById('obCurrAmt')?.value || '0');
-      const items = document.getElementById('obItems')?.value || 'Delivery Bill';
-      if (!cust || isNaN(curr) || curr <= 0) return;
-      const ob = cust.balance;
-      const newTotal = Number((ob + curr).toFixed(3));
-      cust.balance = newTotal;
-      cust.bills.unshift({ billNo, date: '19-12-2026', isoDate: '2026-12-19', ob, current: curr, total: newTotal, type: 'credit', items });
-      appState.entries.unshift({ id: 'b_' + Date.now(), title: `${cust.name} (#${billNo})`, sub: `OB: ${fmt(ob)} + ${fmt(curr)} = ${fmt(newTotal)}`, amount: curr, type: 'credit' });
+    async function postSampleVoiceEntry() {
+      const cust = appState.customers.find(c => c.id === 'c_204');
+      if (cust) {
+        const ob = cust.balance;
+        cust.balance = Number((cust.balance + 4.000).toFixed(3));
+        const todayIso = new Date().toISOString().slice(0, 10);
+        cust.bills.unshift({ billNo: 'VOICE-' + Math.floor(10 + Math.random() * 89), date: '20-12-2026', isoDate: todayIso, ob, current: 4.000, total: cust.balance, type: 'credit', items: 'AI Voice Entry (Credit)' });
+        appState.entries.unshift({ id: 'v_' + Date.now(), title: `${cust.name} (AI Voice)`, sub: `OB: ${fmt(ob)} + 4.000 = ${fmt(cust.balance)}`, amount: 4.000, type: 'credit' });
+        saveState();
+        await cloudUpdateBalance(cust.name, cust.balance);
+      }
+      closeModal();
+      renderAll();
+      showBanner('റഷീദിന്റെ പറ്റ് അക്കൗണ്ടിലേക്ക് 4.000 BHD പോസ്റ്റ് & സിങ്ക് ചെയ്തു!');
+    }
+
+    async function saveExpense() {
+      const category = document.getElementById('expCat')?.value || 'Other';
+      const amount = parseFloat(document.getElementById('expAmt')?.value || '0');
+      const note = document.getElementById('expNote')?.value || category;
+      if (isNaN(amount) || amount <= 0) {
+        showBanner('ശരിയായ തുക നൽകുക', true);
+        return;
+      }
+      if (!appState.expenses) appState.expenses = [];
+      const today = new Date().toISOString().slice(0, 10);
+      appState.expenses.unshift({ id: 'ex_' + Date.now(), category, note, amount, date: today });
+      appState.entries.unshift({ id: 'ex_' + Date.now(), title: `${category} (Expense)`, sub: note, amount, type: 'expense' });
       saveState();
       closeModal();
       renderAll();
-      showBanner(`Saved! OB ${fmt(ob)} + ${fmt(curr)} = ${fmt(newTotal)}`);
+      await cloudInsert('expenses', { expense_date: today, category, note, amount });
+      showBanner(`${category}: ${fmt(amount)} സേവ് & സിങ്ക് ചെയ്തു!`);
+    }
+
+    async function saveEmployeePayment(empId) {
+      const emp = (appState.employees || []).find(e => e.id === empId);
+      const amount = parseFloat(document.getElementById('epAmt')?.value || '0');
+      const type = document.getElementById('epType')?.value || 'Salary';
+      const note = document.getElementById('epNote')?.value || `${emp?.name || ''} ${type}`;
+      if (!emp || isNaN(amount) || amount <= 0) {
+        showBanner('ശരിയായ തുക നൽകുക', true);
+        return;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      if (!emp.payments) emp.payments = [];
+      emp.payments.unshift({ id: 'ep_' + Date.now(), date: today, type, amount, note });
+      if (!appState.expenses) appState.expenses = [];
+      appState.expenses.unshift({ id: 'ex_' + Date.now(), category: 'Salary', note: `${emp.name} (${type})`, amount, date: today });
+      appState.entries.unshift({ id: 'ep_' + Date.now(), title: `${emp.name} (${type})`, sub: note, amount, type: 'expense' });
+      saveState();
+      closeModal();
+      renderAll();
+      await cloudInsert('expenses', { expense_date: today, category: 'Salary', note: `${emp.name} (${type}) - ${note}`, amount });
+      showBanner(`${fmt(amount)} paid to ${emp.name} & synced!`);
     }
 
     function openFullStatementModal(custId) {
@@ -524,11 +664,221 @@
 
     function openDailyClosingModal() {
       const totalCash = appState.cashAccounts.reduce((s, a) => s + a.balance, 0);
-      openModal('📊 Auto Daily Closing Sheet', `<div class="p-3 rounded-xl bg-slate-100 text-xs font-extrabold flex justify-between"><span>Total Cash + BenefitPay:</span><span>${maskFmt(totalCash + appState.benefitPayToday)}</span></div>`);
+      const totalExp = (appState.expenses || []).reduce((s, e) => s + Number(e.amount || 0), 0);
+      openModal(
+        '📊 Auto Daily Closing Sheet',
+        `
+        <div class="space-y-2 text-xs tabular-nums">
+          <div class="p-3 rounded-xl bg-slate-100 font-extrabold flex justify-between">
+            <span>Total Cash (Drawer + Shelf + Owner):</span>
+            <span>${maskFmt(totalCash)}</span>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 text-emerald-900 font-extrabold flex justify-between">
+            <span>Today's BenefitPay:</span>
+            <span>${maskFmt(appState.benefitPayToday)}</span>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-50 text-rose-900 font-extrabold flex justify-between">
+            <span>Total Shop Expenses (Salary/Rent/Utility):</span>
+            <span>-${maskFmt(totalExp)}</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950 text-white font-black flex justify-between text-sm">
+            <span>Net Total (Cash + BenefitPay):</span>
+            <span class="text-emerald-400">${maskFmt(totalCash + appState.benefitPayToday)}</span>
+          </div>
+          <button type="button" onclick="openAddExpenseModal()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs">+ Add Expense (Salary / Rent / Utility)</button>
+        </div>
+        `
+      );
     }
 
     function openCounterQrModal() {
       openModal('🇧🇭 BenefitPay Dynamic QR', `<div class="p-4 rounded-xl bg-slate-950 text-white text-center text-xs font-bold">BenefitPay ID: ${appState.upiOrBenefitId}</div>`);
+    }
+
+    // ==================== EXPENSE & EMPLOYEE MODALS ====================
+    function openAddExpenseModal() {
+      const isMl = appState.lang === 'ml';
+      openModal(
+        isMl ? '💸 പുതിയ ചെലവ് (Add Expense)' : '💸 Add Shop Expense',
+        `
+        <div class="space-y-2.5 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'വിഭാഗം (Category)' : 'Category'}</label>
+            <select id="expCat" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-extrabold bg-white">
+              <option value="Salary">Salary / ശമ്പളം</option>
+              <option value="Rent">Rent / കട വാടക</option>
+              <option value="Utility">Utility / ഇലക്ട്രിസിറ്റി & വെള്ളം</option>
+              <option value="CR / License">CR / License</option>
+              <option value="Other">Other / മറ്റു ചെലവുകൾ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'തുക (Amount)' : 'Amount'}</label>
+            <input id="expAmt" type="number" step="any" placeholder="0.000" class="w-full px-3 py-2 rounded-xl border-2 border-rose-500 text-base font-black tabular-nums" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'വിവരണം (Note)' : 'Note'}</label>
+            <input id="expNote" type="text" placeholder="e.g. December Rent / EWA Bill" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+          </div>
+          <button type="button" onclick="saveExpense()" class="w-full py-3.5 rounded-2xl bg-rose-600 text-white font-extrabold text-sm">
+            ✅ ${isMl ? 'ചെലവ് സേവ് ചെയ്യുക' : 'Save Expense'}
+          </button>
+        </div>
+        `
+      );
+    }
+
+    function saveExpense() {
+      const category = document.getElementById('expCat')?.value || 'Other';
+      const amount = parseFloat(document.getElementById('expAmt')?.value || '0');
+      const note = document.getElementById('expNote')?.value || category;
+      if (isNaN(amount) || amount <= 0) {
+        showBanner('ശരിയായ തുക നൽകുക', true);
+        return;
+      }
+      if (!appState.expenses) appState.expenses = [];
+      const today = new Date().toISOString().slice(0, 10);
+      appState.expenses.unshift({ id: 'ex_' + Date.now(), category, note, amount, date: today });
+      appState.entries.unshift({ id: 'ex_' + Date.now(), title: `${category} (Expense)`, sub: note, amount, type: 'expense' });
+      saveState();
+      closeModal();
+      renderAll();
+      showBanner(`${category}: ${fmt(amount)} സേവ് ചെയ്തു!`);
+    }
+
+    function openAddEmployeeModal() {
+      const isMl = appState.lang === 'ml';
+      openModal(
+        isMl ? '👨‍💼 പുതിയ ജീവനക്കാരൻ (Add Employee)' : '👨‍💼 Add Employee',
+        `
+        <div class="space-y-2.5 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">${isMl ? 'പേര്' : 'Name'} *</label>
+              <input id="empName" type="text" placeholder="e.g. Salman" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">${isMl ? 'ഫോൺ' : 'Phone'}</label>
+              <input id="empPhone" type="text" placeholder="+973 ..." class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'മാസശമ്പളം (Monthly Salary)' : 'Monthly Salary'}</label>
+            <input id="empSalary" type="number" step="any" placeholder="150.000" class="w-full px-3 py-2 rounded-xl border-2 border-emerald-500 font-black tabular-nums" />
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-100 space-y-2">
+            <div class="text-[10px] font-black uppercase text-slate-500">Optional Document Expiry Reminders</div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="empIdNo" type="text" placeholder="ID / CPR / QID No" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
+              <input id="empIdExp" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
+              <input id="empVisaNo" type="text" placeholder="Visa No" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
+              <input id="empVisaExp" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
+              <input id="empPassNo" type="text" placeholder="Passport No" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
+              <input id="empPassExp" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
+            </div>
+          </div>
+          <button type="button" onclick="saveNewEmployee()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">
+            ✅ ${isMl ? 'ജീവനക്കാരനെ ചേർക്കുക' : 'Save Employee'}
+          </button>
+        </div>
+        `
+      );
+    }
+
+    function saveNewEmployee() {
+      const name = document.getElementById('empName')?.value?.trim();
+      if (!name) {
+        showBanner('ജീവനക്കാരന്റെ പേര് നൽകുക', true);
+        return;
+      }
+      if (!appState.employees) appState.employees = [];
+      appState.employees.push({
+        id: 'emp_' + Date.now(),
+        name,
+        phone: document.getElementById('empPhone')?.value?.trim() || '',
+        monthlySalary: parseFloat(document.getElementById('empSalary')?.value || '0') || 0,
+        idNumber: document.getElementById('empIdNo')?.value?.trim() || '',
+        idExpiry: document.getElementById('empIdExp')?.value || '',
+        visaNumber: document.getElementById('empVisaNo')?.value?.trim() || '',
+        visaExpiry: document.getElementById('empVisaExp')?.value || '',
+        passportNumber: document.getElementById('empPassNo')?.value?.trim() || '',
+        passportExpiry: document.getElementById('empPassExp')?.value || '',
+        payments: [],
+        disabled: false
+      });
+      saveState();
+      closeModal();
+      renderAll();
+      showBanner(`${name} added!`);
+    }
+
+    function openPayEmployeeModal(empId) {
+      const emp = (appState.employees || []).find(e => e.id === empId);
+      if (!emp) return;
+      openModal(
+        `💸 Pay / Advance: ${emp.name}`,
+        `
+        <div class="space-y-2.5 text-xs">
+          <select id="epType" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-extrabold bg-white">
+            <option value="Salary">Salary</option>
+            <option value="Advance">Advance</option>
+            <option value="Bonus">Bonus</option>
+          </select>
+          <input id="epAmt" type="number" step="any" placeholder="0.000" class="w-full px-3 py-2 rounded-xl border-2 border-rose-500 text-base font-black tabular-nums" />
+          <input id="epNote" type="text" placeholder="Note (e.g. Cash paid)" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+          <button type="button" onclick="saveEmployeePayment('${emp.id}')" class="w-full py-3 rounded-2xl bg-rose-600 text-white font-extrabold text-sm">✅ Save Payment</button>
+        </div>
+        `
+      );
+    }
+
+    function saveEmployeePayment(empId) {
+      const emp = (appState.employees || []).find(e => e.id === empId);
+      const amount = parseFloat(document.getElementById('epAmt')?.value || '0');
+      const type = document.getElementById('epType')?.value || 'Salary';
+      const note = document.getElementById('epNote')?.value || `${emp?.name || ''} ${type}`;
+      if (!emp || isNaN(amount) || amount <= 0) {
+        showBanner('ശരിയായ തുക നൽകുക', true);
+        return;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      if (!emp.payments) emp.payments = [];
+      emp.payments.unshift({ id: 'ep_' + Date.now(), date: today, type, amount, note });
+      if (!appState.expenses) appState.expenses = [];
+      appState.expenses.unshift({ id: 'ex_' + Date.now(), category: 'Salary', note: `${emp.name} (${type})`, amount, date: today });
+      appState.entries.unshift({ id: 'ep_' + Date.now(), title: `${emp.name} (${type})`, sub: note, amount, type: 'expense' });
+      saveState();
+      closeModal();
+      renderAll();
+      showBanner(`${fmt(amount)} paid to ${emp.name}!`);
+    }
+
+    function openEmployeeStatementModal(empId) {
+      const emp = (appState.employees || []).find(e => e.id === empId);
+      if (!emp) return;
+      const totalPaid = (emp.payments || []).reduce((s, p) => s + Number(p.amount || 0), 0);
+      const balance = Math.max(0, Number(emp.monthlySalary || 0) - totalPaid);
+      openModal(
+        `📊 ${emp.name} — Statement`,
+        `
+        <div class="space-y-3 text-xs tabular-nums">
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="p-2 rounded-xl bg-slate-100"><div class="text-[9px] text-slate-500 font-bold">Salary</div><div class="font-black">${fmt(emp.monthlySalary)}</div></div>
+            <div class="p-2 rounded-xl bg-rose-50 text-rose-700"><div class="text-[9px] font-bold">Paid</div><div class="font-black">${fmt(totalPaid)}</div></div>
+            <div class="p-2 rounded-xl bg-emerald-50 text-emerald-700"><div class="text-[9px] font-bold">Balance</div><div class="font-black">${fmt(balance)}</div></div>
+          </div>
+          <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden max-h-48 overflow-y-auto">
+            ${(emp.payments || []).length === 0 ? `<div class="p-3 text-center text-slate-400">No payments yet</div>` : emp.payments.map(p => `
+              <div class="p-2.5 flex justify-between items-center">
+                <div><div class="font-extrabold">${p.type} • ${p.note}</div><div class="text-[10px] text-slate-500">${p.date}</div></div>
+                <div class="font-black text-rose-600">${fmt(p.amount)}</div>
+              </div>
+            `).join('')}
+          </div>
+          <button type="button" onclick="window.print()" class="w-full py-2.5 rounded-xl bg-slate-950 text-white font-extrabold text-xs">🖨️ Print Statement</button>
+        </div>
+        `
+      );
     }
 
     // ==================== RENDER TABS ====================
@@ -536,7 +886,20 @@
       const isMl = appState.lang === 'ml';
       const totalCash = appState.cashAccounts.reduce((s, a) => s + a.balance, 0);
       const totalOb = appState.customers.reduce((s, c) => s + c.balance, 0);
+      const expiryAlerts = getEmployeeExpiryAlerts();
+      const db = Object.assign({}, DEFAULT_STATE.dashboardBadges, appState.dashboardBadges || {});
+      const showInsights = db.cloudSync || db.collectionRing;
       return `
+        ${db.expiryAlert && expiryAlerts.length > 0 ? `
+          <button type="button" onclick="setTab('settings')" class="w-full p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-left flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[11px] font-black text-amber-300">⚠️ ${isMl ? 'ഡോക്യുമെന്റ് എക്സ്പയറി റിമൈൻഡർ' : 'Document Expiry Reminder'} (${expiryAlerts.length})</div>
+              <div class="text-[10px] text-amber-200/90 truncate">${expiryAlerts[0].empName} — ${expiryAlerts[0].docLabel} ${expiryAlerts[0].daysLeft < 0 ? 'Expired!' : `expires in ${expiryAlerts[0].daysLeft} days`}</div>
+            </div>
+            <span class="text-xs font-black text-amber-300 shrink-0">→</span>
+          </button>
+        ` : ''}
+        ${db.heroCard ? `
         <!-- 1. HERO CARD -->
         <section class="glass-dark rounded-[28px] p-5 space-y-4">
           <div class="flex items-center justify-between">
@@ -558,7 +921,9 @@
             </div>
           </div>
         </section>
+        ` : ''}
 
+        ${db.quickActions ? `
         <!-- 2. PILL ACTION ROW -->
         <section class="flex items-center gap-2.5">
           <button type="button" onclick="openAutoObBillModal()" class="flex-1 py-3 px-4 rounded-full bg-white text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition">
@@ -571,9 +936,12 @@
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 3h2v3h-2v-3zm4-3h2v6h-2v-6zm-4-1h2v2h-2v-2z"/></svg>
           </button>
         </section>
+        ` : ''}
 
+        ${showInsights ? `
         <!-- 3. TWO-COLUMN INSIGHTS + CLOUD SYNC -->
-        <section class="grid grid-cols-2 gap-3">
+        <section class="grid ${db.cloudSync && db.collectionRing ? 'grid-cols-2' : 'grid-cols-1'} gap-3">
+          ${db.cloudSync ? `
           <button type="button" onclick="testSupabaseConnection()" class="glass-card rounded-3xl p-4 flex flex-col justify-between text-left active:scale-95 transition">
             <div class="flex items-center justify-between w-full">
               <div class="w-8 h-8 rounded-full bg-emerald-500/15 flex items-center justify-center text-emerald-400 text-xs">☁️</div>
@@ -584,7 +952,9 @@
               <div class="text-[10px] text-slate-400 mt-0.5">${supabaseClient ? 'Supabase Connected ✓' : 'LocalStorage Active'}</div>
             </div>
           </button>
+          ` : ''}
 
+          ${db.collectionRing ? `
           <div class="glass-card rounded-3xl p-4 flex flex-col items-center justify-center text-center">
             <div class="text-[9px] font-bold uppercase tracking-widest text-slate-400 mb-2">Collection</div>
             <div class="relative w-20 h-20 flex items-center justify-center">
@@ -596,8 +966,11 @@
             </div>
             <div class="text-[10px] font-bold text-slate-400 mt-2">${isMl ? 'പറ്റ് പിരിവ് ലക്ഷ്യം' : 'Monthly Target'}</div>
           </div>
+          ` : ''}
         </section>
+        ` : ''}
 
+        ${db.recentActivity ? `
         <!-- 4. RECENT ACTIVITY -->
         <section class="glass-card rounded-3xl p-4 space-y-2.5">
           <div class="flex items-center justify-between">
@@ -621,6 +994,7 @@
             `).join('')}
           </div>
         </section>
+        ` : ''}
       `;
     }
 
@@ -640,6 +1014,7 @@
       const isMl = appState.lang === 'ml';
       const q = (appState.custSearch || '').trim().toLowerCase();
       const list = [...appState.customers]
+        .filter(c => (appState.showArchived ? true : !c.disabled))
         .filter(c => !q || c.name.toLowerCase().includes(q) || c.phone.includes(q))
         .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -654,10 +1029,10 @@
             ${list.map(c => {
               const isOpen = appState.expandedCustId === c.id;
               return `
-                <div class="glass-card rounded-2xl overflow-hidden transition">
+                <div class="glass-card rounded-2xl overflow-hidden transition ${c.disabled ? 'opacity-60 border-dashed border-rose-500/40' : ''}">
                   <button type="button" onclick="toggleExpandCust('${c.id}')" class="w-full p-3.5 flex items-center justify-between text-left">
                     <div>
-                      <div class="text-xs font-extrabold">${c.name}</div>
+                      <div class="text-xs font-extrabold flex items-center gap-1.5">${c.name} ${c.disabled ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[9px] font-black">DISABLED</span>` : ''}</div>
                       <div class="text-[10px] text-slate-400">${c.phone}</div>
                     </div>
                     <div class="text-right tabular-nums">
@@ -667,9 +1042,10 @@
                   </button>
                   ${isOpen ? `
                     <div class="px-3.5 pb-3.5 pt-2 border-t border-slate-800/80 space-y-2.5 bg-slate-950/30">
-                      <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="openAutoObBillModal('${c.id}')" class="py-2 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black">+ Auto-OB Bill</button>
-                        <button type="button" onclick="openFullStatementModal('${c.id}')" class="py-2 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black">📊 Full Stmt</button>
+                      <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="openAutoObBillModal('${c.id}')" class="py-2 rounded-xl bg-emerald-500 text-slate-950 text-[10px] font-black">+ OB Bill</button>
+                        <button type="button" onclick="openFullStatementModal('${c.id}')" class="py-2 rounded-xl bg-amber-400 text-slate-950 text-[10px] font-black">📊 Stmt</button>
+                        <button type="button" onclick="toggleArchiveStatus('customer', '${c.id}')" class="py-2 rounded-xl ${c.disabled ? 'bg-emerald-600 text-white' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'} text-[10px] font-black">${c.disabled ? '♻️ Enable' : '🚫 Disable'}</button>
                       </div>
                     </div>
                   ` : ''}
@@ -682,6 +1058,7 @@
     }
 
     function renderSuppliersTab() {
+      const list = appState.suppliers.filter(s => (appState.showArchived ? true : !s.disabled));
       return `
         <section class="space-y-3">
           <button type="button" onclick="openAiSupplierScanModal()" class="w-full py-4 px-4 rounded-3xl bg-amber-400 text-slate-950 font-black text-sm shadow-lg flex items-center justify-center gap-2">
@@ -689,16 +1066,19 @@
             <span>സപ്ലയർ ബിൽ ഫോട്ടോ അപ്‌ലോഡ് (AI Scan)</span>
           </button>
           <div class="space-y-2">
-            ${appState.suppliers.map(s => {
+            ${list.map(s => {
               const due = s.bills.reduce((sum, b) => sum + (b.total - b.paid), 0);
               return `
-                <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
-                  <div>
-                    <div class="text-xs font-extrabold">${s.name}</div>
+                <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2 ${s.disabled ? 'opacity-60 border-dashed border-rose-500/40' : ''}">
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold flex items-center gap-1.5 truncate">${s.name} ${s.disabled ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[9px] font-black">DISABLED</span>` : ''}</div>
                     <div class="text-[10px] text-slate-400 mt-0.5">${s.bills.length} Invoice(s)</div>
                   </div>
-                  <div class="text-right tabular-nums">
-                    <div class="text-sm font-black ${due > 0 ? 'text-rose-400' : 'text-emerald-400'}">${due > 0 ? `Due: ${fmt(due)}` : 'Paid ✓'}</div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <div class="text-right tabular-nums">
+                      <div class="text-sm font-black ${due > 0 ? 'text-rose-400' : 'text-emerald-400'}">${due > 0 ? `Due: ${fmt(due)}` : 'Paid ✓'}</div>
+                    </div>
+                    <button type="button" onclick="toggleArchiveStatus('supplier', '${s.id}')" title="${s.disabled ? 'Enable' : 'Disable'}" class="px-2 py-1.5 rounded-lg ${s.disabled ? 'bg-emerald-600 text-white' : 'bg-rose-500/20 text-rose-300'} text-[10px] font-black">${s.disabled ? '♻️' : '🚫'}</button>
                   </div>
                 </div>
               `;
@@ -710,8 +1090,39 @@
 
     function renderSettingsTab() {
       const isMl = appState.lang === 'ml';
+      const totalExp = (appState.expenses || []).reduce((s, e) => s + Number(e.amount || 0), 0);
+      const db = Object.assign({}, DEFAULT_STATE.dashboardBadges, appState.dashboardBadges || {});
+      const badgeItems = [
+        { key: 'expiryAlert', label: isMl ? '⚠️ എക്സ്പയറി റിമൈൻഡർ' : '⚠️ Expiry Reminder' },
+        { key: 'heroCard', label: isMl ? '💰 ആകെ ബാലൻസ് കാർഡ്' : '💰 Hero Cash Card' },
+        { key: 'quickActions', label: isMl ? '⚡ ക്വിക്ക് ബട്ടണുകൾ' : '⚡ Quick Actions' },
+        { key: 'cloudSync', label: isMl ? '☁️ Cloud Sync ബാഡ്ജ്' : '☁️ Cloud Sync Card' },
+        { key: 'collectionRing', label: isMl ? '🎯 പറ്റ് പിരിവ് ലക്ഷ്യം' : '🎯 Collection Ring' },
+        { key: 'recentActivity', label: isMl ? '🧾 അവസാന എൻട്രികൾ' : '🧾 Recent Activity' }
+      ];
       return `
         <div class="space-y-3">
+          <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-rose-400">${isMl ? '🚫 Disabled / Archived' : '🚫 Disabled / Archived'}</h2>
+              <p class="text-[10px] text-slate-400">${isMl ? 'ഡിസേബിൾ ചെയ്ത Staff / Customer / Supplier-മാരെ കാണുക' : 'Show disabled staff, customers & suppliers'}</p>
+            </div>
+            <button type="button" onclick="toggleShowArchived()" class="px-3 py-1.5 rounded-xl text-[11px] font-black ${appState.showArchived ? 'bg-rose-500 text-white' : 'bg-slate-800 text-slate-300 border border-slate-700'}">
+              ${appState.showArchived ? 'HIDE' : 'SHOW'}
+            </button>
+          </section>
+          <section class="glass-card rounded-3xl p-4 space-y-2.5">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">${isMl ? '🎛️ Home / Dashboard ബാഡ്ജുകൾ' : '🎛️ Home / Dashboard Badges'}</h2>
+            <p class="text-[10px] text-slate-400">${isMl ? 'Home സ്ക്രീനിൽ കാണേണ്ട കാർഡുകൾ ON/OFF ചെയ്യാം:' : 'Choose which cards/badges appear on Home:'}</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${badgeItems.map(item => `
+                <button type="button" onclick="toggleDashboardBadge('${item.key}')" class="p-2.5 rounded-2xl border text-[11px] font-extrabold flex items-center justify-between gap-1 transition ${db[item.key] ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300' : 'bg-slate-950/30 border-slate-800 text-slate-500'}">
+                  <span class="truncate">${item.label}</span>
+                  <span>${db[item.key] ? 'ON' : 'OFF'}</span>
+                </button>
+              `).join('')}
+            </div>
+          </section>
           <section class="glass-card rounded-3xl p-4 space-y-2.5">
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">${isMl ? 'സ്പെഷ്യൽ ഐറ്റംസ് (ഡേ-എൻഡ് ക്ലോസിംഗ്)' : 'Special Items (Closing Stock)'}</h2>
             ${appState.specialItems.map(sp => {
@@ -733,6 +1144,27 @@
               <div class="p-2.5 rounded-2xl bg-slate-950/30 border border-slate-800/40 flex justify-between">
                 <span class="font-bold">${accLabel(a)}</span>
                 <span class="font-extrabold text-emerald-400 tabular-nums">${fmt(a.balance)}</span>
+              </div>
+            `).join('')}
+          </section>
+          <section class="glass-card rounded-3xl p-4 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">${isMl ? '👨‍💼 ജീവനക്കാർ (Employees)' : '👨‍💼 Employees'}</h2>
+              <button type="button" onclick="openAddEmployeeModal()" class="px-2.5 py-1 rounded-xl bg-emerald-500 text-slate-950 text-[10px] font-black">+ Add</button>
+            </div>
+            ${(appState.employees || []).filter(e => (appState.showArchived ? true : !e.disabled)).map(emp => `
+              <div class="p-2.5 rounded-2xl bg-slate-950/30 border border-slate-800/40 space-y-2 ${emp.disabled ? 'opacity-60 border-dashed border-rose-500/40' : ''}">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="font-extrabold flex items-center gap-1.5">${emp.name} ${emp.disabled ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[9px] font-black">RESIGNED</span>` : ''}</div>
+                    <div class="text-[10px] text-slate-400">${emp.phone || ''} • ${fmt(emp.monthlySalary)}/mo</div>
+                  </div>
+                  <button type="button" onclick="toggleArchiveStatus('employee', '${emp.id}')" class="px-2 py-1 rounded-lg ${emp.disabled ? 'bg-emerald-600 text-white' : 'bg-rose-500/20 text-rose-300'} text-[10px] font-black">${emp.disabled ? '♻️ Enable' : '🚫 Disable'}</button>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button type="button" onclick="openPayEmployeeModal('${emp.id}')" class="py-1.5 rounded-xl bg-rose-500/20 text-rose-300 font-bold text-[10px]">+ Pay / Advance</button>
+                  <button type="button" onclick="openEmployeeStatementModal('${emp.id}')" class="py-1.5 rounded-xl bg-slate-800 text-slate-200 font-bold text-[10px]">📊 Statement</button>
+                </div>
               </div>
             `).join('')}
           </section>

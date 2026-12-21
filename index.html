@@ -3,13 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#070b0a" />
   <title>Easy Kanakk • ഈസി കണക്ക്</title>
-  <link rel="icon" type="image/png" href="icon.png.jpeg" />
-  <link rel="apple-touch-icon" href="icon.png.jpeg" />
-  <meta name="apple-mobile-web-app-title" content="Easy Kanakk" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Malayalam:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -40,20 +35,20 @@
   </style>
 </head>
 <body class="min-h-screen flex justify-center bg-[#030504] text-slate-100 transition-colors" id="bodyRoot">
-  <div id="appShell" class="w-full max-w-[440px] min-h-screen flex flex-col bg-[#070b0a] relative border-x border-white/5 shadow-2xl">
+  <div id="appShell" class="w-full max-w-[440px] md:max-w-[768px] lg:max-w-[1120px] min-h-screen flex flex-col bg-[#070b0a] relative border-x border-white/5 shadow-2xl">
     <!-- STICKY HEADER -->
     <header id="appHeader" class="sticky top-0 z-30 bg-[#070b0a]/95 backdrop-blur-md border-b border-white/5 px-4 pt-3 pb-3">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-black text-sm shrink-0">EK</div>
           <div class="min-w-0">
-            <h1 id="headerShopName" class="text-sm font-black tracking-tight truncate">Easy Kanakk</h1>
-            <p id="headerShopLocation" class="text-[10px] font-bold tracking-wider uppercase text-emerald-400">ഈസി കണക്ക് • Guest / Demo</p>
+            <h1 id="hdrShopName" class="text-sm font-black tracking-tight text-white truncate">Maryam Grocery</h1>
+            <p id="hdrShopSub" class="text-[10px] font-bold tracking-wider uppercase text-emerald-400">Easy Kanakk • Live</p>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" onclick="togglePrivacyMode()" id="privacyBtn" title="Hide/Show Amounts" class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-xs flex items-center justify-center">👁️</button>
-          <button type="button" onclick="toggleTheme()" id="themeBtn" title="Toggle Light/Dark Mode" class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-xs flex items-center justify-center">☀️</button>
+          <button type="button" onclick="toggleTheme()" id="themeBtn" class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-xs flex items-center justify-center">☀️</button>
           <div class="inline-flex rounded-xl bg-slate-900 p-0.5 border border-slate-800">
             <button type="button" id="langMlBtn" onclick="setLang('ml')" class="px-2 py-1 text-[10px] font-extrabold rounded-lg bg-emerald-500 text-slate-950">മലയാളം</button>
             <button type="button" id="langEnBtn" onclick="setLang('en')" class="px-2 py-1 text-[10px] font-extrabold rounded-lg text-slate-300">EN</button>
@@ -65,8 +60,8 @@
         <button type="button" onclick="openDailyClosingModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-xs font-extrabold text-amber-300">
           📊 <span id="hdrReportLbl">Auto Daily Sheet</span>
         </button>
-        <button type="button" id="hdrPayRailBtn" onclick="openCounterQrModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
-          <span>🇧🇭 BHD • BenefitPay QR</span>
+        <button type="button" onclick="openCounterQrModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
+          <span id="hdrRailBtn">🇶🇦 QAR • Fawran QR</span>
         </button>
       </div>
     </header>
@@ -78,20 +73,19 @@
     </div>
 
     <!-- MAIN -->
-    <main id="mainContent" class="flex-1 px-4 pt-3.5 pb-28 space-y-3.5 overflow-y-auto"></main>
+    <main id="mainContent" class="flex-1 px-4 md:px-6 pt-3.5 pb-28 space-y-3.5 overflow-y-auto"></main>
 
-    <!-- ULTRA-PREMIUM BOTTOM NAV WITH FLOATING CENTER AI VOICE ORB -->
-    <nav id="bottomNav" class="fixed bottom-0 w-full max-w-[440px] bg-[#0a0f0e]/95 backdrop-blur-xl border-t border-white/5 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30">
+    <!-- BOTTOM NAV -->
+    <nav id="bottomNav" class="fixed bottom-0 w-full max-w-[440px] md:max-w-[768px] lg:max-w-[1120px] bg-[#0a0f0e]/95 backdrop-blur-xl border-t border-white/5 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30">
       <button type="button" onclick="setTab('home')" id="nav-home" class="flex flex-col items-center justify-center py-1 rounded-2xl text-emerald-400 font-extrabold transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-        <span id="nav-lbl-home" class="text-[9px] mt-1">Home</span>
+        <span id="nav-home-lbl" class="text-[9px] mt-1">ഹോം</span>
       </button>
       <button type="button" onclick="setTab('customers')" id="nav-customers" class="flex flex-col items-center justify-center py-1 rounded-2xl text-slate-400 font-bold transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-        <span id="nav-lbl-customers" class="text-[9px] mt-1">പറ്റ്</span>
+        <span id="nav-customers-lbl" class="text-[9px] mt-1">പറ്റ്</span>
       </button>
 
-      <!-- CENTER GLOWING EMERALD AI VOICE BUTTON -->
       <div class="flex flex-col items-center justify-center -mt-7">
         <button type="button" onclick="openAiVoiceModal()" title="AI Voice Entry" class="voice-orb w-14 h-14 rounded-full text-slate-950 flex items-center justify-center border-4 border-[#0a0f0e] active:scale-95 transition">
           <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
@@ -102,17 +96,17 @@
 
       <button type="button" onclick="setTab('suppliers')" id="nav-suppliers" class="flex flex-col items-center justify-center py-1 rounded-2xl text-slate-400 font-bold transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-        <span id="nav-lbl-suppliers" class="text-[9px] mt-1">സപ്ലയർ</span>
+        <span id="nav-suppliers-lbl" class="text-[9px] mt-1">സപ്ലയർ</span>
       </button>
       <button type="button" onclick="setTab('settings')" id="nav-settings" class="flex flex-col items-center justify-center py-1 rounded-2xl text-slate-400 font-bold transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-        <span id="nav-lbl-settings" class="text-[9px] mt-1">കണക്ക്</span>
+        <span id="nav-settings-lbl" class="text-[9px] mt-1">കണക്ക്</span>
       </button>
     </nav>
 
     <!-- MODAL -->
-    <div id="modalBackdrop" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-40 hidden flex items-end justify-center">
-      <div class="bg-white text-slate-900 w-full max-w-[440px] rounded-t-3xl p-4 pb-6 shadow-2xl max-h-[92vh] overflow-y-auto space-y-3.5">
+    <div id="modalBackdrop" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-40 hidden flex items-end md:items-center justify-center">
+      <div class="bg-white text-slate-900 w-full max-w-[440px] md:max-w-[540px] rounded-t-3xl md:rounded-3xl p-4 pb-6 shadow-2xl max-h-[92vh] overflow-y-auto space-y-3.5">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
           <h3 id="modalTitle" class="text-base font-extrabold text-slate-900">Modal</h3>
           <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center">✕</button>
@@ -120,161 +114,77 @@
         <div id="modalBody" class="space-y-3"></div>
       </div>
     </div>
-
-    <!-- LOGIN / SIGN UP OVERLAY -->
-    <div id="authOverlay" class="fixed inset-0 z-50 hidden bg-[#070b0a] flex items-center justify-center p-4">
-      <div class="w-full max-w-[380px] glass-dark rounded-[28px] p-6 space-y-4 shadow-2xl">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-black text-base">EK</div>
-          <div>
-            <h2 class="text-base font-black text-white">Easy Kanakk • ഈസി കണക്ക്</h2>
-            <p class="text-[11px] font-bold text-emerald-400" id="authSubtitle">Shopkeeper Login</p>
-          </div>
-        </div>
-        <!-- Mode Tabs -->
-        <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-900 border border-slate-800">
-          <button type="button" id="authTabLogin" onclick="setAuthMode('login')" class="py-2 rounded-xl text-xs font-black bg-emerald-500 text-slate-950 transition">🔑 Login</button>
-          <button type="button" id="authTabSignup" onclick="setAuthMode('signup')" class="py-2 rounded-xl text-xs font-black text-slate-400 transition">✨ Sign Up</button>
-        </div>
-        <div class="space-y-2.5">
-          <input id="authEmail" type="email" placeholder="Email (e.g. shop@example.com)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
-          <input id="authPassword" type="password" placeholder="Password (min 6 chars)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
-          <div id="authSignupFields" class="space-y-2.5 hidden">
-            <input id="authConfirmPassword" type="password" placeholder="Confirm Password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
-            <input id="authShopName" type="text" placeholder="Shop Name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
-            <input id="authPlace" type="text" placeholder="Place / Area (e.g. Doha, Riffa, Kozhikode)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
-            <div class="flex gap-1.5">
-              <select id="authCountryCode" class="px-2.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500 shrink-0">
-                <option value="+974" selected>🇶🇦 +974</option>
-                <option value="+973">🇧🇭 +973</option>
-                <option value="+971">🇦🇪 +971</option>
-                <option value="+966">🇸🇦 +966</option>
-                <option value="+968">🇴🇲 +968</option>
-                <option value="+965">🇰🇼 +965</option>
-                <option value="+91">🇮🇳 +91</option>
-              </select>
-              <input id="authPhone" type="tel" placeholder="WhatsApp Number" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
-            </div>
-            <input id="authConfirmPhone" type="tel" placeholder="Confirm WhatsApp Number" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
-          </div>
-        </div>
-        <div id="authMsg" class="text-[11px] font-bold text-amber-300 hidden"></div>
-        <button type="button" id="authSubmitBtn" onclick="submitAuthForm()" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs active:scale-95 transition">🔑 Login</button>
-        <div id="authForgotWrap" class="text-center">
-          <button type="button" onclick="handleForgotPassword()" class="text-[11px] font-bold text-emerald-400 hover:underline">Forgot Password? (പാസ്‌വേഡ് മറന്നോ?)</button>
-        </div>
-        <button type="button" onclick="skipAuthDemo()" class="w-full py-2 text-[11px] font-bold text-slate-400 hover:text-emerald-300">Continue in Offline / Demo Mode →</button>
-      </div>
-    </div>
   </div>
 
   <script>
-    // ==================== SUPABASE CLOUD CONFIG ====================
-    const SUPABASE_URL = 'https://ghviaimzopuznwwgegzj.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_j6X4rIfEDGC7wExcyyUGGQ_BTfPjKhK';
-    let supabaseClient = null;
-    try {
-      if (window.supabase && typeof window.supabase.createClient === 'function') {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      }
-    } catch (err) {
-      console.warn('Supabase init error:', err);
-    }
-
-    const STORAGE_KEY = 'easy_kanakk_prod_v1';
+    const STORAGE_KEY = 'easy_kanakk_clean_v1';
 
     const DEFAULT_STATE = {
       lang: 'ml',
       theme: 'dark',
       privacyHidden: false,
       activeTab: 'home',
-      expandedCustId: null,
-      custSearch: '',
-      decimals: 2,
-      currency: 'QAR',
-      upiOrBenefitId: '35304893@benefit',
       shopProfile: {
-        name: '',
-        place: '',
+        name: 'Maryam Grocery',
+        place: 'Doha',
         country: 'Qatar',
-        phone: ''
+        phone: '+974'
       },
+      currency: 'QAR',
+      decimals: 2,
       cashAccounts: [
         { id: 'ca_drawer', nameMl: 'ഡ്രോയർ ക്യാഷ്', nameEn: 'Drawer Cash', balance: 0 },
         { id: 'ca_shelf', nameMl: 'ഷെൽഫ് ക്യാഷ്', nameEn: 'Shelf Cash', balance: 0 },
         { id: 'ca_owner', nameMl: 'ഓണർക്ക് നൽകിയ ക്യാഷ്', nameEn: 'Given to Owner', balance: 0 }
       ],
-      benefitPayToday: 0,
-      cashExpensesToday: 0,
-      expenses: [],
-      employees: [],
+      digitalToday: 0,
+      expensesToday: 0,
       specialItems: [
-        { id: 'sp1', nameMl: 'സിഗരറ്റ് (Cigarette)', nameEn: 'Cigarette', openingStock: 0, closingStock: 0, unitPrice: 0 },
-        { id: 'sp2', nameMl: 'കാർഡ് (Card)', nameEn: 'Card', openingStock: 0, closingStock: 0, unitPrice: 0 }
+        { id: 'sp1', nameMl: 'സിഗരറ്റ് (Cigarette)', nameEn: 'Cigarette', openingStock: 0, purchaseValue: 0, closingStock: 0 },
+        { id: 'sp2', nameMl: 'കാർഡ് (Card)', nameEn: 'Card', openingStock: 0, purchaseValue: 0, closingStock: 0 }
       ],
       customers: [],
       suppliers: [],
-      entries: [],
-      stmtFilter: { custId: '' },
-      showArchived: false,
-      dashboardBadges: {
-        expiryAlert: true,
-        heroCard: true,
-        quickActions: true,
-        cloudSync: true,
-        collectionRing: true,
-        recentActivity: true
-      }
+      entries: []
     };
+
+    let appState = loadState();
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          const merged = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
-          merged.dashboardBadges = Object.assign({}, DEFAULT_STATE.dashboardBadges, parsed.dashboardBadges || {});
-          return merged;
-        }
-      } catch (e) {
-        console.warn('LocalStorage load failed:', e);
-      }
+        if (raw) return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw));
+      } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
-    let appState = loadState();
-
     function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        console.warn('LocalStorage save failed:', e);
-      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
     }
 
-    function clearLocalCacheData() {
-      localStorage.removeItem(STORAGE_KEY);
-      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
-      saveState();
-      renderAll();
-      showBanner('All local dummy data cleared! Fresh start ready.');
+    function getActiveRail() {
+      const c = String(appState.shopProfile?.country || '').toLowerCase();
+      if (c.includes('bahrain') || c.includes('bhd')) return { flag: '🇧🇭', currency: 'BHD', decimals: 3, rail: 'BenefitPay QR' };
+      if (c.includes('uae') || c.includes('aed')) return { flag: '🇦🇪', currency: 'AED', decimals: 2, rail: 'Aani / QR' };
+      if (c.includes('saudi') || c.includes('sar')) return { flag: '🇸🇦', currency: 'SAR', decimals: 2, rail: 'mada / QR' };
+      if (c.includes('india') || c.includes('inr')) return { flag: '🇮🇳', currency: 'INR', decimals: 2, rail: 'UPI QR' };
+      return { flag: '🇶🇦', currency: 'QAR', decimals: 2, rail: 'Fawran QR' };
     }
 
-    function fmt(val) {
-      return `${Number(val || 0).toFixed(appState.decimals)} ${appState.currency}`;
+    function syncCurrencyFromProfile() {
+      const r = getActiveRail();
+      appState.currency = r.currency;
+      appState.decimals = r.decimals;
+      document.getElementById('hdrShopName').textContent = appState.shopProfile?.name || 'Easy Kanakk';
+      document.getElementById('hdrRailBtn').textContent = `${r.flag} ${r.currency} • ${r.rail}`;
     }
 
-    function maskFmt(val) {
-      return appState.privacyHidden ? `•••••• ${appState.currency}` : fmt(val);
-    }
-
-    function accLabel(a) {
-      return appState.lang === 'ml' ? (a.nameMl || a.nameEn) : (a.nameEn || a.nameMl);
-    }
+    function fmt(val) { return `${Number(val || 0).toFixed(appState.decimals)} ${appState.currency}`; }
+    function maskFmt(val) { return appState.privacyHidden ? `•••••• ${appState.currency}` : fmt(val); }
+    function accLabel(a) { return appState.lang === 'ml' ? (a.nameMl || a.nameEn) : (a.nameEn || a.nameMl); }
 
     function showBanner(msg, isWarn = false) {
       const b = document.getElementById('toastBanner');
-      if (!b) return;
       document.getElementById('toastIcon').textContent = isWarn ? '⚠️' : '✅';
       document.getElementById('toastText').textContent = msg;
       b.classList.remove('hidden');
@@ -288,1631 +198,380 @@
       document.getElementById('modalBackdrop').classList.remove('hidden');
     }
 
-    function closeModal() {
-      document.getElementById('modalBackdrop').classList.add('hidden');
-    }
-
-    function setLang(l) {
-      appState.lang = l;
-      saveState();
-      renderAll();
-    }
-
+    function closeModal() { document.getElementById('modalBackdrop').classList.add('hidden'); }
+    function setLang(l) { appState.lang = l; saveState(); renderAll(); }
+    function setTab(t) { appState.activeTab = t; renderAll(); }
     function togglePrivacyMode() {
       appState.privacyHidden = !appState.privacyHidden;
-      saveState();
-      applyTheme();
+      document.getElementById('privacyBtn').textContent = appState.privacyHidden ? '🙈' : '👁️';
       renderAll();
     }
 
-    function applyTheme() {
+    function toggleTheme() {
+      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
       const body = document.getElementById('bodyRoot');
       const shell = document.getElementById('appShell');
       const header = document.getElementById('appHeader');
       const nav = document.getElementById('bottomNav');
       const btn = document.getElementById('themeBtn');
-      const pBtn = document.getElementById('privacyBtn');
-      if (pBtn) pBtn.textContent = appState.privacyHidden ? '🙈' : '👁️';
-      if (!body || !shell || !header || !nav) return;
       if (appState.theme === 'light') {
         body.className = 'min-h-screen flex justify-center bg-slate-200 text-slate-900 light-mode transition-colors';
-        shell.className = 'w-full max-w-[440px] min-h-screen flex flex-col bg-slate-50 relative border-x border-slate-300 shadow-2xl';
+        shell.className = 'w-full max-w-[440px] md:max-w-[768px] lg:max-w-[1120px] min-h-screen flex flex-col bg-slate-50 relative border-x border-slate-300 shadow-2xl';
         header.className = 'sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 pt-3 pb-3 text-slate-900';
-        nav.className = 'fixed bottom-0 w-full max-w-[440px] bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30';
-        if (btn) btn.textContent = '🌙';
+        nav.className = 'fixed bottom-0 w-full max-w-[440px] md:max-w-[768px] lg:max-w-[1120px] bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30';
+        btn.textContent = '🌙';
       } else {
         body.className = 'min-h-screen flex justify-center bg-[#030504] text-slate-100 transition-colors';
-        shell.className = 'w-full max-w-[440px] min-h-screen flex flex-col bg-[#070b0a] relative border-x border-white/5 shadow-2xl';
+        shell.className = 'w-full max-w-[440px] md:max-w-[768px] lg:max-w-[1120px] min-h-screen flex flex-col bg-[#070b0a] relative border-x border-white/5 shadow-2xl';
         header.className = 'sticky top-0 z-30 bg-[#070b0a]/95 backdrop-blur-md border-b border-white/5 px-4 pt-3 pb-3';
-        nav.className = 'fixed bottom-0 w-full max-w-[440px] bg-[#0a0f0e]/95 backdrop-blur-xl border-t border-white/5 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30';
-        if (btn) btn.textContent = '☀️';
+        nav.className = 'fixed bottom-0 w-full max-w-[440px] md:max-w-[768px] lg:max-w-[1120px] bg-[#0a0f0e]/95 backdrop-blur-xl border-t border-white/5 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30';
+        btn.textContent = '☀️';
       }
-    }
-
-    function toggleTheme() {
-      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
-      saveState();
-      applyTheme();
-      renderAll();
-    }
-
-    function setTab(t) {
-      appState.activeTab = t;
       saveState();
       renderAll();
     }
 
-    function toggleDashboardBadge(key) {
-      if (!appState.dashboardBadges) {
-        appState.dashboardBadges = Object.assign({}, DEFAULT_STATE.dashboardBadges);
-      }
-      appState.dashboardBadges[key] = !appState.dashboardBadges[key];
-      saveState();
-      renderAll();
-      showBanner('Dashboard badge updated!');
-    }
-
-    function openResetDataModal() {
+    function openEditShopProfileModal() {
+      const p = appState.shopProfile || {};
       const isMl = appState.lang === 'ml';
-      openModal(
-        isMl ? '🗑️ ഡമ്മി ഡാറ്റ ക്ലിയർ ചെയ്യുക' : '🗑️ Clear Dummy / Reset Data',
-        `
-        <div class="space-y-3 text-xs text-slate-700">
-          <p class="font-bold">${isMl ? 'നിങ്ങളുടെ ആപ്പിലുള്ള എല്ലാ കസ്റ്റമർമാരും, ബില്ലുകളും, സപ്ലയർമാരും, ചെലവുകളും, ബാലൻസുകളും 0 ആക്കി തുടക്കം മുതൽ ആരംഭിക്കണോ?' : 'Are you sure you want to clear all dummy customers, bills, suppliers, expenses, and reset balances to 0?'}</p>
-          <p class="text-[11px] text-rose-600 font-bold">${isMl ? 'ശ്രദ്ധിക്കുക: ഈ ഫോണിലെ/ബ്രൗസറിലെ പഴയ ഡാറ്റ പൂർണ്ണമായും നീക്കം ചെയ്യപ്പെടും.' : 'Note: This will clear all local data on this device.'}</p>
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <button type="button" onclick="closeModal()" class="py-3 rounded-2xl bg-slate-200 text-slate-800 font-extrabold">${isMl ? 'റദ്ദാക്കുക' : 'Cancel'}</button>
-            <button type="button" onclick="confirmClearAllData()" class="py-3 rounded-2xl bg-rose-600 text-white font-extrabold">${isMl ? '✅ ക്ലിയർ ചെയ്യുക' : '✅ Clear All'}</button>
-          </div>
-        </div>
-        `
-      );
-    }
-
-    function confirmClearAllData() {
-      appState.cashAccounts = (appState.cashAccounts || []).map(a => ({ ...a, balance: 0 }));
-      appState.benefitPayToday = 0;
-      appState.cashExpensesToday = 0;
-      appState.expenses = [];
-      appState.employees = [];
-      appState.specialItems = (appState.specialItems || []).map(sp => ({ ...sp, openingStock: 0, closingStock: 0 }));
-      appState.customers = [];
-      appState.suppliers = [];
-      appState.entries = [];
-      appState.expandedCustId = null;
-      appState.custSearch = '';
-      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-      saveState();
-      closeModal();
-      renderAll();
-      showBanner(appState.lang === 'ml' ? 'എല്ലാ ഡമ്മി ഡാറ്റയും ക്ലിയർ ചെയ്തു! ✨' : 'All dummy data cleared! ✨');
-    }
-
-    function toggleShowArchived() {
-      appState.showArchived = !appState.showArchived;
-      saveState();
-      renderAll();
-    }
-
-    function toggleArchiveStatus(type, id) {
-      let list = [];
-      if (type === 'customer') list = appState.customers || [];
-      else if (type === 'supplier') list = appState.suppliers || [];
-      else if (type === 'employee') list = appState.employees || [];
-      const item = list.find(x => x.id === id);
-      if (!item) return;
-      item.disabled = !item.disabled;
-      saveState();
-      renderAll();
-      showBanner(`${item.name} ${item.disabled ? 'disabled' : 'restored'}!`);
-    }
-
-    function getEmployeeExpiryAlerts() {
-      const alerts = [];
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
-      (appState.employees || []).filter(e => !e.disabled).forEach(emp => {
-        [
-          { label: 'ID / CPR', date: emp.idExpiry },
-          { label: 'Visa', date: emp.visaExpiry },
-          { label: 'Passport', date: emp.passportExpiry }
-        ].forEach(doc => {
-          if (!doc.date) return;
-          const exp = new Date(doc.date);
-          const diffDays = Math.ceil((exp - now) / (1000 * 60 * 60 * 24));
-          if (diffDays <= 30) {
-            alerts.push({ empName: emp.name, docLabel: doc.label, daysLeft: diffDays });
-          }
-        });
-      });
-      return alerts.sort((a, b) => a.daysLeft - b.daysLeft);
-    }
-
-    function testSupabaseConnection() {
-      showBanner(supabaseClient ? 'Supabase Cloud Connected! ☁️' : 'LocalStorage Mode Active');
-    }
-
-    // ==================== AUTH & MULTI-SHOP SECURITY ====================
-    let currentUser = null;
-    let currentShopId = null;
-    let authMode = 'login';
-
-    const COUNTRY_MAP = {
-      '+974': 'Qatar',
-      '+973': 'Bahrain',
-      '+971': 'UAE',
-      '+966': 'Saudi Arabia',
-      '+968': 'Oman',
-      '+965': 'Kuwait',
-      '+91': 'India'
-    };
-
-    const COUNTRY_RAIL_MAP = {
-      'Qatar': { flag: '🇶🇦', currency: 'QAR', decimals: 2, rail: 'Fawran' },
-      'Bahrain': { flag: '🇧🇭', currency: 'BHD', decimals: 3, rail: 'BenefitPay' },
-      'UAE': { flag: '🇦🇪', currency: 'AED', decimals: 2, rail: 'Aani / QR' },
-      'Saudi Arabia': { flag: '🇸🇦', currency: 'SAR', decimals: 2, rail: 'mada / QR' },
-      'Oman': { flag: '🇴🇲', currency: 'OMR', decimals: 3, rail: 'Thawani QR' },
-      'Kuwait': { flag: '🇰🇼', currency: 'KWD', decimals: 3, rail: 'KNET / QR' },
-      'India': { flag: '🇮🇳', currency: 'INR', decimals: 2, rail: 'UPI' }
-    };
-
-    function getActiveRail() {
-      const meta = currentUser?.user_metadata || {};
-      const sp = appState.shopProfile || {};
-      const countryRaw = String(sp.country || meta.country || '').trim().toLowerCase();
-      const phoneRaw = String(sp.phone || meta.phone || '').trim();
-      const placeRaw = String(sp.place || meta.place || '').trim().toLowerCase();
-
-      if (countryRaw === 'qatar' || countryRaw === '+974' || phoneRaw.startsWith('+974') || placeRaw.includes('doha') || placeRaw.includes('qatar')) {
-        return COUNTRY_RAIL_MAP['Qatar'];
-      }
-      if (countryRaw === 'bahrain' || countryRaw === '+973' || phoneRaw.startsWith('+973') || placeRaw.includes('riffa') || placeRaw.includes('bahrain')) {
-        return COUNTRY_RAIL_MAP['Bahrain'];
-      }
-      if (countryRaw === 'uae' || countryRaw === '+971' || phoneRaw.startsWith('+971')) {
-        return COUNTRY_RAIL_MAP['UAE'];
-      }
-      if (countryRaw.includes('saudi') || countryRaw === '+966' || phoneRaw.startsWith('+966')) {
-        return COUNTRY_RAIL_MAP['Saudi Arabia'];
-      }
-      if (countryRaw === 'oman' || countryRaw === '+968' || phoneRaw.startsWith('+968')) {
-        return COUNTRY_RAIL_MAP['Oman'];
-      }
-      if (countryRaw === 'kuwait' || countryRaw === '+965' || phoneRaw.startsWith('+965')) {
-        return COUNTRY_RAIL_MAP['Kuwait'];
-      }
-      if (countryRaw === 'india' || countryRaw === '+91' || phoneRaw.startsWith('+91')) {
-        return COUNTRY_RAIL_MAP['India'];
-      }
-      return COUNTRY_RAIL_MAP[sp.country] || COUNTRY_RAIL_MAP[meta.country] || COUNTRY_RAIL_MAP['Qatar'];
-    }
-
-    function updateHeaderShopInfo() {
-      const nameEl = document.getElementById('headerShopName');
-      const locEl = document.getElementById('headerShopLocation');
-      const payBtn = document.getElementById('hdrPayRailBtn');
-      const rail = getActiveRail();
-      appState.currency = rail.currency;
-      appState.decimals = rail.decimals;
-      if (payBtn) {
-        payBtn.innerHTML = `<span>${rail.flag} ${rail.currency} • ${rail.rail} QR</span>`;
-      }
-      if (!nameEl || !locEl) return;
-      const sp = appState.shopProfile || {};
-      const meta = currentUser?.user_metadata || {};
-      const displayName = sp.name || meta.shop_name || (currentUser ? 'Easy Kanakk' : 'Mabroook Market');
-      const place = sp.place || meta.place || (currentUser ? '' : 'Riffa');
-      const country = sp.country || meta.country || (currentUser ? '' : 'Bahrain');
-      nameEl.textContent = displayName;
-      locEl.textContent = [place, country].filter(Boolean).join(', ');
-    }
-
-    function openShopProfileModal() {
-      const isMl = appState.lang === 'ml';
-      const meta = currentUser?.user_metadata || {};
-      const sp = appState.shopProfile || {};
-      const name = sp.name || meta.shop_name || '';
-      const place = sp.place || meta.place || '';
-      const country = sp.country || meta.country || 'Qatar';
-      const phone = sp.phone || meta.phone || '';
-      const email = currentUser?.email || 'Guest / Offline Mode';
-
-      openModal(
-        isMl ? '🏪 കടയുടെ പ്രൊഫൈൽ (Shop Profile)' : '🏪 Shop Profile',
-        `
-        <div class="space-y-3 text-xs">
-          <div class="p-2.5 rounded-xl bg-slate-100 text-slate-600 font-bold">
-            Email: <span class="text-slate-900">${email}</span>
-          </div>
+      openModal(isMl ? '🏪 കടയുടെ പ്രൊഫൈൽ എഡിറ്റ്' : '🏪 Edit Shop Profile', `
+        <div class="space-y-2.5 text-xs">
           <div>
-            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'കടയുടെ പേര് (Shop Name)' : 'Shop Name'}</label>
-            <input id="spProfName" type="text" value="${name}" placeholder="e.g. Maryam Grocery" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'കടയുടെ പേര്' : 'Shop Name'}</label>
+            <input id="profName" type="text" value="${p.name || ''}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block font-bold text-slate-700 mb-1">${isMl ? 'സ്ഥലം (Place)' : 'Place / Area'}</label>
-              <input id="spProfPlace" type="text" value="${place}" placeholder="e.g. Doha" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+              <label class="block font-bold text-slate-700 mb-1">${isMl ? 'സ്ഥലം' : 'Place'}</label>
+              <input id="profPlace" type="text" value="${p.place || ''}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
             </div>
             <div>
-              <label class="block font-bold text-slate-700 mb-1">${isMl ? 'രാജ്യം (Country)' : 'Country'}</label>
-              <select id="spProfCountry" class="w-full px-3 py-2 rounded-xl border-2 border-emerald-500 font-bold bg-white">
-                ${Object.keys(COUNTRY_RAIL_MAP).map(c => `<option value="${c}" ${country === c ? 'selected' : ''}>${COUNTRY_RAIL_MAP[c].flag} ${c} (${COUNTRY_RAIL_MAP[c].currency})</option>`).join('')}
+              <label class="block font-bold text-slate-700 mb-1">${isMl ? 'രാജ്യം' : 'Country'}</label>
+              <select id="profCountry" class="w-full px-3 py-2 rounded-xl border-2 border-emerald-500 font-bold bg-white">
+                <option value="Qatar" ${p.country === 'Qatar' ? 'selected' : ''}>🇶🇦 Qatar (QAR)</option>
+                <option value="Bahrain" ${p.country === 'Bahrain' ? 'selected' : ''}>🇧🇭 Bahrain (BHD)</option>
+                <option value="UAE" ${p.country === 'UAE' ? 'selected' : ''}>🇦🇪 UAE (AED)</option>
+                <option value="Saudi Arabia" ${p.country === 'Saudi Arabia' ? 'selected' : ''}>🇸🇦 Saudi Arabia (SAR)</option>
+                <option value="India" ${p.country === 'India' ? 'selected' : ''}>🇮🇳 India (INR)</option>
               </select>
             </div>
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'WhatsApp നമ്പർ' : 'WhatsApp / Phone'}</label>
-            <input id="spProfPhone" type="tel" value="${phone}" placeholder="+974 ..." class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+            <label class="block font-bold text-slate-700 mb-1">WhatsApp / Phone</label>
+            <input id="profPhone" type="text" value="${p.phone || ''}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
           </div>
-          <button type="button" onclick="saveShopProfile()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">
-            ✅ ${isMl ? 'പ്രൊഫൈൽ സേവ് ചെയ്യുക' : 'Save Profile'}
-          </button>
-          <button type="button" onclick="deleteShopProfileConfirm()" class="w-full py-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 font-extrabold text-xs">
-            🗑️ ${isMl ? 'പ്രൊഫൈൽ വിവരങ്ങൾ നീക്കം ചെയ്യുക' : 'Clear Profile Details'}
-          </button>
+          <button type="button" onclick="saveShopProfile()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">✅ Save Profile</button>
         </div>
-        `
-      );
+      `);
     }
 
-    async function saveShopProfile() {
-      const name = document.getElementById('spProfName')?.value?.trim() || '';
-      const place = document.getElementById('spProfPlace')?.value?.trim() || '';
-      const country = document.getElementById('spProfCountry')?.value || 'Qatar';
-      const phone = document.getElementById('spProfPhone')?.value?.trim() || '';
-
-      appState.shopProfile = { name, place, country, phone };
-      saveState();
-
-      if (supabaseClient && currentUser) {
-        try {
-          await supabaseClient.auth.updateUser({
-            data: { shop_name: name, place, country, phone }
-          });
-          currentUser.user_metadata = Object.assign({}, currentUser.user_metadata, {
-            shop_name: name, place, country, phone
-          });
-        } catch (err) {
-          console.warn('Profile cloud sync skipped:', err);
-        }
-      }
-
-      closeModal();
-      renderAll();
-      showBanner(appState.lang === 'ml' ? 'കടയുടെ പ്രൊഫൈൽ അപ്‌ഡേറ്റ് ചെയ്തു! ✅' : 'Shop profile updated! ✅');
-    }
-
-    function deleteShopProfileConfirm() {
-      appState.shopProfile = { name: '', place: '', country: 'Qatar', phone: '' };
-      saveState();
-      closeModal();
-      renderAll();
-      showBanner(appState.lang === 'ml' ? 'പ്രൊഫൈൽ വിവരങ്ങൾ നീക്കം ചെയ്തു' : 'Profile details cleared');
-    }
-
-    function setAuthMode(mode) {
-      authMode = mode;
-      const signupFields = document.getElementById('authSignupFields');
-      const tabLogin = document.getElementById('authTabLogin');
-      const tabSignup = document.getElementById('authTabSignup');
-      const submitBtn = document.getElementById('authSubmitBtn');
-      const subtitle = document.getElementById('authSubtitle');
-      const forgotWrap = document.getElementById('authForgotWrap');
-      const msg = document.getElementById('authMsg');
-      if (msg) msg.classList.add('hidden');
-      if (mode === 'signup') {
-        signupFields?.classList.remove('hidden');
-        forgotWrap?.classList.add('hidden');
-        if (tabLogin) tabLogin.className = 'py-2 rounded-xl text-xs font-black text-slate-400 transition';
-        if (tabSignup) tabSignup.className = 'py-2 rounded-xl text-xs font-black bg-emerald-500 text-slate-950 transition';
-        if (submitBtn) submitBtn.textContent = '✨ Create Account (Sign Up)';
-        if (subtitle) subtitle.textContent = 'Create New Shop Account';
-      } else {
-        signupFields?.classList.add('hidden');
-        forgotWrap?.classList.remove('hidden');
-        if (tabLogin) tabLogin.className = 'py-2 rounded-xl text-xs font-black bg-emerald-500 text-slate-950 transition';
-        if (tabSignup) tabSignup.className = 'py-2 rounded-xl text-xs font-black text-slate-400 transition';
-        if (submitBtn) submitBtn.textContent = '🔑 Login';
-        if (subtitle) subtitle.textContent = 'Shopkeeper Login';
-      }
-    }
-
-    function submitAuthForm() {
-      if (authMode === 'signup') handleAuthSignup();
-      else handleAuthLogin();
-    }
-
-    function showAuthOverlay(show) {
-      const el = document.getElementById('authOverlay');
-      if (!el) return;
-      if (show) setAuthMode('login');
-      el.classList.toggle('hidden', !show);
-    }
-
-    function setAuthMsg(msg, isError = false) {
-      const el = document.getElementById('authMsg');
-      if (!el) return;
-      el.textContent = msg;
-      el.className = `text-[11px] font-bold ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
-      el.classList.remove('hidden');
-    }
-
-    async function handleAuthLogin() {
-      const email = document.getElementById('authEmail')?.value?.trim();
-      const password = document.getElementById('authPassword')?.value || '';
-      if (!email || !password) return setAuthMsg('Email & Password നൽകുക', true);
-      if (!supabaseClient) return setAuthMsg('Supabase not connected', true);
-      setAuthMsg('Logging in...');
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) return setAuthMsg(error.message, true);
-      currentUser = data.user;
-      updateHeaderShopInfo();
-      showAuthOverlay(false);
-      syncFromSupabase();
-      initSupabaseRealtime();
-      showBanner(`Welcome back, ${currentUser.user_metadata?.shop_name || currentUser.email}!`);
-    }
-
-    async function handleAuthSignup() {
-      const email = document.getElementById('authEmail')?.value?.trim();
-      const password = document.getElementById('authPassword')?.value || '';
-      const confirmPassword = document.getElementById('authConfirmPassword')?.value || '';
-      const shopName = document.getElementById('authShopName')?.value?.trim() || 'My Shop';
-      const place = document.getElementById('authPlace')?.value?.trim() || '';
-      const countryCode = document.getElementById('authCountryCode')?.value || '+974';
-      const country = COUNTRY_MAP[countryCode] || '';
-      const rawPhone = (document.getElementById('authPhone')?.value || '').replace(/\s+/g, '').replace(/^0+/, '');
-      const rawConfirmPhone = (document.getElementById('authConfirmPhone')?.value || '').replace(/\s+/g, '').replace(/^0+/, '');
-      const phone = rawPhone ? `${countryCode}${rawPhone}` : '';
-      if (!email || password.length < 6) return setAuthMsg('Valid email & 6+ char password required', true);
-      if (password !== confirmPassword) return setAuthMsg('Passwords do not match! (രണ്ട് പാസ്‌വേഡും ഒരുപോലെയാകണം)', true);
-      if (!rawPhone) return setAuthMsg('Mobile / WhatsApp number നൽകുക', true);
-      if (rawPhone !== rawConfirmPhone) return setAuthMsg('WhatsApp numbers do not match! (രണ്ട് നമ്പറും ഒരുപോലെയാകണം)', true);
-      if (!supabaseClient) return setAuthMsg('Supabase not connected', true);
-      setAuthMsg('Creating account...');
-      const { data, error } = await supabaseClient.auth.signUp({
-        email,
-        password,
-        options: { data: { shop_name: shopName, place, country, phone } }
-      });
-      if (error) return setAuthMsg(error.message, true);
-      if (data.user) {
-        await supabaseClient.from('shops').insert([{
-          owner_user_id: data.user.id,
-          name_ml: shopName,
-          name_en: shopName,
-          area: place,
-          country: countryCode,
-          payment_rail_id: phone
-        }]);
-      }
-      setAuthMsg('Account created! Now press Login (or check email if verification is ON).');
-    }
-
-    async function handleAuthLogout() {
-      if (supabaseClient) await supabaseClient.auth.signOut();
-      currentUser = null;
-      currentShopId = null;
-      updateHeaderShopInfo();
-      renderAll();
-      showAuthOverlay(true);
-    }
-
-    function skipAuthDemo() {
-      showAuthOverlay(false);
-      showBanner('Demo / Offline Mode Active');
-    }
-
-    async function checkAuthSession() {
-      if (!supabaseClient) return;
-      try {
-        const { data } = await supabaseClient.auth.getSession();
-        if (data?.session?.user) {
-          currentUser = data.session.user;
-          updateHeaderShopInfo();
-          renderAll();
-        }
-      } catch (err) {
-        console.warn('Auth session check skipped:', err);
-      }
-    }
-
-    function updateHeaderShopName() {
-      updateHeaderShopInfo();
-    }
-
-    async function ensureCurrentShopId() {
-      if (!supabaseClient || !currentUser) return null;
-      if (currentShopId) return currentShopId;
-      try {
-        const { data, error } = await supabaseClient
-          .from('shops')
-          .select('id')
-          .eq('owner_user_id', currentUser.id)
-          .limit(1)
-          .maybeSingle();
-        if (!error && data?.id) {
-          currentShopId = data.id;
-          return currentShopId;
-        }
-      } catch (err) {
-        console.warn('Shop lookup skipped:', err);
-      }
-      return null;
-    }
-
-    async function cloudInsertCustomerTransaction(customerName, phone, txPayload) {
-      if (!supabaseClient || !currentUser) return;
-      try {
-        const shopId = await ensureCurrentShopId();
-        if (!shopId) return;
-
-        // 1. Find or create customer in Supabase
-        let { data: custRow } = await supabaseClient
-          .from('customers')
-          .select('id')
-          .eq('shop_id', shopId)
-          .eq('name', customerName)
-          .maybeSingle();
-
-        if (!custRow) {
-          const { data: created, error: createErr } = await supabaseClient
-            .from('customers')
-            .insert([{ shop_id: shopId, name: customerName, phone: phone || '', current_balance: txPayload.closing_balance }])
-            .select('id')
-            .single();
-          if (createErr) throw createErr;
-          custRow = created;
-        } else {
-          await supabaseClient
-            .from('customers')
-            .update({ current_balance: txPayload.closing_balance })
-            .eq('id', custRow.id);
-        }
-
-        // 2. Insert transaction row
-        const { error: txErr } = await supabaseClient
-          .from('customer_transactions')
-          .insert([{
-            shop_id: shopId,
-            customer_id: custRow.id,
-            bill_no: txPayload.bill_no,
-            tx_date: txPayload.tx_date,
-            tx_type: txPayload.tx_type,
-            opening_balance: txPayload.opening_balance,
-            amount: txPayload.amount,
-            closing_balance: txPayload.closing_balance,
-            items_note: txPayload.items_note,
-            entry_source: txPayload.entry_source || 'manual'
-          }]);
-        if (txErr) throw txErr;
-      } catch (err) {
-        console.warn('Live Cloud Write skipped:', err?.message || err);
-      }
-    }
-
-    async function cloudUpdateBalance(customerName, newBalance) {
-      if (!supabaseClient) return;
-      try {
-        const { error } = await supabaseClient
-          .from('customers')
-          .update({ current_balance: newBalance })
-          .eq('name', customerName);
-        if (error) console.warn('Supabase customer balance update skipped:', error.message);
-      } catch (err) {
-        console.warn('Supabase customer balance update error:', err);
-      }
-    }
-
-    async function syncFromSupabase() {
-      if (!supabaseClient) return;
-      try {
-        const { data: custRows, error } = await supabaseClient.from('customers').select('*');
-        if (!error && Array.isArray(custRows) && custRows.length > 0) {
-          custRows.forEach(row => {
-            const match = appState.customers.find(c => c.name === row.name || c.id === row.id);
-            if (match && typeof row.current_balance !== 'undefined') {
-              match.balance = Number(row.current_balance);
-            }
-          });
-          saveState();
-          renderAll();
-        }
-      } catch (err) {
-        console.warn('Supabase sync skipped:', err);
-      }
-    }
-
-    function initSupabaseRealtime() {
-      if (!supabaseClient) return;
-      const host = window.location.hostname || '';
-      const isSandboxedPreview = !host || host.includes('usercontent') || host.includes('canvas') || window.location.protocol === 'about:' || window.location.protocol === 'blob:';
-      if (isSandboxedPreview) {
-        console.info('Supabase Realtime skipped in sandboxed preview (WebSockets disabled).');
-        return;
-      }
-      try {
-        supabaseClient
-          .channel('easy-kanakk-live')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'customers' }, () => {
-            syncFromSupabase();
-          })
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'customer_transactions' }, () => {
-            syncFromSupabase();
-          })
-          .subscribe();
-      } catch (err) {
-        console.warn('Supabase realtime init skipped:', err);
-      }
-    }
-
-    async function saveAndSendAutoObBill() {
-      const cust = appState.customers.find(c => c.id === document.getElementById('obCustSelect')?.value);
-      const billNo = document.getElementById('obBillNo')?.value || 'NEW';
-      const curr = parseFloat(document.getElementById('obCurrAmt')?.value || '0');
-      const items = document.getElementById('obItems')?.value || 'Delivery Bill';
-      if (!cust || isNaN(curr) || curr <= 0) return;
-      const ob = cust.balance;
-      const newTotal = Number((ob + curr).toFixed(3));
-      const todayIso = new Date().toISOString().slice(0, 10);
-      cust.balance = newTotal;
-      cust.bills.unshift({ billNo, date: '20-12-2026', isoDate: todayIso, ob, current: curr, total: newTotal, type: 'credit', items });
-      appState.entries.unshift({ id: 'b_' + Date.now(), title: `${cust.name} (#${billNo})`, sub: `OB: ${fmt(ob)} + ${fmt(curr)} = ${fmt(newTotal)}`, amount: curr, type: 'credit' });
-      saveState();
-      closeModal();
-      renderAll();
-      await cloudInsertCustomerTransaction(cust.name, cust.phone, {
-        bill_no: billNo,
-        tx_date: todayIso,
-        tx_type: 'credit',
-        opening_balance: ob,
-        amount: curr,
-        closing_balance: newTotal,
-        items_note: items,
-        entry_source: 'manual'
-      });
-      showBanner(`Saved & synced! OB ${fmt(ob)} + ${fmt(curr)} = ${fmt(newTotal)}`);
-    }
-
-    // ==================== MODALS ====================
-    function openAutoObBillModal(preselectedId = '') {
-      const isMl = appState.lang === 'ml';
-      const firstCust = appState.customers.find(c => c.id === preselectedId) || appState.customers[0];
-      const currentOb = firstCust ? firstCust.balance : 0;
-      const defaultTotal = currentOb + 6.650;
-
-      openModal(
-        isMl ? '🧾 പുതിയ പറ്റ് ബിൽ (Auto-OB Card)' : '🧾 New Credit Bill (Auto-OB)',
-        `
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">${isMl ? 'കസ്റ്റമർ / House No' : 'Customer / House No'}</label>
-          <select id="obCustSelect" onchange="recalcObCard()" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 text-xs font-extrabold bg-white">
-            ${appState.customers.map(c => `<option value="${c.id}" ${c.id === firstCust.id ? 'selected' : ''}>${c.name} (OB: ${fmt(c.balance)})</option>`).join('')}
-          </select>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">POS Bill No</label>
-            <input id="obBillNo" type="text" value="${Math.floor(107475 + Math.random() * 50)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-extrabold" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">${isMl ? 'പുതിയ ബിൽ തുക' : 'Current Bill'}</label>
-            <input id="obCurrAmt" type="number" step="any" value="6.650" oninput="recalcObCard()" class="w-full px-3 py-2 rounded-xl border-2 border-emerald-500 text-base font-black tabular-nums" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">${isMl ? 'സാധനങ്ങൾ' : 'Items'}</label>
-          <input id="obItems" type="text" value="Gold Cone x2, General, Anchor Milk" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold" />
-        </div>
-        <div class="rounded-2xl overflow-hidden border-2 border-slate-900 bg-white shadow-md">
-          <div class="bg-slate-950 text-white px-3.5 py-2 flex items-center justify-between text-[11px]">
-            <span class="font-extrabold">Auto-OB Preview</span>
-            <span class="text-emerald-400 font-bold">WhatsApp Card</span>
-          </div>
-          <div class="p-3 text-xs space-y-1 tabular-nums text-slate-900">
-            <div class="flex justify-between"><span>Old Balance (OB):</span><strong id="obCardOld">${fmt(currentOb)}</strong></div>
-            <div class="flex justify-between"><span>Current Bill:</span><strong id="obCardCurr" class="text-rose-600">+6.650 BHD</strong></div>
-            <div class="flex justify-between border-t border-slate-200 pt-1 text-sm"><span>New Total:</span><strong id="obCardTotal" class="text-emerald-700">${fmt(defaultTotal)}</strong></div>
-          </div>
-        </div>
-        <button type="button" onclick="saveAndSendAutoObBill()" class="w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">
-          ✅ ${isMl ? 'ബിൽ സേവ് & സിങ്ക് ചെയ്യുക' : 'Save & Sync Bill'}
-        </button>
-        `
-      );
-    }
-
-    function recalcObCard() {
-      const cust = appState.customers.find(c => c.id === document.getElementById('obCustSelect')?.value);
-      const ob = cust ? cust.balance : 0;
-      const curr = parseFloat(document.getElementById('obCurrAmt')?.value || '0') || 0;
-      const oldEl = document.getElementById('obCardOld');
-      const currEl = document.getElementById('obCardCurr');
-      const totEl = document.getElementById('obCardTotal');
-      if (oldEl) oldEl.textContent = fmt(ob);
-      if (currEl) currEl.textContent = `+${fmt(curr)}`;
-      if (totEl) totEl.textContent = fmt(ob + curr);
-    }
-
-    async function postSampleVoiceEntry() {
-      let cust = appState.customers.find(c => c.id === 'c_204' || c.name.includes('റഷീദ്') || c.name.toLowerCase().includes('rasheed'));
-      if (!cust) {
-        cust = {
-          id: 'c_204',
-          name: 'റഷീദ് (Flat 4)',
-          phone: '',
-          balance: 0,
-          bills: [],
-          disabled: false
-        };
-        appState.customers.push(cust);
-      }
-      const ob = cust.balance;
-      cust.balance = Number((cust.balance + 4.000).toFixed(appState.decimals));
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const billNo = 'VOICE-' + Math.floor(10 + Math.random() * 89);
-      if (!cust.bills) cust.bills = [];
-      cust.bills.unshift({ billNo, date: todayIso, isoDate: todayIso, ob, current: 4.000, total: cust.balance, type: 'credit', items: 'AI Voice Entry (Credit)' });
-      appState.entries.unshift({ id: 'v_' + Date.now(), title: `${cust.name} (AI Voice)`, sub: `OB: ${fmt(ob)} + 4.000 = ${fmt(cust.balance)}`, amount: 4.000, type: 'credit' });
-      saveState();
-      await cloudInsertCustomerTransaction(cust.name, cust.phone, {
-        bill_no: billNo,
-        tx_date: todayIso,
-        tx_type: 'credit',
-        opening_balance: ob,
-        amount: 4.000,
-        closing_balance: cust.balance,
-        items_note: 'AI Voice Entry (Credit)',
-        entry_source: 'ai_voice'
-      });
-      closeModal();
-      renderAll();
-      showBanner('റഷീദിന്റെ പറ്റ് അക്കൗണ്ടിലേക്ക് 4.000 BHD പോസ്റ്റ് & സിങ്ക് ചെയ്തു!');
-    }
-
-    function openFullStatementModal(custId) {
-      appState.stmtFilter.custId = custId;
-      const sf = appState.stmtFilter;
-      const cust = appState.customers.find(c => c.id === sf.custId) || appState.customers[0];
-      if (!cust) return;
-      openModal(
-        '📊 Full Ledger Statement',
-        `
-        <div class="rounded-2xl overflow-hidden border-2 border-slate-900 bg-white shadow-md">
-          <div class="bg-slate-950 text-white px-3.5 py-2.5 flex items-center justify-between">
-            <div class="text-xs font-extrabold">${cust.name}</div>
-            <div class="text-[10px] text-emerald-400">Due: ${fmt(cust.balance)}</div>
-          </div>
-          <div class="divide-y divide-slate-100 max-h-56 overflow-y-auto">
-            ${cust.bills.map(b => `
-              <div class="px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
-                <div class="min-w-0">
-                  <div class="font-extrabold text-slate-900 truncate">${b.billNo} • ${b.items}</div>
-                  <div class="text-[10px] text-slate-500">${b.date}</div>
-                </div>
-                <div class="font-black tabular-nums shrink-0 ${b.type === 'paid' ? 'text-emerald-600' : 'text-rose-600'}">
-                  ${b.type === 'paid' ? '' : '+'}${fmt(b.current)}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-        <button type="button" onclick="window.print()" class="w-full py-3 rounded-2xl bg-slate-950 text-white font-extrabold text-xs">🖨️ Print Statement</button>
-        `
-      );
-    }
-
-    function openAiVoiceModal() {
-      const isMl = appState.lang === 'ml';
-      openModal(
-        isMl ? '🎤 AI Voice Entry (മലയാളം)' : '🎤 AI Voice Ledger Entry',
-        `
-        <div class="space-y-3">
-          <div class="text-center p-4 rounded-2xl bg-slate-950 text-white space-y-2">
-            <button type="button" id="voiceMicBtn" onclick="toggleVoiceRecognition()" class="w-16 h-16 mx-auto rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg active:scale-95 transition">
-              <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 01-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z"/></svg>
-            </button>
-            <div id="voiceStatus" class="text-xs font-extrabold text-emerald-400">
-              ${isMl ? 'മൈക്ക് അമർത്തി മലയാളത്തിൽ സംസാരിക്കൂ...' : 'Tap mic & speak in Malayalam / English...'}
-            </div>
-            <div class="text-[10px] text-slate-400">${isMl ? 'ഉദാ: "റഷീദിന് 4.500 കടം കൊടുത്തു" / "റഷീദ് 10 തന്നു"' : 'Ex: "Rasheed 4.500 credit" or "Rasheed paid 10"'}</div>
-          </div>
-
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">${isMl ? 'സംസാരിച്ചത് (അല്ലെങ്കിൽ ഇവിടെ ടൈപ്പ് ചെയ്യൂ)' : 'Transcript (or type here)'}</label>
-            <textarea id="voiceTranscript" rows="2" oninput="parseVoiceCommand(this.value)" placeholder="${isMl ? 'ഉദാ: റഷീദിന് 4.000 ദിനാർ കടം കൊടുത്തു' : 'Type e.g. House 3156 paid 5'}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold"></textarea>
-          </div>
-
-          <div id="voicePreviewBox" class="hidden rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-3 space-y-2 text-xs text-slate-900">
-            <div class="flex items-center justify-between font-black">
-              <span id="vpCustName" class="text-slate-900">Customer</span>
-              <span id="vpTypeBadge" class="px-2 py-0.5 rounded-lg bg-rose-600 text-white text-[10px]">CREDIT</span>
-            </div>
-            <div class="flex justify-between tabular-nums font-bold">
-              <span>${isMl ? 'തുക (Amount):' : 'Amount:'}</span>
-              <span id="vpAmount" class="text-base font-black text-emerald-800">0.000</span>
-            </div>
-            <button type="button" onclick="confirmParsedVoiceEntry()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-black text-xs">
-              ✅ ${isMl ? 'കൺഫേം & ലെഡ്ജറിൽ സേവ് ചെയ്യുക' : 'Confirm & Save to Cloud'}
-            </button>
-          </div>
-
-          <button type="button" onclick="postSampleVoiceEntry()" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 font-bold text-[11px] text-left flex items-center justify-between">
-            <span>🧪 Sample: "റഷീദിന് 4.000 ദിനാർ സാധനം കടം കൊടുത്തു"</span>
-            <span class="text-emerald-700 font-black shrink-0 ml-2">Post →</span>
-          </button>
-        </div>
-        `
-      );
-    }
-
-    let voiceRecognition = null;
-    let isListeningVoice = false;
-    let parsedVoiceData = null;
-
-    function toggleVoiceRecognition() {
-      const statusEl = document.getElementById('voiceStatus');
-      const micBtn = document.getElementById('voiceMicBtn');
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-      if (!SpeechRec) {
-        if (statusEl) statusEl.textContent = 'ഈ ബ്രൗസറിൽ Voice സപ്പോർട്ട് ഇല്ല — താഴെ ടൈപ്പ് ചെയ്യൂ.';
-        return;
-      }
-
-      if (isListeningVoice && voiceRecognition) {
-        voiceRecognition.stop();
-        return;
-      }
-
-      voiceRecognition = new SpeechRec();
-      voiceRecognition.lang = appState.lang === 'ml' ? 'ml-IN' : 'en-US';
-      voiceRecognition.interimResults = true;
-      voiceRecognition.maxAlternatives = 1;
-
-      voiceRecognition.onstart = () => {
-        isListeningVoice = true;
-        if (statusEl) statusEl.textContent = appState.lang === 'ml' ? '🔴 കേൾക്കുന്നുണ്ട്... ഇപ്പോൾ സംസാരിക്കൂ' : '🔴 Listening... speak now';
-        if (micBtn) micBtn.className = 'w-16 h-16 mx-auto rounded-full bg-rose-500 text-white flex items-center justify-center shadow-lg animate-pulse transition';
+    function saveShopProfile() {
+      appState.shopProfile = {
+        name: document.getElementById('profName')?.value?.trim() || 'My Shop',
+        place: document.getElementById('profPlace')?.value?.trim() || '',
+        country: document.getElementById('profCountry')?.value || 'Qatar',
+        phone: document.getElementById('profPhone')?.value?.trim() || ''
       };
-
-      voiceRecognition.onresult = (event) => {
-        let text = '';
-        for (let i = 0; i < event.results.length; i++) {
-          text += event.results[i][0].transcript + ' ';
-        }
-        const inp = document.getElementById('voiceTranscript');
-        if (inp) inp.value = text.trim();
-        parseVoiceCommand(text.trim());
-      };
-
-      voiceRecognition.onerror = (e) => {
-        isListeningVoice = false;
-        const errCode = e?.error || 'unknown';
-        let errText = `Error: ${errCode}`;
-        if (errCode === 'not-allowed' || errCode === 'permission-denied') {
-          errText = appState.lang === 'ml' ? 'മൈക്ക് പെർമിഷൻ അനുവദിക്കുക (Allow Mic)' : 'Mic permission denied. Please allow microphone.';
-        } else if (errCode === 'no-speech') {
-          errText = appState.lang === 'ml' ? 'ശബ്ദം കേട്ടില്ല. വീണ്ടും ശ്രമിക്കൂ.' : 'No speech detected. Try again.';
-        } else if (errCode === 'network') {
-          errText = appState.lang === 'ml' ? 'ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിക്കൂ.' : 'Network error. Check internet.';
-        }
-        if (statusEl) statusEl.textContent = errText;
-        if (micBtn) micBtn.className = 'w-16 h-16 mx-auto rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg active:scale-95 transition';
-      };
-
-      voiceRecognition.onend = () => {
-        isListeningVoice = false;
-        if (statusEl && statusEl.textContent.includes('Listening') || statusEl?.textContent.includes('കേൾക്കുന്നുണ്ട്')) {
-          statusEl.textContent = appState.lang === 'ml' ? 'മൈക്ക് അമർത്തി വീണ്ടും സംസാരിക്കൂ' : 'Tap mic to speak again';
-        }
-        if (micBtn) micBtn.className = 'w-16 h-16 mx-auto rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg active:scale-95 transition';
-      };
-
-      try {
-        voiceRecognition.start();
-      } catch (err) {
-        if (statusEl) statusEl.textContent = appState.lang === 'ml' ? 'മൈക്ക് സ്റ്റാർട്ട് ചെയ്യാനായില്ല. താഴെ ടൈപ്പ് ചെയ്യൂ.' : 'Could not start mic. Type below instead.';
-      }
-    }
-
-    function parseVoiceCommand(rawText) {
-      const box = document.getElementById('voicePreviewBox');
-      if (!rawText || !box) return;
-      const text = rawText.toLowerCase();
-
-      // 1. Extract amount (supports decimals like 4.500 or integers like 10)
-      const numMatch = rawText.match(/(\d+(?:\.\d{1,3})?)/);
-      const amount = numMatch ? parseFloat(numMatch[1]) : 0;
-      if (!amount || amount <= 0) {
-        box.classList.add('hidden');
-        parsedVoiceData = null;
-        return;
-      }
-
-      // 2. Detect payment vs credit
-      const isPayment = /paid|payment|received|got|തന്നു|കിട്ടി|അടച്ചു|പേയ്മെന്റ്|തുക തന്നു/.test(text);
-      const txType = isPayment ? 'payment' : 'credit';
-
-      // 3. Match existing customer by name, house number, or partial keyword
-      let matchedCust = appState.customers.find(c => {
-        const nameLower = c.name.toLowerCase();
-        const firstWord = nameLower.split(/[\s(]+/)[0];
-        const digits = (nameLower.match(/\d{3,}/) || [])[0];
-        return (firstWord && firstWord.length > 2 && text.includes(firstWord)) || (digits && text.includes(digits));
-      });
-      if (!matchedCust && /റഷീദ്|rasheed/.test(text)) {
-        matchedCust = appState.customers.find(c => c.id === 'c_204');
-      }
-      if (!matchedCust) {
-        matchedCust = appState.customers[0] || {
-          id: 'c_voice_' + Date.now(),
-          name: rawText.split(/\d/)[0].trim() || 'Voice Customer',
-          phone: '',
-          balance: 0,
-          bills: [],
-          isNew: true
-        };
-      }
-
-      parsedVoiceData = { cust: matchedCust, amount, txType, rawText };
-      document.getElementById('vpCustName').textContent = matchedCust.name + (matchedCust.isNew ? ' (New)' : '');
-      const badge = document.getElementById('vpTypeBadge');
-      badge.textContent = txType === 'payment' ? 'PAYMENT (RECEIVED)' : 'CREDIT (പറ്റ്)';
-      badge.className = `px-2 py-0.5 rounded-lg text-white text-[10px] ${txType === 'payment' ? 'bg-emerald-600' : 'bg-rose-600'}`;
-      document.getElementById('vpAmount').textContent = `${txType === 'payment' ? '-' : '+'}${fmt(amount)}`;
-      box.classList.remove('hidden');
-    }
-
-    async function confirmParsedVoiceEntry() {
-      if (!parsedVoiceData || !parsedVoiceData.cust) return;
-      let { cust, amount, txType, rawText } = parsedVoiceData;
-      if (cust.isNew) {
-        delete cust.isNew;
-        appState.customers.push(cust);
-      }
-      if (!cust.bills) cust.bills = [];
-      const ob = Number(cust.balance || 0);
-      const signedAmt = txType === 'payment' ? -amount : amount;
-      const newTotal = Number((ob + signedAmt).toFixed(appState.decimals));
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const billNo = (txType === 'payment' ? 'VPAY-' : 'VOICE-') + Math.floor(10 + Math.random() * 89);
-
-      cust.balance = newTotal;
-      cust.bills.unshift({
-        billNo,
-        date: todayIso,
-        isoDate: todayIso,
-        ob,
-        current: signedAmt,
-        total: newTotal,
-        type: txType === 'payment' ? 'paid' : 'credit',
-        items: `🎤 ${rawText}`
-      });
-      appState.entries.unshift({
-        id: 'v_' + Date.now(),
-        title: `${cust.name} (AI Voice)`,
-        sub: `OB: ${fmt(ob)} ${txType === 'payment' ? '-' : '+'} ${fmt(amount)} = ${fmt(newTotal)}`,
-        amount,
-        type: txType === 'payment' ? 'paid' : 'credit'
-      });
+      syncCurrencyFromProfile();
       saveState();
       closeModal();
       renderAll();
-
-      await cloudInsertCustomerTransaction(cust.name, cust.phone, {
-        bill_no: billNo,
-        tx_date: todayIso,
-        tx_type: txType,
-        opening_balance: ob,
-        amount,
-        closing_balance: newTotal,
-        items_note: `AI Voice: ${rawText}`,
-        entry_source: 'ai_voice'
-      });
-      parsedVoiceData = null;
-      showBanner(`${cust.name}: ${fmt(amount)} (${txType}) സേവ് & സിങ്ക് ചെയ്തു!`);
-    }
-
-    function openAiSupplierScanModal() {
-      openModal('📷 AI Supplier Bill Scanner', `<p class="text-xs text-slate-600">Upload invoice photo to auto-read printed & handwritten payments.</p><button type="button" onclick="closeModal(); showBanner('Demo scan ready!')" class="w-full py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">✅ Run Demo Scan</button>`);
-    }
-
-    function openDailyClosingModal() {
-      const totalCash = (appState.cashAccounts || []).reduce((s, a) => s + Number(a.balance || 0), 0);
-      const totalExp = (appState.expenses || []).reduce((s, e) => s + Number(e.amount || 0), 0);
-      openModal(
-        '📊 Auto Daily Closing Sheet',
-        `
-        <div class="space-y-2 text-xs tabular-nums">
-          <div class="p-3 rounded-xl bg-slate-100 font-extrabold flex justify-between">
-            <span>Total Cash (Drawer + Shelf + Owner):</span>
-            <span>${maskFmt(totalCash)}</span>
-          </div>
-          <div class="p-3 rounded-xl bg-emerald-50 text-emerald-900 font-extrabold flex justify-between">
-            <span>Today's BenefitPay:</span>
-            <span>${maskFmt(appState.benefitPayToday)}</span>
-          </div>
-          <div class="p-3 rounded-xl bg-rose-50 text-rose-900 font-extrabold flex justify-between">
-            <span>Total Shop Expenses (Salary/Rent/Utility):</span>
-            <span>-${maskFmt(totalExp)}</span>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-950 text-white font-black flex justify-between text-sm">
-            <span>Net Total (Cash + BenefitPay):</span>
-            <span class="text-emerald-400">${maskFmt(totalCash + appState.benefitPayToday)}</span>
-          </div>
-          <button type="button" onclick="openAddExpenseModal()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs">+ Add Expense (Salary / Rent / Utility)</button>
-        </div>
-        `
-      );
-    }
-
-    function openCounterQrModal() {
-      const rail = getActiveRail();
-      openModal(`${rail.flag} ${rail.rail} Dynamic QR`, `<div class="p-4 rounded-xl bg-slate-950 text-white text-center text-xs font-bold">${rail.rail} ID: ${appState.upiOrBenefitId}</div>`);
+      showBanner('Shop Profile updated!');
     }
 
     function openAddSpecialItemModal() {
       const isMl = appState.lang === 'ml';
-      openModal(
-        isMl ? '➕ പുതിയ സ്പെഷ്യൽ ഐറ്റം' : '➕ Add Special Item',
-        `
+      openModal(isMl ? '➕ പുതിയ സ്പെഷ്യൽ ഐറ്റം' : '➕ Add Special Item', `
         <div class="space-y-2.5 text-xs">
           <div>
-            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'പേര് (Name)' : 'Item Name'}</label>
-            <input id="spAddName" type="text" placeholder="e.g. Cigarette / Recharge Card" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'പേര്' : 'Item Name'}</label>
+            <input id="spAddName" type="text" placeholder="e.g. Cigarette / Card" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
           </div>
           <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Opening</label>
-              <input id="spAddOpen" type="number" step="any" value="0" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 font-bold tabular-nums" />
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Closing</label>
-              <input id="spAddClose" type="number" step="any" value="0" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 font-bold tabular-nums" />
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Unit Price</label>
-              <input id="spAddPrice" type="number" step="any" value="0" class="w-full px-2.5 py-2 rounded-xl border-2 border-emerald-500 font-bold tabular-nums" />
-            </div>
+            <div><label class="block font-bold text-slate-700 mb-1">Opening (${appState.currency})</label><input id="spAddOpen" type="number" step="any" value="0" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 font-bold tabular-nums" /></div>
+            <div><label class="block font-bold text-slate-700 mb-1">Purchase (${appState.currency})</label><input id="spAddPurch" type="number" step="any" value="0" class="w-full px-2.5 py-2 rounded-xl border-2 border-emerald-500 font-bold tabular-nums" /></div>
+            <div><label class="block font-bold text-slate-700 mb-1">Closing (${appState.currency})</label><input id="spAddClose" type="number" step="any" value="0" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 font-bold tabular-nums" /></div>
           </div>
-          <button type="button" onclick="saveNewSpecialItem()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">
-            ✅ ${isMl ? 'ഐറ്റം ചേർക്കുക' : 'Add Item'}
-          </button>
+          <p class="text-[10px] text-slate-500 font-bold">${isMl ? 'ഇന്നത്തെ വിൽപ്പന = Opening + Purchase − Closing' : 'Sold Value = Opening + Purchase − Closing'}</p>
+          <button type="button" onclick="saveNewSpecialItem()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">✅ Add Item</button>
         </div>
-        `
-      );
+      `);
     }
 
     function saveNewSpecialItem() {
       const name = document.getElementById('spAddName')?.value?.trim();
-      if (!name) {
-        showBanner('ഐറ്റത്തിന്റെ പേര് നൽകുക', true);
-        return;
-      }
-      if (!appState.specialItems) appState.specialItems = [];
+      if (!name) return showBanner('പേര് നൽകുക', true);
       appState.specialItems.push({
         id: 'sp_' + Date.now(),
         nameMl: name,
         nameEn: name,
         openingStock: parseFloat(document.getElementById('spAddOpen')?.value || '0') || 0,
-        closingStock: parseFloat(document.getElementById('spAddClose')?.value || '0') || 0,
-        unitPrice: parseFloat(document.getElementById('spAddPrice')?.value || '0') || 0
+        purchaseValue: parseFloat(document.getElementById('spAddPurch')?.value || '0') || 0,
+        closingStock: parseFloat(document.getElementById('spAddClose')?.value || '0') || 0
       });
-      saveState();
-      closeModal();
-      renderAll();
-      showBanner(`${name} added!`);
+      saveState(); closeModal(); renderAll(); showBanner(`${name} added!`);
     }
 
     function openEditSpecialItemModal(id) {
-      const sp = (appState.specialItems || []).find(x => x.id === id);
+      const sp = appState.specialItems.find(x => x.id === id);
       if (!sp) return;
       const isMl = appState.lang === 'ml';
-      openModal(
-        isMl ? '✏️ സ്പെഷ്യൽ ഐറ്റം എഡിറ്റ്' : '✏️ Edit Special Item',
-        `
+      openModal(isMl ? '✏️ സ്പെഷ്യൽ ഐറ്റം എഡിറ്റ്' : '✏️ Edit Special Item', `
         <div class="space-y-2.5 text-xs">
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'പേര് (Rename)' : 'Item Name'}</label>
-            <input id="spEditName" type="text" value="${isMl ? sp.nameMl : sp.nameEn}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-          </div>
+          <div><label class="block font-bold text-slate-700 mb-1">${isMl ? 'പേര്' : 'Item Name'}</label><input id="spEditName" type="text" value="${isMl ? sp.nameMl : sp.nameEn}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
           <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Opening</label>
-              <input id="spEditOpen" type="number" step="any" value="${sp.openingStock}" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 font-bold tabular-nums" />
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Closing</label>
-              <input id="spEditClose" type="number" step="any" value="${sp.closingStock}" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 font-bold tabular-nums" />
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">Unit Price</label>
-              <input id="spEditPrice" type="number" step="any" value="${sp.unitPrice}" class="w-full px-2.5 py-2 rounded-xl border-2 border-emerald-500 font-bold tabular-nums" />
-            </div>
+            <div><label class="block font-bold text-slate-700 mb-1">Opening (${appState.currency})</label><input id="spEditOpen" type="number" step="any" value="${sp.openingStock || 0}" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 font-bold tabular-nums" /></div>
+            <div><label class="block font-bold text-slate-700 mb-1">Purchase (${appState.currency})</label><input id="spEditPurch" type="number" step="any" value="${sp.purchaseValue || 0}" class="w-full px-2.5 py-2 rounded-xl border-2 border-emerald-500 font-bold tabular-nums" /></div>
+            <div><label class="block font-bold text-slate-700 mb-1">Closing (${appState.currency})</label><input id="spEditClose" type="number" step="any" value="${sp.closingStock || 0}" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 font-bold tabular-nums" /></div>
           </div>
-          <button type="button" onclick="saveEditSpecialItem('${sp.id}')" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">
-            ✅ ${isMl ? 'മാറ്റങ്ങൾ സേവ് ചെയ്യുക' : 'Save Changes'}
-          </button>
+          <p class="text-[10px] text-slate-500 font-bold">${isMl ? 'ഇന്നത്തെ വിൽപ്പന = Opening + Purchase − Closing' : 'Sold Value = Opening + Purchase − Closing'}</p>
+          <button type="button" onclick="saveEditSpecialItem('${sp.id}')" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">✅ Save Changes</button>
         </div>
-        `
-      );
+      `);
     }
 
     function saveEditSpecialItem(id) {
-      const sp = (appState.specialItems || []).find(x => x.id === id);
+      const sp = appState.specialItems.find(x => x.id === id);
       if (!sp) return;
       const newName = document.getElementById('spEditName')?.value?.trim();
-      if (newName) {
-        sp.nameMl = newName;
-        sp.nameEn = newName;
-      }
+      if (newName) { sp.nameMl = newName; sp.nameEn = newName; }
       sp.openingStock = parseFloat(document.getElementById('spEditOpen')?.value || '0') || 0;
+      sp.purchaseValue = parseFloat(document.getElementById('spEditPurch')?.value || '0') || 0;
       sp.closingStock = parseFloat(document.getElementById('spEditClose')?.value || '0') || 0;
-      sp.unitPrice = parseFloat(document.getElementById('spEditPrice')?.value || '0') || 0;
-      saveState();
-      closeModal();
-      renderAll();
-      showBanner('Special item updated!');
+      saveState(); closeModal(); renderAll(); showBanner('Special item updated!');
     }
 
-    // ==================== EXPENSE & EMPLOYEE MODALS ====================
-    function openAddExpenseModal() {
-      const isMl = appState.lang === 'ml';
-      openModal(
-        isMl ? '💸 പുതിയ ചെലവ് (Add Expense)' : '💸 Add Shop Expense',
-        `
+    function downloadBackupJson() {
+      try {
+        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `easy-kanakk-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showBanner('Backup downloaded! ✅');
+      } catch (err) { showBanner('Backup failed', true); }
+    }
+
+    function restoreBackupJson(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(String(e.target?.result || '{}'));
+          appState = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+          syncCurrencyFromProfile(); saveState(); renderAll();
+          showBanner('Backup restored successfully! ✅');
+        } catch (err) { showBanner('Invalid backup file!', true); }
+      };
+      reader.readAsText(file);
+    }
+
+    function openResetDataModal() {
+      openModal('🗑️ Reset Data?', `
+        <p class="text-xs text-slate-600">All local customers, suppliers & entries will be cleared to start fresh at 0.</p>
+        <button type="button" onclick="confirmResetData()" class="w-full py-3 rounded-2xl bg-rose-600 text-white font-extrabold text-sm">Confirm Reset</button>
+      `);
+    }
+
+    function confirmResetData() {
+      const keepProfile = appState.shopProfile;
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      appState.shopProfile = keepProfile;
+      syncCurrencyFromProfile(); saveState(); closeModal(); renderAll();
+      showBanner('All data cleared!');
+    }
+
+    function openAutoObBillModal() {
+      openModal('🧾 New Credit Bill (Auto-OB)', `
         <div class="space-y-2.5 text-xs">
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'വിഭാഗം (Category)' : 'Category'}</label>
-            <select id="expCat" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-extrabold bg-white">
-              <option value="Salary">Salary / ശമ്പളം</option>
-              <option value="Rent">Rent / കട വാടക</option>
-              <option value="Utility">Utility / ഇലക്ട്രിസിറ്റി & വെള്ളം</option>
-              <option value="CR / License">CR / License</option>
-              <option value="Other">Other / മറ്റു ചെലവുകൾ</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'തുക (Amount)' : 'Amount'}</label>
-            <input id="expAmt" type="number" step="any" placeholder="0.000" class="w-full px-3 py-2 rounded-xl border-2 border-rose-500 text-base font-black tabular-nums" />
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'വിവരണം (Note)' : 'Note'}</label>
-            <input id="expNote" type="text" placeholder="e.g. December Rent / EWA Bill" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-          </div>
-          <button type="button" onclick="saveExpense()" class="w-full py-3.5 rounded-2xl bg-rose-600 text-white font-extrabold text-sm">
-            ✅ ${isMl ? 'ചെലവ് സേവ് ചെയ്യുക' : 'Save Expense'}
-          </button>
+          <input id="billCustName" type="text" placeholder="Customer Name (e.g. Rashid)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="billAmt" type="number" step="any" placeholder="Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-emerald-500 text-base font-black tabular-nums" />
+          <button type="button" onclick="saveQuickCreditBill()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">✅ Save Bill</button>
         </div>
-        `
-      );
+      `);
     }
 
-    function saveExpense() {
-      const category = document.getElementById('expCat')?.value || 'Other';
-      const amount = parseFloat(document.getElementById('expAmt')?.value || '0');
-      const note = document.getElementById('expNote')?.value || category;
-      if (isNaN(amount) || amount <= 0) {
-        showBanner('ശരിയായ തുക നൽകുക', true);
-        return;
-      }
-      if (!appState.expenses) appState.expenses = [];
-      const today = new Date().toISOString().slice(0, 10);
-      appState.expenses.unshift({ id: 'ex_' + Date.now(), category, note, amount, date: today });
-      appState.entries.unshift({ id: 'ex_' + Date.now(), title: `${category} (Expense)`, sub: note, amount, type: 'expense' });
-      saveState();
-      closeModal();
-      renderAll();
-      showBanner(`${category}: ${fmt(amount)} സേവ് ചെയ്തു!`);
+    function saveQuickCreditBill() {
+      const name = document.getElementById('billCustName')?.value?.trim();
+      const amt = parseFloat(document.getElementById('billAmt')?.value || '0');
+      if (!name || isNaN(amt) || amt <= 0) return showBanner('പേരും തുകയും നൽകുക', true);
+      let cust = appState.customers.find(c => c.name.toLowerCase() === name.toLowerCase());
+      if (!cust) { cust = { id: 'c_' + Date.now(), name, phone: '', balance: 0 }; appState.customers.push(cust); }
+      const ob = cust.balance;
+      cust.balance = Number((ob + amt).toFixed(appState.decimals));
+      appState.entries.unshift({ id: 'e_' + Date.now(), title: `${name} (Credit Bill)`, sub: `OB: ${fmt(ob)} + ${fmt(amt)} = ${fmt(cust.balance)}`, amount: amt, type: 'credit' });
+      saveState(); closeModal(); renderAll(); showBanner('Credit bill saved!');
     }
 
-    function openAddEmployeeModal() {
-      const isMl = appState.lang === 'ml';
-      openModal(
-        isMl ? '👨‍💼 പുതിയ ജീവനക്കാരൻ (Add Employee)' : '👨‍💼 Add Employee',
-        `
+    function openAiVoiceModal() {
+      openModal('🎤 AI Voice Entry', `
         <div class="space-y-2.5 text-xs">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">${isMl ? 'പേര്' : 'Name'} *</label>
-              <input id="empName" type="text" placeholder="e.g. Salman" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">${isMl ? 'ഫോൺ' : 'Phone'}</label>
-              <input id="empPhone" type="text" placeholder="+973 ..." class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-            </div>
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'മാസശമ്പളം (Monthly Salary)' : 'Monthly Salary'}</label>
-            <input id="empSalary" type="number" step="any" placeholder="150.000" class="w-full px-3 py-2 rounded-xl border-2 border-emerald-500 font-black tabular-nums" />
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-100 space-y-2">
-            <div class="text-[10px] font-black uppercase text-slate-500">Optional Document Expiry Reminders</div>
-            <div class="grid grid-cols-2 gap-2">
-              <input id="empIdNo" type="text" placeholder="ID / CPR / QID No" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
-              <input id="empIdExp" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
-              <input id="empVisaNo" type="text" placeholder="Visa No" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
-              <input id="empVisaExp" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
-              <input id="empPassNo" type="text" placeholder="Passport No" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
-              <input id="empPassExp" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
-            </div>
-          </div>
-          <button type="button" onclick="saveNewEmployee()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">
-            ✅ ${isMl ? 'ജീവനക്കാരനെ ചേർക്കുക' : 'Save Employee'}
-          </button>
+          <p class="text-slate-600">Type or speak (e.g., "റഷീദ് 15 കടം"):</p>
+          <input id="voiceText" type="text" placeholder="റഷീദ് 15 കടം" class="w-full px-3 py-2.5 rounded-xl border-2 border-emerald-500 font-bold" />
+          <button type="button" onclick="postVoiceText()" class="w-full py-3 rounded-2xl bg-slate-950 text-white font-extrabold text-sm">Post Entry →</button>
         </div>
-        `
-      );
+      `);
     }
 
-    function saveNewEmployee() {
-      const name = document.getElementById('empName')?.value?.trim();
-      if (!name) {
-        showBanner('ജീവനക്കാരന്റെ പേര് നൽകുക', true);
-        return;
-      }
-      if (!appState.employees) appState.employees = [];
-      appState.employees.push({
-        id: 'emp_' + Date.now(),
-        name,
-        phone: document.getElementById('empPhone')?.value?.trim() || '',
-        monthlySalary: parseFloat(document.getElementById('empSalary')?.value || '0') || 0,
-        idNumber: document.getElementById('empIdNo')?.value?.trim() || '',
-        idExpiry: document.getElementById('empIdExp')?.value || '',
-        visaNumber: document.getElementById('empVisaNo')?.value?.trim() || '',
-        visaExpiry: document.getElementById('empVisaExp')?.value || '',
-        passportNumber: document.getElementById('empPassNo')?.value?.trim() || '',
-        passportExpiry: document.getElementById('empPassExp')?.value || '',
-        payments: [],
-        disabled: false
-      });
-      saveState();
-      closeModal();
-      renderAll();
-      showBanner(`${name} added!`);
+    function postVoiceText() {
+      const txt = document.getElementById('voiceText')?.value?.trim();
+      if (!txt) return;
+      const numMatch = txt.match(/(\d+(?:\.\d+)?)/);
+      const amt = numMatch ? parseFloat(numMatch[1]) : 0;
+      const name = txt.replace(/(\d+(?:\.\d+)?)|കടം|തന്നു|പറ്റ്|credit|paid/gi, '').trim() || 'Customer';
+      if (amt <= 0) return showBanner('തുക തിരിച്ചറിയാൻ കഴിഞ്ഞില്ല', true);
+      let cust = appState.customers.find(c => c.name.toLowerCase() === name.toLowerCase());
+      if (!cust) { cust = { id: 'c_' + Date.now(), name, phone: '', balance: 0 }; appState.customers.push(cust); }
+      const ob = cust.balance;
+      cust.balance = Number((ob + amt).toFixed(appState.decimals));
+      appState.entries.unshift({ id: 'v_' + Date.now(), title: `${cust.name} (Voice)`, sub: `OB: ${fmt(ob)} + ${fmt(amt)} = ${fmt(cust.balance)}`, amount: amt, type: 'credit' });
+      saveState(); closeModal(); renderAll(); showBanner('Voice entry saved!');
     }
 
-    function openPayEmployeeModal(empId) {
-      const emp = (appState.employees || []).find(e => e.id === empId);
-      if (!emp) return;
-      openModal(
-        `💸 Pay / Advance: ${emp.name}`,
-        `
-        <div class="space-y-2.5 text-xs">
-          <select id="epType" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-extrabold bg-white">
-            <option value="Salary">Salary</option>
-            <option value="Advance">Advance</option>
-            <option value="Bonus">Bonus</option>
-          </select>
-          <input id="epAmt" type="number" step="any" placeholder="0.000" class="w-full px-3 py-2 rounded-xl border-2 border-rose-500 text-base font-black tabular-nums" />
-          <input id="epNote" type="text" placeholder="Note (e.g. Cash paid)" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-          <button type="button" onclick="saveEmployeePayment('${emp.id}')" class="w-full py-3 rounded-2xl bg-rose-600 text-white font-extrabold text-sm">✅ Save Payment</button>
-        </div>
-        `
-      );
+    function openDailyClosingModal() {
+      const totalCash = (appState.cashAccounts || []).reduce((s, a) => s + Number(a.balance || 0), 0);
+      openModal('📊 Auto Daily Sheet', `<div class="p-3 rounded-xl bg-slate-100 text-xs font-extrabold flex justify-between"><span>Total Cash + Digital:</span><span>${maskFmt(totalCash + Number(appState.digitalToday || 0))}</span></div>`);
     }
 
-    function saveEmployeePayment(empId) {
-      const emp = (appState.employees || []).find(e => e.id === empId);
-      const amount = parseFloat(document.getElementById('epAmt')?.value || '0');
-      const type = document.getElementById('epType')?.value || 'Salary';
-      const note = document.getElementById('epNote')?.value || `${emp?.name || ''} ${type}`;
-      if (!emp || isNaN(amount) || amount <= 0) {
-        showBanner('ശരിയായ തുക നൽകുക', true);
-        return;
-      }
-      const today = new Date().toISOString().slice(0, 10);
-      if (!emp.payments) emp.payments = [];
-      emp.payments.unshift({ id: 'ep_' + Date.now(), date: today, type, amount, note });
-      if (!appState.expenses) appState.expenses = [];
-      appState.expenses.unshift({ id: 'ex_' + Date.now(), category: 'Salary', note: `${emp.name} (${type})`, amount, date: today });
-      appState.entries.unshift({ id: 'ep_' + Date.now(), title: `${emp.name} (${type})`, sub: note, amount, type: 'expense' });
-      saveState();
-      closeModal();
-      renderAll();
-      showBanner(`${fmt(amount)} paid to ${emp.name}!`);
+    function openCounterQrModal() {
+      const r = getActiveRail();
+      openModal(`${r.flag} ${r.rail}`, `<div class="p-4 rounded-xl bg-slate-950 text-white text-center text-xs font-bold">${appState.shopProfile?.name} • ${r.currency}</div>`);
     }
 
-    function openEmployeeStatementModal(empId) {
-      const emp = (appState.employees || []).find(e => e.id === empId);
-      if (!emp) return;
-      const totalPaid = (emp.payments || []).reduce((s, p) => s + Number(p.amount || 0), 0);
-      const balance = Math.max(0, Number(emp.monthlySalary || 0) - totalPaid);
-      openModal(
-        `📊 ${emp.name} — Statement`,
-        `
-        <div class="space-y-3 text-xs tabular-nums">
-          <div class="grid grid-cols-3 gap-1.5 text-center">
-            <div class="p-2 rounded-xl bg-slate-100"><div class="text-[9px] text-slate-500 font-bold">Salary</div><div class="font-black">${fmt(emp.monthlySalary)}</div></div>
-            <div class="p-2 rounded-xl bg-rose-50 text-rose-700"><div class="text-[9px] font-bold">Paid</div><div class="font-black">${fmt(totalPaid)}</div></div>
-            <div class="p-2 rounded-xl bg-emerald-50 text-emerald-700"><div class="text-[9px] font-bold">Balance</div><div class="font-black">${fmt(balance)}</div></div>
-          </div>
-          <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden max-h-48 overflow-y-auto">
-            ${(emp.payments || []).length === 0 ? `<div class="p-3 text-center text-slate-400">No payments yet</div>` : emp.payments.map(p => `
-              <div class="p-2.5 flex justify-between items-center">
-                <div><div class="font-extrabold">${p.type} • ${p.note}</div><div class="text-[10px] text-slate-500">${p.date}</div></div>
-                <div class="font-black text-rose-600">${fmt(p.amount)}</div>
-              </div>
-            `).join('')}
-          </div>
-          <button type="button" onclick="window.print()" class="w-full py-2.5 rounded-xl bg-slate-950 text-white font-extrabold text-xs">🖨️ Print Statement</button>
-        </div>
-        `
-      );
-    }
-
-    // ==================== RENDER TABS ====================
     function renderHomeTab() {
       const isMl = appState.lang === 'ml';
       const totalCash = (appState.cashAccounts || []).reduce((s, a) => s + Number(a.balance || 0), 0);
       const totalOb = (appState.customers || []).reduce((s, c) => s + Number(c.balance || 0), 0);
-      const expiryAlerts = getEmployeeExpiryAlerts();
-      const db = Object.assign({}, DEFAULT_STATE.dashboardBadges, appState.dashboardBadges || {});
-      const showInsights = db.cloudSync || db.collectionRing;
       return `
-        ${db.expiryAlert && expiryAlerts.length > 0 ? `
-          <button type="button" onclick="setTab('settings')" class="w-full p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-left flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-[11px] font-black text-amber-300">⚠️ ${isMl ? 'ഡോക്യുമെന്റ് എക്സ്പയറി റിമൈൻഡർ' : 'Document Expiry Reminder'} (${expiryAlerts.length})</div>
-              <div class="text-[10px] text-amber-200/90 truncate">${expiryAlerts[0].empName} — ${expiryAlerts[0].docLabel} ${expiryAlerts[0].daysLeft < 0 ? 'Expired!' : `expires in ${expiryAlerts[0].daysLeft} days`}</div>
-            </div>
-            <span class="text-xs font-black text-amber-300 shrink-0">→</span>
-          </button>
-        ` : ''}
-        ${db.heroCard ? `
         <section class="glass-dark rounded-[28px] p-5 space-y-4">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-semibold text-slate-300">${isMl ? 'ആകെ ബാലൻസ് (Total Cash)' : 'Total Balance'}</span>
-            <span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-[10px] font-bold text-slate-200">All Accounts ▾</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/10 text-[10px] font-bold text-slate-200">${appState.shopProfile?.place || ''}</span>
           </div>
-          <div class="flex items-baseline gap-2.5">
-            <div class="text-4xl font-extrabold tracking-tight text-white tabular-nums">${maskFmt(totalCash)}</div>
-            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold">+12.4%</span>
-          </div>
+          <div class="text-4xl font-extrabold tracking-tight text-white tabular-nums">${maskFmt(totalCash)}</div>
           <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
-            <div>
-              <div class="text-[10px] font-semibold text-slate-300">${isMl ? 'ഇന്നത്തെ BenefitPay' : "Today's BenefitPay"}</div>
-              <div class="text-sm font-extrabold text-white mt-0.5 tabular-nums">${maskFmt(appState.benefitPayToday)}</div>
-            </div>
-            <div>
-              <div class="text-[10px] font-semibold text-slate-300">${isMl ? 'ആകെ പറ്റ് (Total Due)' : 'Total Credit Due'}</div>
-              <div class="text-sm font-extrabold text-rose-400 mt-0.5 tabular-nums">${maskFmt(totalOb)}</div>
-            </div>
+            <div><div class="text-[10px] text-slate-300">${getActiveRail().rail}</div><div class="text-sm font-extrabold text-white tabular-nums">${maskFmt(appState.digitalToday)}</div></div>
+            <div><div class="text-[10px] text-slate-300">${isMl ? 'ആകെ പറ്റ്' : 'Total Credit Due'}</div><div class="text-sm font-extrabold text-rose-400 tabular-nums">${maskFmt(totalOb)}</div></div>
           </div>
         </section>
-        ` : ''}
 
-        ${db.quickActions ? `
         <section class="flex items-center gap-2.5">
-          <button type="button" onclick="openAutoObBillModal()" class="flex-1 py-3 px-4 rounded-full bg-white text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition">
-            <span>↗</span> <span>${isMl ? '+ പറ്റ് ബിൽ' : '+ Credit Bill'}</span>
-          </button>
-          <button type="button" onclick="openDailyClosingModal()" class="flex-1 py-3 px-4 rounded-full bg-[#161c1b] border border-white/10 text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
-            <span>↙</span> <span>Daily Sheet</span>
-          </button>
-          <button type="button" onclick="openCounterQrModal()" title="BenefitPay QR" class="w-11 h-11 rounded-full bg-[#161c1b] border border-white/10 text-emerald-400 flex items-center justify-center shrink-0 active:scale-95 transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 3h2v3h-2v-3zm4-3h2v6h-2v-6zm-4-1h2v2h-2v-2z"/></svg>
-          </button>
+          <button type="button" onclick="openAutoObBillModal()" class="flex-1 py-3 px-4 rounded-full bg-white text-slate-950 font-extrabold text-xs shadow-lg">↗ ${isMl ? '+ പറ്റ് ബിൽ' : '+ Credit Bill'}</button>
+          <button type="button" onclick="openDailyClosingModal()" class="flex-1 py-3 px-4 rounded-full bg-[#161c1b] border border-white/10 text-white font-bold text-xs">↙ Daily Sheet</button>
+          <button type="button" onclick="openCounterQrModal()" class="w-11 h-11 rounded-full bg-[#161c1b] border border-white/10 text-emerald-400 flex items-center justify-center shrink-0">QR</button>
         </section>
-        ` : ''}
 
-        ${showInsights ? `
-        <section class="grid ${db.cloudSync && db.collectionRing ? 'grid-cols-2' : 'grid-cols-1'} gap-3">
-          ${db.cloudSync ? `
-          <button type="button" onclick="testSupabaseConnection()" class="glass-card rounded-3xl p-4 flex flex-col justify-between text-left active:scale-95 transition">
-            <div class="flex items-center justify-between w-full">
-              <div class="w-8 h-8 rounded-full bg-emerald-500/15 flex items-center justify-center text-emerald-400 text-xs">☁️</div>
-              <span class="flex items-center gap-1 text-[10px] font-bold text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live</span>
-            </div>
-            <div class="mt-4">
-              <div class="text-xs font-extrabold tracking-wide uppercase">Cloud Sync</div>
-              <div class="text-[10px] text-slate-400 mt-0.5">${supabaseClient ? 'Supabase Connected ✓' : 'LocalStorage Active'}</div>
-            </div>
-          </button>
-          ` : ''}
-
-          ${db.collectionRing ? `
-          <div class="glass-card rounded-3xl p-4 flex flex-col items-center justify-center text-center">
-            <div class="text-[9px] font-bold uppercase tracking-widest text-slate-400 mb-2">Collection</div>
-            <div class="relative w-20 h-20 flex items-center justify-center">
-              <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="3.2"/>
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#22c55e" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="78 100"/>
-              </svg>
-              <span class="absolute text-sm font-black">78%</span>
-            </div>
-            <div class="text-[10px] font-bold text-slate-400 mt-2">${isMl ? 'പറ്റ് പിരിവ് ലക്ഷ്യം' : 'Monthly Target'}</div>
-          </div>
-          ` : ''}
-        </section>
-        ` : ''}
-
-        ${db.recentActivity ? `
         <section class="glass-card rounded-3xl p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold">${isMl ? 'അവസാന എൻട്രികൾ' : 'Recent Activity'}</span>
-            <button type="button" onclick="setTab('customers')" class="text-[10px] font-bold text-emerald-400">View All</button>
-          </div>
-          <div class="divide-y divide-white/5">
-            ${appState.entries.slice(0, 4).map(e => `
-              <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xs shrink-0 font-black">
-                    ${e.type === 'credit' ? '↙' : '↗'}
-                  </div>
-                  <div class="min-w-0">
-                    <div class="font-bold truncate">${e.title}</div>
-                    <div class="text-[10px] text-slate-400 truncate">${e.sub}</div>
-                  </div>
-                </div>
-                <span class="font-black tabular-nums shrink-0 ${e.type === 'credit' ? 'text-rose-400' : 'text-emerald-400'}">${fmt(e.amount)}</span>
-              </div>
-            `).join('')}
-          </div>
+          <div class="text-xs font-extrabold">${isMl ? 'അവസാന എൻട്രികൾ' : 'Recent Activity'}</div>
+          ${appState.entries.length === 0
+            ? `<div class="text-[11px] text-slate-400 py-3 text-center">${isMl ? 'ഇതുവരെ എൻട്രികൾ ഒന്നുമില്ല' : 'No entries yet'}</div>`
+            : `<div class="divide-y divide-white/5">${appState.entries.slice(0, 6).map(e => `<div class="py-2.5 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><div class="font-bold truncate">${e.title}</div><div class="text-[10px] text-slate-400 truncate">${e.sub}</div></div><span class="font-black tabular-nums text-rose-400">${fmt(e.amount)}</span></div>`).join('')}</div>`}
         </section>
-        ` : ''}
       `;
-    }
-
-    function toggleExpandCust(id) {
-      appState.expandedCustId = appState.expandedCustId === id ? null : id;
-      renderAll();
-    }
-
-    function onCustSearchInput(val) {
-      appState.custSearch = val;
-      renderAll();
-      const inp = document.getElementById('custSearchBox');
-      if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
     }
 
     function renderCustomersTab() {
       const isMl = appState.lang === 'ml';
-      const q = (appState.custSearch || '').trim().toLowerCase();
-      const list = [...appState.customers]
-        .filter(c => (appState.showArchived ? true : !c.disabled))
-        .filter(c => !q || c.name.toLowerCase().includes(q) || c.phone.includes(q))
-        .sort((a, b) => a.name.localeCompare(b.name));
-
       return `
         <section class="space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-extrabold">${isMl ? 'പറ്റ് ബുക്ക് (A–Z)' : 'Credit Book (A–Z)'}</h2>
-            <button type="button" onclick="openAutoObBillModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black">+ New Bill</button>
-          </div>
-          <input id="custSearchBox" type="text" value="${appState.custSearch}" oninput="onCustSearchInput(this.value)" placeholder="${isMl ? 'കസ്റ്റമർ പേര് തിരയുക...' : 'Search customer name...'}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-900 border border-slate-700 text-xs font-bold text-white outline-none focus:border-emerald-500" />
-          <div class="space-y-2">
-            ${list.map(c => {
-              const isOpen = appState.expandedCustId === c.id;
-              return `
-                <div class="glass-card rounded-2xl overflow-hidden transition ${c.disabled ? 'opacity-60 border-dashed border-rose-500/40' : ''}">
-                  <button type="button" onclick="toggleExpandCust('${c.id}')" class="w-full p-3.5 flex items-center justify-between text-left">
-                    <div>
-                      <div class="text-xs font-extrabold flex items-center gap-1.5">${c.name} ${c.disabled ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[9px] font-black">DISABLED</span>` : ''}</div>
-                      <div class="text-[10px] text-slate-400">${c.phone}</div>
-                    </div>
-                    <div class="text-right tabular-nums">
-                      <div class="text-sm font-black text-rose-400">${fmt(c.balance)}</div>
-                      <div class="text-[9px] text-slate-400 font-bold">${isOpen ? '▲ Hide' : '▼ Options'}</div>
-                    </div>
-                  </button>
-                  ${isOpen ? `
-                    <div class="px-3.5 pb-3.5 pt-2 border-t border-slate-800/80 space-y-2.5 bg-slate-950/30">
-                      <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" onclick="openAutoObBillModal('${c.id}')" class="py-2 rounded-xl bg-emerald-500 text-slate-950 text-[10px] font-black">+ OB Bill</button>
-                        <button type="button" onclick="openFullStatementModal('${c.id}')" class="py-2 rounded-xl bg-amber-400 text-slate-950 text-[10px] font-black">📊 Stmt</button>
-                        <button type="button" onclick="toggleArchiveStatus('customer', '${c.id}')" class="py-2 rounded-xl ${c.disabled ? 'bg-emerald-600 text-white' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'} text-[10px] font-black">${c.disabled ? '♻️ Enable' : '🚫 Disable'}</button>
-                      </div>
-                    </div>
-                  ` : ''}
-                </div>
-              `;
-            }).join('')}
-          </div>
+          <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold">${isMl ? 'പറ്റ് ബുക്ക്' : 'Credit Book'}</h2><button type="button" onclick="openAutoObBillModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black">+ New Bill</button></div>
+          ${appState.customers.length === 0
+            ? `<div class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">${isMl ? 'കസ്റ്റമർമാരെ ചേർത്തിട്ടില്ല' : 'No customers yet'}</div>`
+            : `<div class="grid grid-cols-1 md:grid-cols-2 gap-2">${appState.customers.map(c => `<div class="glass-card rounded-2xl p-3.5 flex items-center justify-between"><div class="text-xs font-extrabold">${c.name}</div><div class="text-sm font-black text-rose-400 tabular-nums">${fmt(c.balance)}</div></div>`).join('')}</div>`}
         </section>
       `;
     }
 
     function renderSuppliersTab() {
-      const list = appState.suppliers.filter(s => (appState.showArchived ? true : !s.disabled));
-      return `
-        <section class="space-y-3">
-          <button type="button" onclick="openAiSupplierScanModal()" class="w-full py-4 px-4 rounded-3xl bg-amber-400 text-slate-950 font-black text-sm shadow-lg flex items-center justify-center gap-2">
-            <span>📷</span>
-            <span>സപ്ലയർ ബിൽ ഫോട്ടോ അപ്‌ലോഡ് (AI Scan)</span>
-          </button>
-          <div class="space-y-2">
-            ${list.map(s => {
-              const due = s.bills.reduce((sum, b) => sum + (b.total - b.paid), 0);
-              return `
-                <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2 ${s.disabled ? 'opacity-60 border-dashed border-rose-500/40' : ''}">
-                  <div class="min-w-0">
-                    <div class="text-xs font-extrabold flex items-center gap-1.5 truncate">${s.name} ${s.disabled ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[9px] font-black">DISABLED</span>` : ''}</div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">${s.bills.length} Invoice(s)</div>
-                  </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <div class="text-right tabular-nums">
-                      <div class="text-sm font-black ${due > 0 ? 'text-rose-400' : 'text-emerald-400'}">${due > 0 ? `Due: ${fmt(due)}` : 'Paid ✓'}</div>
-                    </div>
-                    <button type="button" onclick="toggleArchiveStatus('supplier', '${s.id}')" title="${s.disabled ? 'Enable' : 'Disable'}" class="px-2 py-1.5 rounded-lg ${s.disabled ? 'bg-emerald-600 text-white' : 'bg-rose-500/20 text-rose-300'} text-[10px] font-black">${s.disabled ? '♻️' : '🚫'}</button>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </section>
-      `;
+      const isMl = appState.lang === 'ml';
+      return `<div class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">${isMl ? 'സപ്ലയർ ബില്ലുകൾ ഇതുവരെ ചേർത്തിട്ടില്ല' : 'No supplier bills yet'}</div>`;
     }
 
     function renderSettingsTab() {
       const isMl = appState.lang === 'ml';
-      const db = Object.assign({}, DEFAULT_STATE.dashboardBadges, appState.dashboardBadges || {});
-      const meta = currentUser?.user_metadata || {};
-      const sp = appState.shopProfile || {};
-      const shopTitle = sp.name || meta.shop_name || (currentUser ? 'Easy Kanakk' : 'Guest / Offline Mode');
-      const shopLoc = [sp.place || meta.place, sp.country || meta.country].filter(Boolean).join(', ') || (currentUser ? 'Tap Edit to set country' : 'Not logged in');
-      const shopPhone = sp.phone || meta.phone || '';
-      const badgeItems = [
-        { key: 'expiryAlert', label: isMl ? '⚠️ എക്സ്പയറി റിമൈൻഡർ' : '⚠️ Expiry Reminder' },
-        { key: 'heroCard', label: isMl ? '💰 ആകെ ബാലൻസ് കാർഡ്' : '💰 Hero Cash Card' },
-        { key: 'quickActions', label: isMl ? '⚡ ക്വിക്ക് ബട്ടണുകൾ' : '⚡ Quick Actions' },
-        { key: 'cloudSync', label: isMl ? '☁️ Cloud Sync ബാഡ്ജ്' : '☁️ Cloud Sync Card' },
-        { key: 'collectionRing', label: isMl ? '🎯 പറ്റ് പിരിവ് ലക്ഷ്യം' : '🎯 Collection Ring' },
-        { key: 'recentActivity', label: isMl ? '🧾 അവസാന എൻട്രികൾ' : '🧾 Recent Activity' }
-      ];
+      const p = appState.shopProfile || {};
       return `
         <div class="space-y-3">
           <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">🏪 ${isMl ? 'കടയുടെ പ്രൊഫൈൽ' : 'Shop Profile'}</h2>
-              <p class="text-xs font-bold text-white truncate mt-0.5">${shopTitle}</p>
-              <p class="text-[10px] text-slate-400 truncate">${shopLoc}${shopPhone ? ' • ' + shopPhone : ''}</p>
-            </div>
-            <button type="button" onclick="openShopProfileModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-black shrink-0">✏️ Edit</button>
-          </section>
-          ${!currentUser ? `
-          <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">🔐 ${isMl ? 'അക്കൗണ്ട് (Account)' : 'Account'}</h2>
-              <p class="text-[10px] text-slate-400 truncate">Guest / Offline Mode</p>
-            </div>
-            <button type="button" onclick="showAuthOverlay(true)" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black shrink-0">Login</button>
-          </section>
-          ` : ''}
-          <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-xs font-extrabold uppercase tracking-wider text-rose-400">${isMl ? '🚫 Disabled / Archived' : '🚫 Disabled / Archived'}</h2>
-              <p class="text-[10px] text-slate-400">${isMl ? 'ഡിസേബിൾ ചെയ്ത Staff / Customer / Supplier-മാരെ കാണുക' : 'Show disabled staff, customers & suppliers'}</p>
+              <div class="text-xs font-extrabold text-emerald-400">🏪 ${p.name || 'My Shop'}</div>
+              <div class="text-[10px] text-slate-400">${p.place || ''} • ${p.country || 'Qatar'} (${appState.currency})</div>
             </div>
-            <button type="button" onclick="toggleShowArchived()" class="px-3 py-1.5 rounded-xl text-[11px] font-black ${appState.showArchived ? 'bg-rose-500 text-white' : 'bg-slate-800 text-slate-300 border border-slate-700'}">
-              ${appState.showArchived ? 'HIDE' : 'SHOW'}
-            </button>
+            <button type="button" onclick="openEditShopProfileModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-[11px] font-black">✏️ Edit</button>
           </section>
-          <section class="glass-card rounded-3xl p-4 space-y-2.5">
-            <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">${isMl ? '🎛️ Home / Dashboard ബാഡ്ജുകൾ' : '🎛️ Home / Dashboard Badges'}</h2>
-            <p class="text-[10px] text-slate-400">${isMl ? 'Home സ്ക്രീനിൽ കാണേണ്ട കാർഡുകൾ ON/OFF ചെയ്യാം:' : 'Choose which cards/badges appear on Home:'}</p>
-            <div class="grid grid-cols-2 gap-2">
-              ${badgeItems.map(item => `
-                <button type="button" onclick="toggleDashboardBadge('${item.key}')" class="p-2.5 rounded-2xl border text-[11px] font-extrabold flex items-center justify-between gap-1 transition ${db[item.key] ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300' : 'bg-slate-950/30 border-slate-800 text-slate-500'}">
-                  <span class="truncate">${item.label}</span>
-                  <span>${db[item.key] ? 'ON' : 'OFF'}</span>
-                </button>
-              `).join('')}
-            </div>
-          </section>
+
           <section class="glass-card rounded-3xl p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">${isMl ? 'സ്പെഷ്യൽ ഐറ്റംസ് (ഡേ-എൻഡ് ക്ലോസിംഗ്)' : 'Special Items (Closing Stock)'}</h2>
               <button type="button" onclick="openAddSpecialItemModal()" class="px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-[10px] font-black">+ Add</button>
             </div>
             ${appState.specialItems.map(sp => {
-              const sold = Math.max(0, sp.openingStock - sp.closingStock);
+              const purch = Number(sp.purchaseValue || 0);
+              const soldVal = Math.max(0, Number(sp.openingStock || 0) + purch - Number(sp.closingStock || 0));
               return `
                 <div class="p-3 rounded-2xl bg-slate-950/30 border border-slate-800/40 flex items-center justify-between gap-2 text-xs">
                   <div class="min-w-0">
                     <div class="font-extrabold truncate">${isMl ? sp.nameMl : sp.nameEn}</div>
-                    <div class="text-[10px] text-slate-400">Open: ${sp.openingStock} • Close: ${sp.closingStock} • Sold: ${sold}</div>
+                    <div class="text-[10px] text-slate-400">Open: ${sp.openingStock || 0} • Purch: ${purch} • Close: ${sp.closingStock || 0}</div>
                   </div>
                   <div class="flex items-center gap-2 shrink-0">
-                    <div class="text-right tabular-nums font-black text-emerald-400">${fmt(sold * sp.unitPrice)}</div>
-                    <button type="button" onclick="openEditSpecialItemModal('${sp.id}')" title="Edit / Rename" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-200 text-[10px] font-black">✏️</button>
+                    <div class="text-right tabular-nums font-black text-emerald-400">${fmt(soldVal)}</div>
+                    <button type="button" onclick="openEditSpecialItemModal('${sp.id}')" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-200 text-[10px] font-black">✏️</button>
                   </div>
                 </div>
               `;
             }).join('')}
           </section>
-          <section class="glass-card rounded-3xl p-4 space-y-2 text-xs">
-            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">${isMl ? 'ക്യാഷ് അക്കൗണ്ടുകൾ' : 'Cash Accounts'}</h2>
-            ${(appState.cashAccounts || []).map(a => `
-              <div class="p-2.5 rounded-2xl bg-slate-950/30 border border-slate-800/40 flex justify-between">
-                <span class="font-bold">${accLabel(a)}</span>
-                <span class="font-extrabold text-emerald-400 tabular-nums">${fmt(a.balance)}</span>
-              </div>
-            `).join('')}
-          </section>
-          <section class="glass-card rounded-3xl p-4 space-y-2.5 text-xs">
-            <div class="flex items-center justify-between">
-              <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">${isMl ? '👨‍💼 ജീവനക്കാർ (Employees)' : '👨‍💼 Employees'}</h2>
-              <button type="button" onclick="openAddEmployeeModal()" class="px-2.5 py-1 rounded-xl bg-emerald-500 text-slate-950 text-[10px] font-black">+ Add</button>
+
+          <section class="glass-card rounded-3xl p-4 space-y-2.5">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">💾 ${isMl ? 'ബാക്കപ്പ് & റീസ്റ്റോർ' : 'Backup & Restore'}</h2>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="downloadBackupJson()" class="py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold text-[11px]">📥 Download Backup</button>
+              <label class="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-extrabold text-[11px] text-center cursor-pointer">
+                📤 Restore Backup
+                <input type="file" accept=".json" onchange="restoreBackupJson(event)" class="hidden" />
+              </label>
             </div>
-            ${(appState.employees || []).filter(e => (appState.showArchived ? true : !e.disabled)).map(emp => `
-              <div class="p-2.5 rounded-2xl bg-slate-950/30 border border-slate-800/40 space-y-2 ${emp.disabled ? 'opacity-60 border-dashed border-rose-500/40' : ''}">
-                <div class="flex items-center justify-between">
-                  <div>
-                    <div class="font-extrabold flex items-center gap-1.5">${emp.name} ${emp.disabled ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[9px] font-black">RESIGNED</span>` : ''}</div>
-                    <div class="text-[10px] text-slate-400">${emp.phone || ''} • ${fmt(emp.monthlySalary)}/mo</div>
-                  </div>
-                  <button type="button" onclick="toggleArchiveStatus('employee', '${emp.id}')" class="px-2 py-1 rounded-lg ${emp.disabled ? 'bg-emerald-600 text-white' : 'bg-rose-500/20 text-rose-300'} text-[10px] font-black">${emp.disabled ? '♻️ Enable' : '🚫 Disable'}</button>
-                </div>
-                <div class="grid grid-cols-2 gap-1.5">
-                  <button type="button" onclick="openPayEmployeeModal('${emp.id}')" class="py-1.5 rounded-xl bg-rose-500/20 text-rose-300 font-bold text-[10px]">+ Pay / Advance</button>
-                  <button type="button" onclick="openEmployeeStatementModal('${emp.id}')" class="py-1.5 rounded-xl bg-slate-800 text-slate-200 font-bold text-[10px]">📊 Statement</button>
-                </div>
-              </div>
-            `).join('')}
           </section>
+
           <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">🗑️ ${isMl ? 'ഡമ്മി ഡാറ്റ ക്ലിയർ ചെയ്യുക' : 'Clear Dummy Data'}</h2>
-              <p class="text-[10px] text-slate-400">${isMl ? 'എല്ലാ സാമ്പിൾ ബില്ലുകളും ബാലൻസുകളും 0 ആക്കുക' : 'Reset all sample bills & balances to 0'}</p>
+            <div>
+              <div class="text-xs font-extrabold text-rose-400">🗑️ ${isMl ? 'ഡാറ്റ ക്ലിയർ ചെയ്യുക' : 'Clear All Data'}</div>
+              <div class="text-[10px] text-slate-400">${isMl ? '0.00-ൽ പുതുതായി തുടങ്ങുക' : 'Reset local data to 0'}</div>
             </div>
-            <button type="button" onclick="openResetDataModal()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-black shrink-0">${isMl ? 'ക്ലിയർ' : 'Clear'}</button>
-          </section>
-          <section class="pt-2 pb-4 text-center space-y-2">
-            <button type="button" onclick="clearLocalCacheData()" class="w-full py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs active:scale-95 transition">🧹 ${isMl ? 'പഴയ ഡാറ്റ ക്ലിയർ ചെയ്യുക (Reset Local Cache)' : 'Clear Local Cache / Dummy Data'}</button>
-            ${currentUser ? `
-            <p class="text-[10px] font-bold text-slate-500 pt-1">${currentUser.email}</p>
-            <button type="button" onclick="handleAuthLogout()" class="w-full py-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-extrabold text-xs active:scale-95 transition">🚪 ${isMl ? 'ലോഗൗട്ട് (Logout)' : 'Logout'}</button>
-            ` : ''}
+            <button type="button" onclick="openResetDataModal()" class="px-3 py-1.5 rounded-xl bg-rose-600/20 border border-rose-500/40 text-rose-300 text-[11px] font-black">Clear</button>
           </section>
         </div>
       `;
     }
 
     function renderAll() {
-      updateHeaderShopName();
-      const mlBtn = document.getElementById('langMlBtn');
-      const enBtn = document.getElementById('langEnBtn');
-      if (mlBtn && enBtn) {
-        mlBtn.className = appState.lang === 'ml' ? 'px-2 py-1 text-[10px] font-extrabold rounded-lg bg-emerald-500 text-slate-950' : 'px-2 py-1 text-[10px] font-extrabold rounded-lg text-slate-400';
-        enBtn.className = appState.lang === 'en' ? 'px-2 py-1 text-[10px] font-extrabold rounded-lg bg-emerald-500 text-slate-950' : 'px-2 py-1 text-[10px] font-extrabold rounded-lg text-slate-400';
-      }
+      syncCurrencyFromProfile();
       const isMl = appState.lang === 'ml';
-      const lblHome = document.getElementById('nav-lbl-home');
-      const lblCust = document.getElementById('nav-lbl-customers');
-      const lblSupp = document.getElementById('nav-lbl-suppliers');
-      const lblSett = document.getElementById('nav-lbl-settings');
-      if (lblHome) lblHome.textContent = isMl ? 'ഹോം' : 'Home';
-      if (lblCust) lblCust.textContent = isMl ? 'പറ്റ്' : 'Credit';
-      if (lblSupp) lblSupp.textContent = isMl ? 'സപ്ലയർ' : 'Suppliers';
-      if (lblSett) lblSett.textContent = isMl ? 'കണക്ക്' : 'More';
+      document.getElementById('langMlBtn').className = isMl ? 'px-2 py-1 text-[10px] font-extrabold rounded-lg bg-emerald-500 text-slate-950' : 'px-2 py-1 text-[10px] font-extrabold rounded-lg text-slate-400';
+      document.getElementById('langEnBtn').className = !isMl ? 'px-2 py-1 text-[10px] font-extrabold rounded-lg bg-emerald-500 text-slate-950' : 'px-2 py-1 text-[10px] font-extrabold rounded-lg text-slate-400';
+
+      document.getElementById('nav-home-lbl').textContent = isMl ? 'ഹോം' : 'Home';
+      document.getElementById('nav-customers-lbl').textContent = isMl ? 'പറ്റ്' : 'Credit';
+      document.getElementById('nav-suppliers-lbl').textContent = isMl ? 'സപ്ലയർ' : 'Suppliers';
+      document.getElementById('nav-settings-lbl').textContent = isMl ? 'കണക്ക്' : 'More';
+
       ['home', 'customers', 'suppliers', 'settings'].forEach(tab => {
-        const el = document.getElementById('nav-' + tab);
-        if (!el) return;
-        el.className = appState.activeTab === tab
+        document.getElementById('nav-' + tab).className = appState.activeTab === tab
           ? 'flex flex-col items-center justify-center py-1 rounded-2xl text-emerald-400 font-extrabold transition'
           : 'flex flex-col items-center justify-center py-1 rounded-2xl text-slate-400 font-bold transition';
       });
+
       const main = document.getElementById('mainContent');
-      if (!main) return;
       if (appState.activeTab === 'home') main.innerHTML = renderHomeTab();
       else if (appState.activeTab === 'customers') main.innerHTML = renderCustomersTab();
       else if (appState.activeTab === 'suppliers') main.innerHTML = renderSuppliersTab();
       else main.innerHTML = renderSettingsTab();
     }
 
-    window.onload = function () {
-      applyTheme();
-      renderAll();
-      if (supabaseClient) {
-        checkAuthSession();
-        syncFromSupabase();
-        initSupabaseRealtime();
-        setTimeout(() => showBanner('Supabase Cloud Connected! ☁️'), 500);
-      }
-    };
+    window.onload = function () { renderAll(); };
   </script>
 </body>
 </html>

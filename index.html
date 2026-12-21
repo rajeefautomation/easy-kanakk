@@ -1,103 +1,132 @@
 <!DOCTYPE html>
-<html lang="ml">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>Easy Kanakk • ഈസി കണക്ക്</title>
+  <title>Easy Kanakk • Smart Digital Ledger</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Malayalam:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Inter', sans-serif; }
-    .glass-card {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(14px);
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', 'Noto Sans Malayalam', sans-serif;
+      background: #060908;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
     }
-    .light-mode .glass-card {
+    body.light-theme {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 92px;
+    }
+    .card {
+      background: #0d1412;
+      border: 1px solid #1e2d28;
+      border-radius: 18px;
+    }
+    body.light-theme .card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    }
+    .sub-card {
+      background: #121c19;
+      border: 1px solid #1f302a;
+      border-radius: 14px;
+    }
+    body.light-theme .sub-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+    .mic-fab {
+      background: radial-gradient(circle at 30% 30%, #34d399, #059669);
+      box-shadow: 0 0 28px rgba(16, 185, 129, 0.55);
     }
   </style>
 </head>
-<body class="min-h-screen flex justify-center bg-[#030504] text-slate-100 transition-colors">
-  <!-- App Shell: Responsive for Mobile (440px), Tablet (768px), Computer/POS (1120px) -->
-  <div id="appShell" class="w-full max-w-[440px] md:max-w-[768px] lg:max-w-[1120px] min-h-screen flex flex-col bg-[#070b0a] relative border-x border-white/5 shadow-2xl pb-24">
-
-    <!-- Header -->
-    <header id="appHeader" class="sticky top-0 z-30 bg-[#070b0a]/95 backdrop-blur-md border-b border-white/5 px-4 pt-3 pb-3">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 font-black text-sm shrink-0">EK</div>
-          <div class="min-w-0">
-            <h1 id="headerShopName" class="text-sm font-extrabold truncate">Maryam Grocery</h1>
-            <p class="text-[10px] text-emerald-400 font-semibold tracking-wide">EASY KANAKK • LIVE</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="togglePrivacy()" class="w-8 h-8 rounded-xl bg-slate-800/80 border border-white/10 text-xs flex items-center justify-center" title="Hide/Show Balance">👁️</button>
-          <button id="themeToggleBtn" type="button" onclick="toggleTheme()" class="w-8 h-8 rounded-xl bg-slate-800/80 border border-white/10 text-xs flex items-center justify-center" title="Theme">☀️</button>
-          <button id="langToggleBtn" type="button" onclick="toggleLang()" class="px-2.5 h-8 rounded-xl bg-emerald-500 text-slate-950 font-black text-[11px]">മലയാളം</button>
+<body>
+  <div class="app-shell px-3 sm:px-5 pt-3">
+    <!-- TOP HEADER -->
+    <header class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-full bg-emerald-950 border border-emerald-500/40 flex items-center justify-center font-black text-emerald-400 text-sm">EK</div>
+        <div>
+          <div id="hdrShopName" class="font-extrabold text-sm sm:text-base leading-tight">Maryam Grocery</div>
+          <div class="text-[10px] font-bold tracking-wider text-emerald-400 uppercase">Easy Kanakk • Live <span id="syncDot">• Offline</span></div>
         </div>
       </div>
-
-      <div class="mt-2.5 flex items-center justify-between gap-2">
-        <button type="button" onclick="openDailyClosingModal()" class="px-3 py-1.5 rounded-xl bg-slate-800/80 border border-white/10 text-[11px] font-bold text-amber-300">
-          📊 Auto Daily Sheet
-        </button>
-        <div id="paymentRailBadge" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-extrabold text-emerald-300">
-          🇶🇦 QAR • Fawran QR
-        </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="togglePrivacy()" class="w-9 h-9 rounded-full card flex items-center justify-center text-sm" title="Hide/Show Amounts">👁️</button>
+        <button type="button" onclick="toggleTheme()" class="w-9 h-9 rounded-full card flex items-center justify-center text-sm" title="Light/Dark Theme">☀️</button>
+        <button type="button" onclick="toggleLang()" id="langBtn" class="px-3 h-9 rounded-full bg-emerald-600 text-white font-extrabold text-xs">മലയാളം</button>
       </div>
     </header>
 
-    <!-- Status Banner -->
-    <div id="statusBanner" class="hidden mx-4 mt-3 px-3 py-2 rounded-2xl text-xs font-bold text-center"></div>
-
-    <!-- Main Content -->
-    <main id="mainContent" class="flex-1 p-4 space-y-3"></main>
-
-    <!-- Bottom Navigation -->
-    <nav id="bottomNav" class="fixed bottom-0 w-full max-w-[440px] md:max-w-[768px] lg:max-w-[1120px] bg-[#0a0f0e]/95 backdrop-blur-xl border-t border-white/5 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30">
-      <button type="button" onclick="switchTab('home')" class="nav-btn flex flex-col items-center gap-0.5 text-[10px] font-bold text-emerald-400" data-tab="home">
-        <span class="text-lg">🏠</span><span id="navHomeLabel">ഹോം</span>
+    <!-- ACTION BAR -->
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <button type="button" onclick="openDailySheetModal()" class="px-3.5 py-2 rounded-full card text-xs font-extrabold flex items-center gap-1.5 text-amber-300">
+        📊 <span id="dailySheetLbl">Auto Daily Sheet</span>
       </button>
-      <button type="button" onclick="switchTab('customers')" class="nav-btn flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400" data-tab="customers">
-        <span class="text-lg">📖</span><span id="navCustomersLabel">പറ്റ്</span>
+      <div id="railBadge" class="px-3.5 py-2 rounded-full bg-emerald-950/70 border border-emerald-700/40 text-xs font-extrabold text-emerald-300">
+        🇶🇦 QAR • Fawran QR
+      </div>
+    </div>
+
+    <!-- STATUS BANNER -->
+    <div id="statusBanner" class="hidden mb-3 px-4 py-2.5 rounded-2xl text-xs font-extrabold text-center border"></div>
+
+    <!-- MAIN CONTENT -->
+    <main id="mainContent" class="flex-1 space-y-3"></main>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 border-t border-emerald-900/40 bg-[#080d0b]/95 backdrop-blur-md">
+    <div class="max-w-3xl mx-auto px-2 py-2 grid grid-cols-5 items-center text-center relative">
+      <button type="button" onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-0.5 text-emerald-400">
+        <span class="text-lg">🏠</span><span class="text-[10px] font-bold" id="lbl-home">ഹോം</span>
       </button>
-      <div class="flex justify-center -mt-6">
-        <button type="button" onclick="openVoiceModal()" class="w-14 h-14 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/30 border-4 border-[#070b0a] flex items-center justify-center text-2xl font-black" title="AI Voice Entry">
+      <button type="button" onclick="switchTab('credit')" id="nav-credit" class="flex flex-col items-center gap-0.5 text-slate-400">
+        <span class="text-lg">📖</span><span class="text-[10px] font-bold" id="lbl-credit">പറ്റ്</span>
+      </button>
+      <div class="flex justify-center -mt-7">
+        <button type="button" onclick="openVoiceEntryModal()" class="w-14 h-14 rounded-full mic-fab flex items-center justify-center text-slate-950 text-2xl font-black border-4 border-[#080d0b]" title="AI Voice Entry">
           🎤
         </button>
       </div>
-      <button type="button" onclick="switchTab('suppliers')" class="nav-btn flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400" data-tab="suppliers">
-        <span class="text-lg">📄</span><span id="navSuppliersLabel">സപ്ലയർ</span>
+      <button type="button" onclick="switchTab('suppliers')" id="nav-suppliers" class="flex flex-col items-center gap-0.5 text-slate-400">
+        <span class="text-lg">📄</span><span class="text-[10px] font-bold" id="lbl-suppliers">സപ്ലയർ</span>
       </button>
-      <button type="button" onclick="switchTab('settings')" class="nav-btn flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400" data-tab="settings">
-        <span class="text-lg">⚙️</span><span id="navSettingsLabel">കണക്ക്</span>
+      <button type="button" onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-0.5 text-slate-400">
+        <span class="text-lg">⚙️</span><span class="text-[10px] font-bold" id="lbl-settings">കണക്ക്</span>
       </button>
-    </nav>
-  </div>
+    </div>
+  </nav>
 
-  <!-- Modal Container -->
-  <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-    <div class="w-full max-w-md bg-white text-slate-900 rounded-3xl p-4 shadow-2xl max-h-[88vh] overflow-y-auto">
-      <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 mb-3">
-        <h3 id="modalTitle" class="text-sm font-black"></h3>
-        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-black">✕</button>
+  <!-- MODAL CONTAINER -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white text-slate-900 rounded-3xl p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+        <h3 id="modalTitle" class="font-extrabold text-sm sm:text-base"></h3>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-black text-slate-700">✕</button>
       </div>
       <div id="modalBody"></div>
     </div>
   </div>
 
   <script>
-    const APP_VERSION = '1.0.1';
+    const APP_VERSION = '1.0.5';
     const STORAGE_KEY = 'easy_kanakk_clean_v1';
     const SUPABASE_URL = 'https://ghviaimzopuznwwgegzj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_j6X4rIfEDGC7wExcyyUGGQ_BTfPjKhK';
@@ -108,120 +137,217 @@
     let privacyHidden = false;
     let customerSearchQuery = '';
     let supplierSearchQuery = '';
-    try {
-      if (window.supabase && typeof window.supabase.createClient === 'function') {
-        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      }
-    } catch (e) {}
+    let currentStatementCtx = { id: null, mode: 'summary', from: '', to: '' };
 
     const DEFAULT_STATE = {
       lang: 'ml',
       theme: 'dark',
       currency: 'QAR',
-      shopProfile: { name: 'Maryam Grocery', city: 'Doha', country: 'Qatar', phone: '' },
-      cashAccounts: [
-        { id: 'acc-drawer', nameMl: 'ഡ്രോയർ ക്യാഷ്', nameEn: 'Drawer Cash', balance: 0 },
-        { id: 'acc-shelf', nameMl: 'ഷെൽഫ് ക്യാഷ്', nameEn: 'Shelf Cash', balance: 0 },
-        { id: 'acc-owner', nameMl: 'ഉടമയുടെ കൈവശം (Business)', nameEn: 'Owner Business Cash', balance: 0 }
-      ],
-      ownerWithdrawalsToday: 0,
-      oldCreditCollectedToday: 0,
-      benefitPayToday: 0,
+      country: 'Qatar',
+      shopName: 'Maryam Grocery',
+      shopLocation: 'Doha',
+      cashAccounts: { drawer: 0, shelf: 0, owner: 0 },
+      todaySales: 0,
+      todayOldCreditCollected: 0,
+      todayOwnerWithdrawal: 0,
       customers: [],
       suppliers: [],
-      recentEntries: [],
       specialItems: [
-        { id: 'sp-cig', nameMl: 'സിഗരറ്റ് (Cigarette)', nameEn: 'Cigarette', openingStock: 0, purchaseValue: 0, closingStock: 0, unitPrice: 1 },
-        { id: 'sp-card', nameMl: 'കാർഡ് (Card)', nameEn: 'Card', openingStock: 0, purchaseValue: 0, closingStock: 0, unitPrice: 1 }
-      ]
+        { id: 'cig', name: 'സിഗരറ്റ് (Cigarette)', short: 'Cigarette', open: 0, purch: 0, close: 0 },
+        { id: 'card', name: 'കാർഡ് (Card)', short: 'Card', open: 0, purch: 0, close: 0 }
+      ],
+      recentEntries: []
     };
 
-    let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        appState = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(saved));
-        if (!Array.isArray(appState.cashAccounts) || appState.cashAccounts.length === 0) {
-          appState.cashAccounts = JSON.parse(JSON.stringify(DEFAULT_STATE.cashAccounts));
-        }
+    let appState = loadLocalState();
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+          ...parsed,
+          cashAccounts: { ...DEFAULT_STATE.cashAccounts, ...(parsed.cashAccounts || {}) },
+          customers: Array.isArray(parsed.customers) ? parsed.customers : [],
+          suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : [],
+          specialItems: Array.isArray(parsed.specialItems) && parsed.specialItems.length ? parsed.specialItems : JSON.parse(JSON.stringify(DEFAULT_STATE.specialItems)),
+          recentEntries: Array.isArray(parsed.recentEntries) ? parsed.recentEntries : []
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
-    } catch (e) {}
+    }
+
+    // Init Supabase Client
+    try {
+      if (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY) {
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (e) {
+      sbClient = null;
+    }
+
+    // Utility Helpers
+    function fmt(val) {
+      if (privacyHidden) return '•••• ' + appState.currency;
+      return Number(val || 0).toFixed(2) + ' ' + appState.currency;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function showBanner(msg, isErr = false) {
+      const el = document.getElementById('statusBanner');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isErr
+        ? 'mb-3 px-4 py-2.5 rounded-2xl text-xs font-extrabold text-center border bg-rose-950/80 border-rose-700 text-rose-200'
+        : 'mb-3 px-4 py-2.5 rounded-2xl text-xs font-extrabold text-center border bg-emerald-950/80 border-emerald-700 text-emerald-200';
+      el.classList.remove('hidden');
+      clearTimeout(window._bannerTimer);
+      window._bannerTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {}
       if (sbClient && currentUser) {
-        clearTimeout(window._cloudPushTimer);
-        window._cloudPushTimer = setTimeout(() => { pushStateToCloud(true); }, 800);
+        pushStateToCloud(false);
       }
-    }
-
-    function showBanner(msg, isError = false) {
-      const el = document.getElementById('statusBanner');
-      if (!el) return;
-      el.textContent = msg;
-      el.className = `mx-4 mt-3 px-3 py-2 rounded-2xl text-xs font-bold text-center ${isError ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}`;
-      el.classList.remove('hidden');
-      clearTimeout(window._bannerTimer);
-      window._bannerTimer = setTimeout(() => { el.classList.add('hidden'); }, 3500);
     }
 
     function getActiveRail() {
-      const country = String(appState.shopProfile?.country || '').toLowerCase();
-      const city = String(appState.shopProfile?.city || '').toLowerCase();
-      const phone = String(appState.shopProfile?.phone || '');
-      if (country.includes('bahrain') || city.includes('manama') || phone.startsWith('+973')) {
-        return { currency: 'BHD', decimals: 3, badge: '🇧🇭 BHD • BenefitPay QR' };
-      }
-      if (country.includes('uae') || country.includes('emirates') || phone.startsWith('+971')) {
-        return { currency: 'AED', decimals: 2, badge: '🇦🇪 AED • Aani QR' };
-      }
-      if (country.includes('saudi') || phone.startsWith('+966')) {
-        return { currency: 'SAR', decimals: 2, badge: '🇸🇦 SAR • Mada Pay' };
-      }
-      if (country.includes('india') || phone.startsWith('+91')) {
-        return { currency: 'INR', decimals: 2, badge: '🇮🇳 INR • UPI QR' };
-      }
-      return { currency: 'QAR', decimals: 2, badge: '🇶🇦 QAR • Fawran QR' };
+      return appState.country === 'Bahrain' ? '🇧🇭 BHD • BenefitPay QR' : '🇶🇦 QAR • Fawran QR';
     }
 
-    function syncCurrencyFromProfile() {
-      const rail = getActiveRail();
-      appState.currency = rail.currency;
-    }
-
-    function fmt(val) {
-      const rail = getActiveRail();
-      if (privacyHidden) return '•••';
-      const num = Number(val || 0);
-      return `${num.toFixed(rail.decimals)} ${rail.currency}`;
-    }
-
-    function applyTheme() {
-      const body = document.body;
-      const shell = document.getElementById('appShell');
-      const header = document.getElementById('appHeader');
-      const nav = document.getElementById('bottomNav');
-      const btn = document.getElementById('themeToggleBtn');
-      if (appState.theme === 'light') {
-        body.className = 'min-h-screen flex justify-center bg-slate-200 text-slate-900 light-mode transition-colors';
-        shell.className = 'w-full max-w-[440px] md:max-w-[768px] lg:max-w-[1120px] min-h-screen flex flex-col bg-slate-50 relative border-x border-slate-300 shadow-2xl pb-24';
-        header.className = 'sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 pt-3 pb-3 text-slate-900';
-        nav.className = 'fixed bottom-0 w-full max-w-[440px] md:max-w-[768px] lg:max-w-[1120px] bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30';
-        if (btn) btn.textContent = '🌙';
-      } else {
-        body.className = 'min-h-screen flex justify-center bg-[#030504] text-slate-100 transition-colors';
-        shell.className = 'w-full max-w-[440px] md:max-w-[768px] lg:max-w-[1120px] min-h-screen flex flex-col bg-[#070b0a] relative border-x border-white/5 shadow-2xl pb-24';
-        header.className = 'sticky top-0 z-30 bg-[#070b0a]/95 backdrop-blur-md border-b border-white/5 px-4 pt-3 pb-3';
-        nav.className = 'fixed bottom-0 w-full max-w-[440px] md:max-w-[768px] lg:max-w-[1120px] bg-[#0a0f0e]/95 backdrop-blur-xl border-t border-white/5 px-2 pt-2 pb-2.5 grid grid-cols-5 items-center z-30';
-        if (btn) btn.textContent = '☀️';
+    // Supabase Cloud Sync
+    async function pushStateToCloud(notify = true) {
+      if (!sbClient || !currentUser) return;
+      try {
+        const { error } = await sbClient
+          .from('app_backups')
+          .upsert({ user_id: currentUser.id, state: appState, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+        if (error) throw error;
+        updateSyncDot(true);
+        if (notify) showBanner(appState.lang === 'ml' ? '☁️ ക്ലൗഡിലേക്ക് സേവ് ചെയ്തു!' : '☁️ Synced to Cloud!');
+      } catch (e) {
+        if (notify) showBanner('Sync error: ' + (e.message || 'Check table'), true);
       }
     }
 
-    function toggleTheme() {
-      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
-      saveState();
+    async function pullStateFromCloud(notify = false) {
+      if (!sbClient || !currentUser) return;
+      try {
+        const { data, error } = await sbClient
+          .from('app_backups')
+          .select('state')
+          .eq('user_id', currentUser.id)
+          .maybeSingle();
+        if (error) throw error;
+        if (data && data.state) {
+          appState = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...data.state };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          renderAll();
+          if (notify) showBanner(appState.lang === 'ml' ? '☁️ ഏറ്റവും പുതിയ ഡാറ്റ ലോഡ് ചെയ്തു!' : '☁️ Pulled latest cloud data!');
+        } else {
+          await pushStateToCloud(false);
+        }
+        updateSyncDot(true);
+      } catch (e) {
+        updateSyncDot(false);
+      }
+    }
+
+    async function syncNowBothWays() {
+      if (!currentUser) return showBanner('Please login first in Settings', true);
+      await pushStateToCloud(false);
+      await pullStateFromCloud(true);
+    }
+
+    function updateSyncDot(online) {
+      const el = document.getElementById('syncDot');
+      if (!el) return;
+      el.textContent = online && currentUser ? '• Cloud Active' : '• Offline';
+    }
+
+    async function cloudLogin() {
+      const email = document.getElementById('sbEmail')?.value?.trim();
+      const password = document.getElementById('sbPass')?.value?.trim();
+      if (!email || !password) return showBanner('Enter email & password', true);
+      try {
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        currentUser = data.user;
+        updateSyncDot(true);
+        await pullStateFromCloud(true);
+        renderAll();
+      } catch (e) {
+        showBanner('Login failed: ' + (e.message || 'Invalid'), true);
+      }
+    }
+
+    async function cloudSignUp() {
+      const email = document.getElementById('sbEmail')?.value?.trim();
+      const password = document.getElementById('sbPass')?.value?.trim();
+      if (!email || !password) return showBanner('Enter email & password', true);
+      try {
+        const { data, error } = await sbClient.auth.signUp({ email, password });
+        if (error) throw error;
+        currentUser = data.user;
+        await pushStateToCloud(true);
+        renderAll();
+      } catch (e) {
+        showBanner('Sign up failed: ' + (e.message || ''), true);
+      }
+    }
+
+    async function cloudLogout() {
+      if (sbClient) await sbClient.auth.signOut();
+      currentUser = null;
+      updateSyncDot(false);
+      renderAll();
+      showBanner('Logged out');
+    }
+
+    // Automatic Version Check (No-Cache auto reload for shopkeepers)
+    async function checkAppVersion() {
+      try {
+        const res = await fetch(window.location.pathname + '?t=' + Date.now(), { cache: 'no-store' });
+        const text = await res.text();
+        const match = text.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+        if (match && match[1] && match[1] !== APP_VERSION) {
+          showBanner(appState.lang === 'ml' ? '🔄 പുതിയ അപ്‌ഡേറ്റ് വന്നു! ആപ്പ് പുതുക്കുന്നു...' : '🔄 New update found! Reloading...');
+          setTimeout(() => window.location.reload(), 900);
+        }
+      } catch (e) {}
+    }
+
+    // Modal Helpers
+    function openModal(title, html) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+
+    // Navigation & Theme
+    function switchTab(tab) {
+      activeTab = tab;
+      ['home', 'credit', 'suppliers', 'settings'].forEach(t => {
+        const btn = document.getElementById('nav-' + t);
+        if (!btn) return;
+        btn.className = t === tab
+          ? 'flex flex-col items-center gap-0.5 text-emerald-400'
+          : 'flex flex-col items-center gap-0.5 text-slate-400';
+      });
       renderAll();
     }
 
@@ -230,932 +356,800 @@
       renderAll();
     }
 
+    function toggleTheme() {
+      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+      document.body.classList.toggle('light-theme', appState.theme === 'light');
+      saveState();
+    }
+
     function toggleLang() {
       appState.lang = appState.lang === 'ml' ? 'en' : 'ml';
       saveState();
       renderAll();
     }
 
-    function switchTab(tab) {
-      activeTab = tab;
-      renderAll();
-    }
-
-    function openModal(title, html) {
-      document.getElementById('modalTitle').textContent = title;
-      document.getElementById('modalBody').innerHTML = html;
-      document.getElementById('modalOverlay').classList.remove('hidden');
-    }
-
-    function closeModal() {
-      document.getElementById('modalOverlay').classList.add('hidden');
-    }
-
-    // Cloud Sync Functions
-    async function pushStateToCloud(silent = false) {
-      if (!sbClient || !currentUser) {
-        if (!silent) showBanner('ആദ്യം Cloud Login ചെയ്യുക', true);
-        return;
-      }
-      try {
-        const { error } = await sbClient.auth.updateUser({
-          data: { easy_kanakk_state: appState, shop_name: appState.shopProfile?.name || 'My Shop' }
-        });
-        if (error) throw error;
-        if (!silent) showBanner('Cloud-ലേക്ക് സേവ് ചെയ്തു! ☁️✅');
-      } catch (err) {
-        if (!silent) showBanner('Cloud Sync failed', true);
-      }
-    }
-
-    async function pullStateFromCloud(silent = false) {
-      if (!sbClient || !currentUser) return;
-      try {
-        const { data, error } = await sbClient.auth.getUser();
-        if (error) throw error;
-        const remote = data?.user?.user_metadata?.easy_kanakk_state;
-        if (remote && typeof remote === 'object') {
-          appState = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), remote);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          syncCurrencyFromProfile();
-          renderAll();
-          if (!silent) showBanner('Cloud-ൽ നിന്ന് ഡാറ്റ പുതുക്കി! ☁️✅');
-        } else if (!silent) {
-          await pushStateToCloud(true);
-          showBanner('ഫോണിലെ ഡാറ്റ Cloud-ലേക്ക് അപ്‌ലോഡ് ചെയ്തു! ☁️');
+    // Date Helpers (supports DD/MM/YYYY and YYYY-MM-DD)
+    function toIsoDateStr(dStr) {
+      if (!dStr) return '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dStr)) return dStr;
+      const parts = dStr.split(/[\/\-]/);
+      if (parts.length === 3) {
+        if (parts[2].length === 4) {
+          const d = parts[0].padStart(2, '0');
+          const m = parts[1].padStart(2, '0');
+          return `${parts[2]}-${m}-${d}`;
         }
-      } catch (err) {
-        if (!silent) showBanner('Cloud Pull failed', true);
       }
+      const d = new Date(dStr);
+      if (isNaN(d.getTime())) return '';
+      return d.toISOString().slice(0, 10);
     }
 
-    function openCloudLoginModal() {
+    // Main Render
+    function renderAll() {
       const isMl = appState.lang === 'ml';
-      openModal(isMl ? '☁️ Cloud Login / Sync' : '☁️ Cloud Login / Sync', `
-        <div class="space-y-2.5 text-xs">
-          <p class="text-slate-600">${isMl ? 'ഫോണിലും കമ്പ്യൂട്ടറിലും ഒരേ ഡാറ്റ കിട്ടാൻ ലോഗിൻ ചെയ്യുക:' : 'Login to sync your data across phone & PC:'}</p>
-          <input id="authEmail" type="email" placeholder="Email (e.g. shop@gmail.com)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="authPass" type="password" placeholder="Password" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="doCloudLogin()" class="py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">Login</button>
-            <button type="button" onclick="doCloudSignup()" class="py-3 rounded-2xl bg-slate-900 text-white font-extrabold text-sm">Sign Up</button>
+      document.body.classList.toggle('light-theme', appState.theme === 'light');
+      document.getElementById('hdrShopName').textContent = appState.shopName || 'Maryam Grocery';
+      document.getElementById('railBadge').textContent = getActiveRail();
+      document.getElementById('langBtn').textContent = isMl ? 'EN' : 'മലയാളം';
+      document.getElementById('lbl-home').textContent = isMl ? 'ഹോം' : 'Home';
+      document.getElementById('lbl-credit').textContent = isMl ? 'പറ്റ്' : 'Credit';
+      document.getElementById('lbl-suppliers').textContent = isMl ? 'സപ്ലയർ' : 'Suppliers';
+      document.getElementById('lbl-settings').textContent = isMl ? 'കണക്ക്' : 'Settings';
+
+      const main = document.getElementById('mainContent');
+      if (activeTab === 'home') main.innerHTML = renderHomeTab();
+      else if (activeTab === 'credit') main.innerHTML = renderCreditTab();
+      else if (activeTab === 'suppliers') main.innerHTML = renderSuppliersTab();
+      else main.innerHTML = renderSettingsTab();
+    }
+
+    // HOME TAB
+    function renderHomeTab() {
+      const isMl = appState.lang === 'ml';
+      const totalCreditDue = appState.customers.reduce((s, c) => s + Number(c.balance || 0), 0);
+      const totalSupplierDue = appState.suppliers.reduce((s, c) => s + Number(c.balance || 0), 0);
+      const drawer = Number(appState.cashAccounts?.drawer || 0);
+      const shelf = Number(appState.cashAccounts?.shelf || 0);
+      const ownerCash = Number(appState.cashAccounts?.owner || 0);
+      const entries = (appState.recentEntries || []).slice(0, 10);
+
+      return `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="card p-3.5">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">${isMl ? 'ഇന്നത്തെ വിൽപ്പന' : 'Today Sales'}</div>
+            <div class="text-base sm:text-lg font-black text-emerald-400 mt-1">${fmt(appState.todaySales)}</div>
+          </div>
+          <div class="card p-3.5">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">${isMl ? 'കസ്റ്റമർ പറ്റ്' : 'Credit Due'}</div>
+            <div class="text-base sm:text-lg font-black text-rose-400 mt-1">${fmt(totalCreditDue)}</div>
+          </div>
+          <div class="card p-3.5">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">${isMl ? 'സപ്ലയർ ബാക്കി' : 'Supplier Due'}</div>
+            <div class="text-base sm:text-lg font-black text-amber-400 mt-1">${fmt(totalSupplierDue)}</div>
+          </div>
+          <div class="card p-3.5">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">${isMl ? 'പഴയ പറ്റ് പിരിവ്' : 'Old Credit Paid'}</div>
+            <div class="text-base sm:text-lg font-black text-sky-400 mt-1">${fmt(appState.todayOldCreditCollected)}</div>
           </div>
         </div>
-      `);
+
+        <div class="card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold text-emerald-400">💵 ${isMl ? 'ക്യാഷ് അക്കൗണ്ടുകൾ & പിൻവലിക്കൽ' : 'Cash Accounts & Withdrawal'}</h2>
+            <button type="button" onclick="openCashAccountModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold text-white">✏️ Edit</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="sub-card p-2">
+              <div class="text-[9px] text-slate-400 font-bold">Drawer</div>
+              <div class="text-xs font-black">${fmt(drawer)}</div>
+            </div>
+            <div class="sub-card p-2">
+              <div class="text-[9px] text-slate-400 font-bold">Shelf</div>
+              <div class="text-xs font-black">${fmt(shelf)}</div>
+            </div>
+            <div class="sub-card p-2">
+              <div class="text-[9px] text-slate-400 font-bold">Owner Biz</div>
+              <div class="text-xs font-black">${fmt(ownerCash)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-3.5 space-y-2">
+          <h2 class="text-xs font-extrabold text-slate-300">🕒 ${isMl ? 'അവസാന എൻട്രികൾ' : 'Recent Entries'}</h2>
+          ${entries.length ? entries.map(e => `
+            <div class="sub-card p-2.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold">${escapeHtml(e.title)}</div>
+                <div class="text-[10px] text-slate-400">${escapeHtml(e.details || '')} • ${escapeHtml(e.date || '')}</div>
+              </div>
+              <div class="text-xs font-black ${e.type === 'credit' ? 'text-rose-400' : 'text-emerald-400'}">
+                ${e.type === 'credit' ? '+' : '-'}${fmt(e.amount)}
+              </div>
+            </div>
+          `).join('') : `<div class="text-xs text-slate-400 text-center py-4">${isMl ? 'എൻട്രികൾ ഒന്നുമില്ല' : 'No entries yet'}</div>`}
+        </div>
+      `;
     }
 
-    async function doCloudLogin() {
-      if (!sbClient) return showBanner('Supabase loaded അല്ല', true);
-      const email = document.getElementById('authEmail')?.value?.trim();
-      const password = document.getElementById('authPass')?.value || '';
-      if (!email || !password) return showBanner('Email & Password നൽകുക', true);
-      try {
-        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        currentUser = data.user;
-        closeModal();
-        await pullStateFromCloud(false);
-        renderAll();
-      } catch (err) {
-        showBanner(err.message || 'Login failed', true);
-      }
-    }
-
-    async function doCloudSignup() {
-      if (!sbClient) return showBanner('Supabase loaded അല്ല', true);
-      const email = document.getElementById('authEmail')?.value?.trim();
-      const password = document.getElementById('authPass')?.value || '';
-      if (!email || password.length < 6) return showBanner('ശരിയായ Email-ഉം 6 അക്ഷരമുള്ള Password-ഉം നൽകുക', true);
-      try {
-        const { data, error } = await sbClient.auth.signUp({ email, password });
-        if (error) throw error;
-        currentUser = data.user;
-        closeModal();
-        await pushStateToCloud(false);
-        renderAll();
-      } catch (err) {
-        showBanner(err.message || 'Sign Up failed', true);
-      }
-    }
-
-    async function doCloudLogout() {
-      if (!sbClient) return;
-      try {
-        await sbClient.auth.signOut();
-        currentUser = null;
-        renderAll();
-        showBanner('Logged out');
-      } catch (err) {}
-    }
-
-    async function manualSyncNow() {
-      if (!sbClient || !currentUser) return openCloudLoginModal();
-      await pushStateToCloud(true);
-      await pullStateFromCloud(false);
-    }
-
-    // Shop Profile Edit
-    function openEditShopProfileModal() {
-      const p = appState.shopProfile || {};
-      const isMl = appState.lang === 'ml';
-      openModal(isMl ? '🏪 കടയുടെ പ്രൊഫൈൽ' : '🏪 Shop Profile', `
+    function openCashAccountModal() {
+      openModal('💵 Cash Accounts & Withdrawal', `
         <div class="space-y-2.5 text-xs">
-          <input id="spShopName" value="${p.name || ''}" placeholder="Shop Name" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="spShopCity" value="${p.city || ''}" placeholder="City / Area" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <select id="spShopCountry" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold">
-            <option value="Qatar" ${p.country === 'Qatar' ? 'selected' : ''}>Qatar (QAR • Fawran)</option>
-            <option value="Bahrain" ${p.country === 'Bahrain' ? 'selected' : ''}>Bahrain (BHD • BenefitPay)</option>
-            <option value="UAE" ${p.country === 'UAE' ? 'selected' : ''}>UAE (AED • Aani)</option>
-            <option value="Saudi Arabia" ${p.country === 'Saudi Arabia' ? 'selected' : ''}>Saudi Arabia (SAR)</option>
-            <option value="India" ${p.country === 'India' ? 'selected' : ''}>India (INR • UPI)</option>
-          </select>
-          <input id="spShopPhone" value="${p.phone || ''}" placeholder="WhatsApp Number (+974...)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <button type="button" onclick="saveShopProfile()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">✅ Save Profile</button>
+          <div><label class="text-[10px] font-bold text-slate-500">Drawer Cash (${appState.currency})</label><input id="caDrawer" type="number" step="0.01" value="${appState.cashAccounts.drawer || 0}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="text-[10px] font-bold text-slate-500">Shelf Cash (${appState.currency})</label><input id="caShelf" type="number" step="0.01" value="${appState.cashAccounts.shelf || 0}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="text-[10px] font-bold text-slate-500">Owner Business Cash (${appState.currency})</label><input id="caOwner" type="number" step="0.01" value="${appState.cashAccounts.owner || 0}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="text-[10px] font-bold text-rose-600">Today Owner Withdrawal (${appState.currency})</label><input id="caWithdraw" type="number" step="0.01" value="${appState.todayOwnerWithdrawal || 0}" class="w-full px-3 py-2 rounded-xl border-2 border-rose-200 font-bold text-rose-600" /></div>
+          <button type="button" onclick="saveCashAccounts()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">Save</button>
         </div>
       `);
     }
 
-    function saveShopProfile() {
-      appState.shopProfile = {
-        name: document.getElementById('spShopName')?.value?.trim() || 'My Shop',
-        city: document.getElementById('spShopCity')?.value?.trim() || '',
-        country: document.getElementById('spShopCountry')?.value || 'Qatar',
-        phone: document.getElementById('spShopPhone')?.value?.trim() || ''
-      };
-      syncCurrencyFromProfile();
+    function saveCashAccounts() {
+      appState.cashAccounts.drawer = parseFloat(document.getElementById('caDrawer')?.value || '0') || 0;
+      appState.cashAccounts.shelf = parseFloat(document.getElementById('caShelf')?.value || '0') || 0;
+      appState.cashAccounts.owner = parseFloat(document.getElementById('caOwner')?.value || '0') || 0;
+      appState.todayOwnerWithdrawal = parseFloat(document.getElementById('caWithdraw')?.value || '0') || 0;
       saveState();
       closeModal();
       renderAll();
-      showBanner('Shop profile updated! ✅');
+      showBanner('Cash accounts updated! ✅');
     }
 
-    // Cash Accounts & Owner Withdrawal
-    function openEditCashAccountModal(id) {
-      const acc = (appState.cashAccounts || []).find(a => a.id === id);
-      if (!acc) return;
+    // CREDIT TAB
+    function renderCreditTab() {
       const isMl = appState.lang === 'ml';
-      openModal(`💵 ${isMl ? acc.nameMl : acc.nameEn}`, `
-        <div class="space-y-2.5 text-xs">
-          <div class="p-3 rounded-2xl bg-slate-100 font-bold">Current: ${fmt(acc.balance)}</div>
-          <input id="cashAccAmt" type="number" step="0.01" placeholder="Amount" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="cashAccNote" type="text" placeholder="Note / Description (Optional)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="applyCashAccountTx('${acc.id}','in')" class="py-3 rounded-2xl bg-emerald-600 text-white font-extrabold">+ Add Cash</button>
-            <button type="button" onclick="applyCashAccountTx('${acc.id}','out')" class="py-3 rounded-2xl bg-rose-600 text-white font-extrabold">− Expense / Out</button>
-          </div>
-          <button type="button" onclick="applyCashAccountTx('${acc.id}','withdraw')" class="w-full py-2.5 rounded-2xl bg-amber-500 text-slate-950 font-extrabold">👤 Owner Personal Withdrawal</button>
+      const q = customerSearchQuery.trim().toLowerCase();
+      const list = (appState.customers || []).filter(c =>
+        !q || String(c.name || '').toLowerCase().includes(q) || String(c.phone || '').includes(q)
+      );
+      return `
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 class="text-sm font-extrabold">📖 ${isMl ? 'പറ്റ് ബുക്ക്' : 'Credit Book'}</h2>
+          <button type="button" onclick="openAddCustomerModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">+ Add</button>
         </div>
-      `);
-    }
-
-    function applyCashAccountTx(id, type) {
-      const acc = (appState.cashAccounts || []).find(a => a.id === id);
-      const amt = parseFloat(document.getElementById('cashAccAmt')?.value || '0') || 0;
-      const note = document.getElementById('cashAccNote')?.value?.trim() || '';
-      if (!acc || amt <= 0) return showBanner('Enter valid amount', true);
-      if (type === 'in') {
-        acc.balance = Number(acc.balance || 0) + amt;
-      } else if (type === 'withdraw') {
-        acc.balance = Math.max(0, Number(acc.balance || 0) - amt);
-        appState.ownerWithdrawalsToday = Number(appState.ownerWithdrawalsToday || 0) + amt;
-      } else {
-        acc.balance = Math.max(0, Number(acc.balance || 0) - amt);
-      }
-      appState.recentEntries.unshift({
-        title: type === 'withdraw' ? 'Owner Withdrawal' : acc.nameEn,
-        details: note || (type === 'in' ? 'Cash Added' : type === 'withdraw' ? 'Personal Withdrawal' : 'Cash Out / Expense'),
-        type: type === 'in' ? 'paid' : 'credit',
-        amount: amt,
-        date: new Date().toLocaleDateString()
-      });
-      saveState();
-      closeModal();
-      renderAll();
-      showBanner('Cash account updated! ✅');
-    }
-
-    // Special Items (Opening + Purchase - Closing)
-    function openAddSpecialItemModal() {
-      const isMl = appState.lang === 'ml';
-      openModal(isMl ? '➕ പുതിയ സ്പെഷ്യൽ ഐറ്റം' : '➕ Add Special Item', `
-        <div class="space-y-2.5 text-xs">
-          <input id="spAddName" placeholder="e.g. Cigarette / Recharge Card" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <div class="grid grid-cols-3 gap-2">
-            <input id="spAddOpen" type="number" step="0.01" placeholder="Opening" class="px-2 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-            <input id="spAddPurch" type="number" step="0.01" placeholder="Purchase" class="px-2 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-            <input id="spAddClose" type="number" step="0.01" placeholder="Closing" class="px-2 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+        <div class="flex items-center gap-2 mb-3">
+          <div class="flex-1 flex items-center card px-3 py-2 gap-2">
+            <span>🔍</span>
+            <input type="text" value="${escapeHtml(customerSearchQuery)}" oninput="customerSearchQuery=this.value;renderAll()" placeholder="${isMl ? 'പേര് അല്ലെങ്കിൽ നമ്പർ തിരയുക...' : 'Search name or phone...'}" class="w-full bg-transparent outline-none text-xs font-bold" />
+            ${customerSearchQuery ? `<button type="button" onclick="customerSearchQuery='';renderAll()" class="text-xs text-slate-400">✕</button>` : ''}
           </div>
-          <p class="text-[10px] text-slate-500">Sold Value = Opening + Purchase − Closing</p>
-          <button type="button" onclick="saveNewSpecialItem()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">✅ Add Item</button>
+          <button type="button" onclick="startVoiceSearch('credit')" class="w-10 h-10 rounded-full card flex items-center justify-center text-base">🎤</button>
         </div>
-      `);
-    }
-
-    function saveNewSpecialItem() {
-      const name = document.getElementById('spAddName')?.value?.trim();
-      if (!name) return showBanner('Enter item name', true);
-      appState.specialItems.push({
-        id: 'sp-' + Date.now(),
-        nameMl: name,
-        nameEn: name,
-        openingStock: parseFloat(document.getElementById('spAddOpen')?.value || '0') || 0,
-        purchaseValue: parseFloat(document.getElementById('spAddPurch')?.value || '0') || 0,
-        closingStock: parseFloat(document.getElementById('spAddClose')?.value || '0') || 0,
-        unitPrice: 1
-      });
-      saveState();
-      closeModal();
-      renderAll();
-      showBanner('Special item added! ✅');
-    }
-
-    function openEditSpecialItemModal(id) {
-      const sp = (appState.specialItems || []).find(x => x.id === id);
-      if (!sp) return;
-      const isMl = appState.lang === 'ml';
-      openModal(isMl ? '✏️ സ്പെഷ്യൽ ഐറ്റം എഡിറ്റ്' : '✏️ Edit Special Item', `
-        <div class="space-y-2.5 text-xs">
-          <input id="spEditName" value="${sp.nameEn || sp.nameMl}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <div class="grid grid-cols-3 gap-2">
-            <div><label class="text-[10px] font-bold">Opening</label><input id="spEditOpen" type="number" step="0.01" value="${sp.openingStock || 0}" class="w-full px-2 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-            <div><label class="text-[10px] font-bold">Purchase</label><input id="spEditPurch" type="number" step="0.01" value="${sp.purchaseValue || 0}" class="w-full px-2 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-            <div><label class="text-[10px] font-bold">Closing</label><input id="spEditClose" type="number" step="0.01" value="${sp.closingStock || 0}" class="w-full px-2 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-          </div>
-          <p class="text-[10px] text-slate-500">Sold Value = Opening + Purchase − Closing</p>
-          <button type="button" onclick="saveEditSpecialItem('${sp.id}')" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">✅ Save Changes</button>
+        <div class="space-y-2">
+          ${list.length ? list.map(c => `
+            <button type="button" onclick="openCustomerModal('${escapeHtml(c.id)}')" class="w-full text-left card p-3.5 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-extrabold">${escapeHtml(c.name)}</div>
+                <div class="text-[11px] text-slate-400">${escapeHtml(c.phone || 'No phone')}</div>
+              </div>
+              <div class="text-sm font-black ${Number(c.balance) > 0 ? 'text-rose-400' : 'text-emerald-400'}">${fmt(c.balance)}</div>
+            </button>
+          `).join('') : `<div class="card p-6 text-center text-xs text-slate-400">${isMl ? 'കസ്റ്റമർമാരില്ല' : 'No customers found'}</div>`}
         </div>
-      `);
+      `;
     }
 
-    function saveEditSpecialItem(id) {
-      const sp = (appState.specialItems || []).find(x => x.id === id);
-      if (!sp) return;
-      const newName = document.getElementById('spEditName')?.value?.trim();
-      if (newName) { sp.nameMl = newName; sp.nameEn = newName; }
-      sp.openingStock = parseFloat(document.getElementById('spEditOpen')?.value || '0') || 0;
-      sp.purchaseValue = parseFloat(document.getElementById('spEditPurch')?.value || '0') || 0;
-      sp.closingStock = parseFloat(document.getElementById('spEditClose')?.value || '0') || 0;
-      saveState();
-      closeModal();
-      renderAll();
-      showBanner('Special item updated! ✅');
-    }
-
-    // Customers & Credit Book (with Description, Auto-OB WhatsApp Statement & History)
     function openAddCustomerModal() {
-      openModal('➕ പുതിയ കസ്റ്റമർ / Add Customer', `
+      openModal('➕ Add Customer', `
         <div class="space-y-2.5 text-xs">
-          <input id="custName" placeholder="Name (e.g. Rashid)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="custPhone" placeholder="WhatsApp Number (e.g. +974...)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="custBal" type="number" step="0.01" placeholder="Opening Balance (OB)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <button type="button" onclick="saveNewCustomer()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">✅ Save Customer</button>
+          <input id="newCustName" type="text" placeholder="Customer Name" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="newCustPhone" type="tel" placeholder="Phone Number" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="newCustBal" type="number" step="0.01" placeholder="Opening Balance (0)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <button type="button" onclick="saveNewCustomer()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">Save Customer</button>
         </div>
       `);
     }
 
     function saveNewCustomer() {
-      const name = document.getElementById('custName')?.value?.trim();
+      const name = document.getElementById('newCustName')?.value?.trim();
       if (!name) return showBanner('Enter customer name', true);
-      const bal = parseFloat(document.getElementById('custBal')?.value || '0') || 0;
-      appState.customers.push({ id: 'c-' + Date.now(), name, phone: document.getElementById('custPhone')?.value?.trim() || '', balance: bal, history: [] });
+      const phone = document.getElementById('newCustPhone')?.value?.trim() || '';
+      const balance = parseFloat(document.getElementById('newCustBal')?.value || '0') || 0;
+      appState.customers.push({ id: 'c-' + Date.now(), name, phone, balance, history: [] });
       saveState();
       closeModal();
       renderAll();
       showBanner('Customer added! ✅');
     }
 
-    function openCustomerTxModal(id) {
-      const c = (appState.customers || []).find(x => x.id === id);
+    function openCustomerModal(id, fromFilter = '', toFilter = '') {
+      const c = appState.customers.find(x => x.id === id);
       if (!c) return;
       const isMl = appState.lang === 'ml';
-      const hist = (c.history || []).slice(0, 5);
-      openModal(`📖 ${c.name}`, `
-        <div class="space-y-2.5 text-xs">
-          <div class="p-3 rounded-2xl bg-slate-100 font-bold flex items-center justify-between">
-            <span>Balance:</span>
-            <span class="text-rose-600 text-sm font-black">${fmt(c.balance)}</span>
+      const hist = (c.history || []).filter(h => {
+        const dIso = h.isoDate || toIsoDateStr(h.date);
+        if (fromFilter && dIso && dIso < fromFilter) return false;
+        if (toFilter && dIso && dIso > toFilter) return false;
+        return true;
+      });
+      openModal('📖 ' + c.name, `
+        <div class="space-y-3 text-xs">
+          <div class="p-3 rounded-2xl bg-slate-100 flex items-center justify-between">
+            <span class="font-bold text-slate-600">Balance:</span>
+            <span class="text-base font-black text-rose-600">${fmt(c.balance)}</span>
           </div>
-          <input id="txAmt" type="number" step="0.01" placeholder="Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="txDesc" type="text" placeholder="${isMl ? 'വിവരണം / Note (ഉദാ: പാൽ, ബ്രെഡ്)' : 'Description / Note (e.g. Milk, Bread)'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="custTxAmt" type="number" step="0.01" placeholder="Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="custTxNote" type="text" placeholder="${isMl ? 'വിവരണം / Note (ഉദാ: പാൽ, ബ്രെഡ്)' : 'Description / Note'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="applyCustomerTx('${c.id}','credit')" class="py-3 rounded-2xl bg-rose-600 text-white font-extrabold">+ പറ്റ് (Credit)</button>
-            <button type="button" onclick="applyCustomerTx('${c.id}','paid')" class="py-3 rounded-2xl bg-emerald-600 text-white font-extrabold">− കിട്ടി (Paid)</button>
+            <button type="button" onclick="applyCustomerTx('${escapeHtml(c.id)}','credit')" class="py-2.5 rounded-xl bg-rose-600 text-white font-extrabold">+ ${isMl ? 'പറ്റ് (Credit)' : 'Credit'}</button>
+            <button type="button" onclick="applyCustomerTx('${escapeHtml(c.id)}','paid')" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">− ${isMl ? 'കിട്ടി (Paid)' : 'Paid'}</button>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="openStatementModal('${c.id}')" class="py-2.5 rounded-2xl bg-indigo-600 text-white font-extrabold">
-              🖼️ ${isMl ? 'ഇമേജ് സ്റ്റേറ്റ്‌മെന്റ്' : 'Image Statement'}
-            </button>
-            <button type="button" onclick="shareWhatsAppStatement('${c.id}')" class="py-2.5 rounded-2xl bg-green-600 text-white font-extrabold">
-              📲 ${isMl ? 'WhatsApp ടെക്സ്റ്റ്' : 'WhatsApp Text'}
-            </button>
+            <button type="button" onclick="openStatementImageModal('${escapeHtml(c.id)}','summary')" class="py-2 rounded-xl bg-indigo-600 text-white font-bold">🖼️ ${isMl ? 'ഇമേജ് സ്റ്റേറ്റ്‌മെന്റ്' : 'Image Statement'}</button>
+            <button type="button" onclick="shareWhatsAppText('${escapeHtml(c.id)}')" class="py-2 rounded-xl bg-green-600 text-white font-bold">📲 WhatsApp</button>
           </div>
-          ${hist.length ? `
-            <div class="pt-2 border-t border-slate-200">
-              <div class="text-[10px] font-bold text-slate-500 mb-1">${isMl ? 'പഴയ എൻട്രികൾ (History)' : 'Recent History'}</div>
-              <div class="space-y-1 max-h-28 overflow-y-auto">
-                ${hist.map(h => `
-                  <div class="flex justify-between text-[11px] bg-slate-50 px-2 py-1 rounded-lg">
-                    <span>${h.note || (h.type === 'credit' ? 'Credit' : 'Paid')} • ${h.date}</span>
-                    <span class="font-bold ${h.type === 'paid' ? 'text-emerald-600' : 'text-rose-600'}">${h.type === 'paid' ? '−' : '+'}${h.amount}</span>
-                  </div>`).join('')}
-              </div>
-            </div>` : ''}
+          <div class="pt-2 border-t border-slate-200 space-y-2">
+            <div class="font-bold text-slate-600">${isMl ? 'പഴയ എൻട്രികൾ (Date Filter)' : 'History (Date Filter)'}</div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="date" value="${escapeHtml(fromFilter)}" onchange="openCustomerModal('${escapeHtml(c.id)}', this.value, '${escapeHtml(toFilter)}')" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
+              <input type="date" value="${escapeHtml(toFilter)}" onchange="openCustomerModal('${escapeHtml(c.id)}', '${escapeHtml(fromFilter)}', this.value)" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
+            </div>
+            <div class="max-h-40 overflow-y-auto space-y-1.5">
+              ${hist.length ? hist.map(h => `
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <div class="font-bold text-[11px]">${escapeHtml(h.note || h.type)}</div>
+                    <div class="text-[10px] text-slate-500">${escapeHtml(h.date || '')}</div>
+                  </div>
+                  <div class="font-black ${h.type === 'credit' ? 'text-rose-600' : 'text-emerald-600'}">${h.type === 'credit' ? '+' : '-'}${Number(h.amount || 0).toFixed(2)}</div>
+                </div>
+              `).join('') : `<div class="text-center text-slate-400 py-2">No entries</div>`}
+            </div>
+          </div>
         </div>
       `);
     }
 
     function applyCustomerTx(id, type) {
-      const c = (appState.customers || []).find(x => x.id === id);
-      const amt = parseFloat(document.getElementById('txAmt')?.value || '0') || 0;
-      const desc = document.getElementById('txDesc')?.value?.trim() || '';
+      const c = appState.customers.find(x => x.id === id);
+      const amt = parseFloat(document.getElementById('custTxAmt')?.value || '0') || 0;
+      const note = document.getElementById('custTxNote')?.value?.trim() || '';
       if (!c || amt <= 0) return showBanner('Enter valid amount', true);
-      const prevBal = Number(c.balance || 0);
-      c.balance = type === 'credit' ? prevBal + amt : Math.max(0, prevBal - amt);
-      if (type === 'paid') {
-        appState.oldCreditCollectedToday = Number(appState.oldCreditCollectedToday || 0) + amt;
-      }
-      if (!Array.isArray(c.history)) c.history = [];
-      c.history.unshift({
-        type,
-        amount: amt,
-        note: desc,
-        prevBal,
-        newBal: c.balance,
-        date: new Date().toLocaleDateString(),
-        isoDate: new Date().toISOString().slice(0, 10)
-      });
-      appState.recentEntries.unshift({
-        title: c.name,
-        details: desc || (type === 'credit' ? 'Credit' : 'Old Credit Received'),
-        type,
-        amount: amt,
-        date: new Date().toLocaleDateString()
-      });
+      const prev = Number(c.balance || 0);
+      c.balance = type === 'credit' ? prev + amt : Math.max(0, prev - amt);
+      if (type === 'paid') appState.todayOldCreditCollected = Number(appState.todayOldCreditCollected || 0) + amt;
+      const now = new Date();
+      c.history = c.history || [];
+      c.history.unshift({ type, amount: amt, note, prevBalance: prev, newBalance: c.balance, date: now.toLocaleDateString('en-GB'), isoDate: now.toISOString().slice(0, 10) });
+      appState.recentEntries.unshift({ title: c.name, details: note || type, type, amount: amt, date: now.toLocaleDateString('en-GB') });
       saveState();
       closeModal();
       renderAll();
       showBanner('Entry saved! ✅');
     }
 
-    // Colorful Image Statement Modal with Date Filter & Easy Kanakk Branding
-    let currentStmtMode = 'summary';
-
-    function openStatementModal(id) {
-      const c = (appState.customers || []).find(x => x.id === id);
+    function shareWhatsAppText(id) {
+      const c = appState.customers.find(x => x.id === id);
       if (!c) return;
-      currentStmtMode = 'summary';
-      const isMl = appState.lang === 'ml';
-      const today = new Date().toISOString().slice(0, 10);
-      const firstOfMonth = today.slice(0, 8) + '01';
-      openModal(`🖼️ ${isMl ? 'സ്റ്റേറ്റ്‌മെന്റ് ഇമേജ്' : 'Statement Image'} • ${c.name}`, `
-        <div class="space-y-3 text-xs">
+      const last = (c.history || [])[0];
+      const msg = `*${appState.shopName}*\nCustomer: ${c.name}\nPrevious Balance (OB): ${Number(last ? last.prevBalance : c.balance).toFixed(2)} ${appState.currency}\n${last ? `Last Entry (${last.type}): ${Number(last.amount).toFixed(2)} ${appState.currency}\n` : ''}*Total Outstanding: ${Number(c.balance).toFixed(2)} ${appState.currency}*`;
+      window.open('https://wa.me/' + (c.phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(msg), '_blank');
+    }
+
+    // Standard Colorful Image Statement Generator (Clean small footer)
+    function openStatementImageModal(id, mode = 'summary') {
+      currentStatementCtx = { id, mode, from: '', to: '' };
+      openModal('🖼️ Statement Image', `
+        <div class="space-y-2.5 text-xs">
           <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="text-[10px] font-bold text-slate-500">From Date</label>
-              <input id="stmtFrom" type="date" value="${firstOfMonth}" onchange="generateStatementImage('${c.id}', currentStmtMode)" class="w-full px-2 py-2 rounded-xl border border-slate-200 font-bold" />
-            </div>
-            <div>
-              <label class="text-[10px] font-bold text-slate-500">To Date</label>
-              <input id="stmtTo" type="date" value="${today}" onchange="generateStatementImage('${c.id}', currentStmtMode)" class="w-full px-2 py-2 rounded-xl border border-slate-200 font-bold" />
-            </div>
+            <button type="button" onclick="currentStatementCtx.mode='summary';drawStatementCanvas()" class="py-1.5 rounded-lg bg-slate-800 text-white font-bold">Summary</button>
+            <button type="button" onclick="currentStatementCtx.mode='full';drawStatementCanvas()" class="py-1.5 rounded-lg bg-indigo-600 text-white font-bold">Full Statement</button>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="currentStmtMode='summary'; generateStatementImage('${c.id}', 'summary')" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">
-              ✨ Summary Card
-            </button>
-            <button type="button" onclick="currentStmtMode='full'; generateStatementImage('${c.id}', 'full')" class="py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">
-              📄 Full Statement
-            </button>
+            <input type="date" onchange="currentStatementCtx.from=this.value;drawStatementCanvas()" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
+            <input type="date" onchange="currentStatementCtx.to=this.value;drawStatementCanvas()" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
           </div>
-          <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 p-1">
-            <canvas id="stmtCanvas" class="w-full h-auto rounded-xl"></canvas>
-          </div>
+          <canvas id="stmtCanvas" class="w-full rounded-2xl border border-slate-200"></canvas>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="downloadStatementImage('${c.name}')" class="py-2.5 rounded-2xl bg-slate-900 text-white font-extrabold">
-              📥 Download PNG
-            </button>
-            <button type="button" onclick="shareStatementImage('${c.name}')" class="py-2.5 rounded-2xl bg-green-600 text-white font-extrabold">
-              📲 Share Image
-            </button>
+            <button type="button" onclick="downloadStatementPng()" class="py-2 rounded-xl bg-emerald-600 text-white font-extrabold">⬇️ Download PNG</button>
+            <button type="button" onclick="shareStatementPng()" class="py-2 rounded-xl bg-green-600 text-white font-extrabold">📲 Share Image</button>
           </div>
         </div>
       `);
-      generateStatementImage(c.id, 'summary');
+      setTimeout(drawStatementCanvas, 50);
     }
 
-    function generateStatementImage(id, mode = 'summary') {
-      currentStmtMode = mode;
-      const c = (appState.customers || []).find(x => x.id === id);
+    function drawStatementCanvas() {
       const canvas = document.getElementById('stmtCanvas');
-      if (!c || !canvas) return;
-
+      const c = appState.customers.find(x => x.id === currentStatementCtx.id);
+      if (!canvas || !c) return;
       const ctx = canvas.getContext('2d');
-      const from = document.getElementById('stmtFrom')?.value || '';
-      const to = document.getElementById('stmtTo')?.value || '';
-      const rail = getActiveRail();
-      const shopName = appState.shopProfile?.name || 'Easy Kanakk Shop';
-      const shopSub = [appState.shopProfile?.city, appState.shopProfile?.country].filter(Boolean).join(', ');
-
-      const getEntryIsoDate = (h) => {
-        if (h.isoDate) return h.isoDate;
-        if (!h.date) return '';
-        const parsed = new Date(h.date);
-        return isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
-      };
-
-      const allHist = Array.isArray(c.history) ? c.history : [];
-      const filtered = allHist.filter(h => {
-        const entryDate = getEntryIsoDate(h);
-        if (!entryDate) return true;
-        if (from && entryDate < from) return false;
-        if (to && entryDate > to) return false;
+      const rows = (c.history || []).filter(h => {
+        const dIso = h.isoDate || toIsoDateStr(h.date);
+        if (currentStatementCtx.from && dIso && dIso < currentStatementCtx.from) return false;
+        if (currentStatementCtx.to && dIso && dIso > currentStatementCtx.to) return false;
         return true;
-      });
+      }).slice(0, 12);
 
-      const rows = mode === 'full' ? filtered.slice(0, 14) : filtered.slice(0, 1);
       const W = 720;
-      const H = mode === 'full' ? Math.max(610, 410 + rows.length * 46) : 520;
+      const H = currentStatementCtx.mode === 'full' ? 380 + rows.length * 36 : 420;
       canvas.width = W;
       canvas.height = H;
 
-      // Colorful Gradient Background
-      const bg = ctx.createLinearGradient(0, 0, W, H);
-      bg.addColorStop(0, '#022c22');
-      bg.addColorStop(0.55, '#0f172a');
-      bg.addColorStop(1, '#1e1b4b');
-      ctx.fillStyle = bg;
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#071c15');
+      grad.addColorStop(1, '#0d1527');
+      ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle Standard Watermark in center
+      // Subtle watermark
       ctx.save();
       ctx.translate(W / 2, H / 2);
       ctx.rotate(-0.3);
-      ctx.font = '800 54px Inter, sans-serif';
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.035)';
+      ctx.fillStyle = 'rgba(255,255,255,0.035)';
+      ctx.font = '900 44px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('EASY KANAKK', 0, 0);
       ctx.restore();
 
-      // Top Brand Header Bar
-      const hdr = ctx.createLinearGradient(32, 28, W - 32, 120);
-      hdr.addColorStop(0, '#10b981');
-      hdr.addColorStop(1, '#14b8a6');
-      ctx.fillStyle = hdr;
-      ctx.beginPath();
-      ctx.roundRect(32, 28, W - 64, 108, 22);
-      ctx.fill();
-
-      ctx.fillStyle = '#022c22';
-      ctx.font = '900 32px Inter, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(shopName, 58, 76);
-      ctx.font = '700 16px Inter, sans-serif';
-      ctx.fillStyle = '#064e3b';
-      ctx.fillText(shopSub || 'Verified Digital Credit Statement', 58, 108);
-
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#022c22';
-      ctx.font = '800 16px Inter, sans-serif';
-      ctx.fillText(mode === 'full' ? 'STATEMENT OF ACCOUNT' : 'BALANCE SUMMARY', W - 58, 72);
-      ctx.font = '600 14px Inter, sans-serif';
-      ctx.fillText(new Date().toLocaleDateString(), W - 58, 102);
-
-      // Customer Card
-      ctx.fillStyle = 'rgba(255,255,255,0.08)';
-      ctx.beginPath();
-      ctx.roundRect(32, 156, W - 64, 124, 20);
-      ctx.fill();
-
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '700 13px Inter, sans-serif';
-      ctx.fillText('CUSTOMER', 58, 188);
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '900 28px Inter, sans-serif';
-      ctx.fillText(c.name, 58, 224);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '600 15px Inter, sans-serif';
-      ctx.fillText(c.phone || `Period: ${from || 'Start'} to ${to || 'Today'}`, 58, 254);
-
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#fda4af';
-      ctx.font = '700 13px Inter, sans-serif';
-      ctx.fillText('TOTAL OUTSTANDING', W - 58, 188);
-      ctx.fillStyle = '#fb7185';
-      ctx.font = '900 34px Inter, sans-serif';
-      ctx.fillText(`${Number(c.balance || 0).toFixed(rail.decimals)} ${rail.currency}`, W - 58, 232);
-
-      // Transactions / Summary Section
-      let y = 312;
-      if (mode === 'summary') {
-        const last = filtered[0] || allHist[0];
-        const ob = last ? Number(last.prevBal || 0) : Number(c.balance || 0);
-        const lastAmt = last ? Number(last.amount || 0) : 0;
-
-        ctx.fillStyle = 'rgba(255,255,255,0.06)';
-        ctx.beginPath();
-        ctx.roundRect(32, y, W - 64, 138, 20);
-        ctx.fill();
-
-        const lines = [
-          ['Previous Balance (OB)', `${ob.toFixed(rail.decimals)} ${rail.currency}`, '#e2e8f0'],
-          [`Last Entry (${last ? (last.note || last.type) : '—'})`, `${lastAmt.toFixed(rail.decimals)} ${rail.currency}`, last?.type === 'paid' ? '#34d399' : '#fbbf24'],
-          ['Current Total Balance', `${Number(c.balance || 0).toFixed(rail.decimals)} ${rail.currency}`, '#fb7185']
-        ];
-        lines.forEach((ln, i) => {
-          ctx.textAlign = 'left';
-          ctx.fillStyle = '#cbd5e1';
-          ctx.font = '600 18px Inter, sans-serif';
-          ctx.fillText(ln[0], 58, y + 40 + i * 38);
-          ctx.textAlign = 'right';
-          ctx.fillStyle = ln[2];
-          ctx.font = '800 20px Inter, sans-serif';
-          ctx.fillText(ln[1], W - 58, y + 40 + i * 38);
-        });
-      } else {
-        ctx.fillStyle = 'rgba(16,185,129,0.2)';
-        ctx.beginPath();
-        ctx.roundRect(32, y, W - 64, 38, 10);
-        ctx.fill();
-        ctx.fillStyle = '#a7f3d0';
-        ctx.font = '800 14px Inter, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText('DATE', 48, y + 24);
-        ctx.fillText('DESCRIPTION', 175, y + 24);
-        ctx.textAlign = 'right';
-        ctx.fillText('AMOUNT', W - 180, y + 24);
-        ctx.fillText('BALANCE', W - 48, y + 24);
-        y += 48;
-
-        if (!rows.length) {
-          ctx.fillStyle = '#94a3b8';
-          ctx.textAlign = 'center';
-          ctx.font = '600 16px Inter, sans-serif';
-          ctx.fillText('No transactions in selected date range.', W / 2, y + 40);
-        } else {
-          rows.forEach((h, i) => {
-            ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)';
-            ctx.fillRect(32, y, W - 64, 40);
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#cbd5e1';
-            ctx.font = '600 14px Inter, sans-serif';
-            ctx.fillText(h.date || '', 48, y + 25);
-            ctx.fillStyle = '#f8fafc';
-            ctx.fillText(String(h.note || (h.type === 'paid' ? 'Paid' : 'Credit')).slice(0, 22), 175, y + 25);
-            ctx.textAlign = 'right';
-            ctx.fillStyle = h.type === 'paid' ? '#34d399' : '#fb7185';
-            ctx.font = '800 14px Inter, sans-serif';
-            ctx.fillText(`${h.type === 'paid' ? '−' : '+'}${Number(h.amount || 0).toFixed(rail.decimals)}`, W - 180, y + 25);
-            ctx.fillStyle = '#e2e8f0';
-            ctx.fillText(Number(h.newBal || 0).toFixed(rail.decimals), W - 48, y + 25);
-            y += 42;
-          });
-        }
-      }
-
-      // Clean Standard Easy Kanakk Branding Footer
-      const fy = H - 36;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(40, fy - 18);
-      ctx.lineTo(W - 40, fy - 18);
-      ctx.stroke();
-
-      // Small EK Badge
+      // Header bar
       ctx.fillStyle = '#10b981';
       ctx.beginPath();
-      ctx.arc(W / 2 - 96, fy - 1, 9, 0, Math.PI * 2);
+      ctx.roundRect(28, 24, W - 56, 76, 18);
       ctx.fill();
-      ctx.fillStyle = '#022c22';
-      ctx.textAlign = 'center';
-      ctx.font = '900 8px Inter, sans-serif';
-      ctx.fillText('EK', W / 2 - 96, fy + 2);
+      ctx.fillStyle = '#052e1e';
+      ctx.font = '900 28px Inter, sans-serif';
+      ctx.fillText(appState.shopName || 'Maryam Grocery', 48, 62);
+      ctx.font = '700 14px Inter, sans-serif';
+      ctx.fillText(currentStatementCtx.mode === 'full' ? 'STATEMENT OF ACCOUNT' : 'BALANCE SUMMARY', W - 220, 62);
 
-      // Standard Single-Line Footer Text
+      // Customer info
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 26px Inter, sans-serif';
+      ctx.fillText(c.name, 40, 150);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 15px Inter, sans-serif';
+      ctx.fillText(c.phone || '', 40, 174);
+      ctx.fillStyle = '#fb7185';
+      ctx.font = '900 32px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(Number(c.balance || 0).toFixed(2) + ' ' + appState.currency, W - 40, 158);
       ctx.textAlign = 'left';
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
-      ctx.font = '600 12px Inter, sans-serif';
-      ctx.fillText('Powered by Easy Kanakk', W / 2 - 80, fy + 3);
+
+      let y = 218;
+      if (currentStatementCtx.mode === 'full') {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 14px Inter, sans-serif';
+        ctx.fillText('DATE', 40, y); ctx.fillText('DETAILS', 165, y); ctx.fillText('TYPE', 470, y);
+        ctx.textAlign = 'right'; ctx.fillText('AMOUNT', W - 40, y); ctx.textAlign = 'left';
+        y += 28;
+        rows.forEach(r => {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '600 14px Inter, sans-serif';
+          ctx.fillText(String(r.date || ''), 40, y);
+          ctx.fillText(String(r.note || '-').slice(0, 28), 165, y);
+          ctx.fillStyle = r.type === 'credit' ? '#fb7185' : '#34d399';
+          ctx.fillText(String(r.type || '').toUpperCase(), 470, y);
+          ctx.textAlign = 'right';
+          ctx.fillText((r.type === 'credit' ? '+' : '-') + Number(r.amount || 0).toFixed(2), W - 40, y);
+          ctx.textAlign = 'left';
+          y += 34;
+        });
+      } else {
+        const last = (c.history || [])[0];
+        ctx.fillStyle = '#13221d';
+        ctx.beginPath(); ctx.roundRect(28, y, W - 56, 118, 16); ctx.fill();
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '700 17px Inter, sans-serif';
+        ctx.fillText('Previous Balance (OB)', 48, y + 36);
+        ctx.fillText(last ? `Last Entry (${last.type})` : 'Last Entry', 48, y + 68);
+        ctx.fillText('Total Outstanding', 48, y + 100);
+        ctx.textAlign = 'right'; ctx.fillStyle = '#fff';
+        ctx.fillText(Number(last ? last.prevBalance : c.balance).toFixed(2) + ' ' + appState.currency, W - 48, y + 36);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText(Number(last ? last.amount : 0).toFixed(2) + ' ' + appState.currency, W - 48, y + 68);
+        ctx.fillStyle = '#fb7185';
+        ctx.fillText(Number(c.balance || 0).toFixed(2) + ' ' + appState.currency, W - 48, y + 100);
+        ctx.textAlign = 'left';
+      }
+
+      // Standard compact footer branding
+      ctx.strokeStyle = 'rgba(148,163,184,0.25)';
+      ctx.beginPath(); ctx.moveTo(28, H - 46); ctx.lineTo(W - 28, H - 46); ctx.stroke();
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath(); ctx.arc(46, H - 24, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#052e1e'; ctx.font = '900 10px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('EK', 46, H - 20.5);
+      ctx.textAlign = 'left'; ctx.fillStyle = '#94a3b8'; ctx.font = '600 13px Inter, sans-serif';
+      ctx.fillText('Powered by Easy Kanakk', 65, H - 20);
     }
 
-    function downloadStatementImage(custName) {
+    function downloadStatementPng() {
       const canvas = document.getElementById('stmtCanvas');
       if (!canvas) return;
       const a = document.createElement('a');
-      a.download = `EasyKanakk-Statement-${String(custName || 'Customer').replace(/\s+/g, '_')}.png`;
+      a.download = 'easy-kanakk-statement.png';
       a.href = canvas.toDataURL('image/png');
       a.click();
-      showBanner('Statement image downloaded! 🖼️✅');
     }
 
-    async function shareStatementImage(custName) {
+    async function shareStatementPng() {
       const canvas = document.getElementById('stmtCanvas');
       if (!canvas) return;
-      try {
-        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
-        const file = new File([blob], `Statement-${custName}.png`, { type: 'image/png' });
+      canvas.toBlob(async blob => {
+        const file = new File([blob], 'statement.png', { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            files: [file],
-            title: 'Easy Kanakk Credit Statement',
-            text: `Credit Statement for ${custName} • Powered by Easy Kanakk`
-          });
+          await navigator.share({ files: [file], title: 'Statement' });
         } else {
-          downloadStatementImage(custName);
-          showBanner('Image downloaded! Share it on WhatsApp 📲');
+          downloadStatementPng();
         }
-      } catch (e) {
-        downloadStatementImage(custName);
-      }
+      });
     }
 
-    function shareWhatsAppStatement(id) {
-      const c = (appState.customers || []).find(x => x.id === id);
-      if (!c) return;
-      const shop = appState.shopProfile?.name || 'Easy Kanakk Shop';
-      const last = (c.history || [])[0];
-      const prevBal = last ? last.prevBal : c.balance;
-      const curAmt = last ? last.amount : 0;
-      const text = `*${shop}*\nCustomer Credit Statement • ${c.name}\n\nPrevious Balance (OB): ${Number(prevBal || 0).toFixed(2)} ${appState.currency}\nLast Entry (${last ? last.note || last.type : '—'}): ${Number(curAmt || 0).toFixed(2)} ${appState.currency}\n*Total Outstanding: ${Number(c.balance || 0).toFixed(2)} ${appState.currency}*\n\nThank you for shopping with us!`;
-      const phone = String(c.phone || '').replace(/[^\d]/g, '');
-      const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
-      window.open(url, '_blank');
+    // SUPPLIERS TAB + AI BILL PHOTO SCANNER
+    function renderSuppliersTab() {
+      const isMl = appState.lang === 'ml';
+      const q = supplierSearchQuery.trim().toLowerCase();
+      const list = (appState.suppliers || []).filter(s =>
+        !q || String(s.name || '').toLowerCase().includes(q) || String(s.phone || '').includes(q)
+      );
+      return `
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 class="text-sm font-extrabold">📄 ${isMl ? 'സപ്ലയർ ബില്ലുകൾ' : 'Supplier Ledger'}</h2>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openScanSupplierBillModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-black">📸 ${isMl ? 'ബിൽ സ്കാൻ' : 'Scan Bill'}</button>
+            <button type="button" onclick="openAddSupplierModal()" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">+ Add</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 mb-3">
+          <div class="flex-1 flex items-center card px-3 py-2 gap-2">
+            <span>🔍</span>
+            <input type="text" value="${escapeHtml(supplierSearchQuery)}" oninput="supplierSearchQuery=this.value;renderAll()" placeholder="${isMl ? 'സപ്ലയറെ തിരയുക...' : 'Search supplier...'}" class="w-full bg-transparent outline-none text-xs font-bold" />
+            ${supplierSearchQuery ? `<button type="button" onclick="supplierSearchQuery='';renderAll()" class="text-xs text-slate-400">✕</button>` : ''}
+          </div>
+          <button type="button" onclick="startVoiceSearch('suppliers')" class="w-10 h-10 rounded-full card flex items-center justify-center text-base">🎤</button>
+        </div>
+        <div class="space-y-2">
+          ${list.length ? list.map(s => `
+            <button type="button" onclick="openSupplierModal('${escapeHtml(s.id)}')" class="w-full text-left card p-3.5 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-extrabold">${escapeHtml(s.name)}</div>
+                <div class="text-[11px] text-slate-400">${escapeHtml(s.phone || 'Supplier')}</div>
+              </div>
+              <div class="text-sm font-black text-amber-400">${fmt(s.balance)}</div>
+            </button>
+          `).join('') : `<div class="card p-6 text-center text-xs text-slate-400">${isMl ? 'സപ്ലയർമാരില്ല' : 'No suppliers found'}</div>`}
+        </div>
+      `;
     }
 
-    // Suppliers Ledger
     function openAddSupplierModal() {
-      openModal('➕ പുതിയ സപ്ലയർ / Add Supplier', `
+      openModal('➕ Add Supplier', `
         <div class="space-y-2.5 text-xs">
-          <input id="supName" placeholder="Supplier Name" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="supPhone" placeholder="Phone (optional)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="supBal" type="number" step="0.01" placeholder="Opening Balance Due" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <button type="button" onclick="saveNewSupplier()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">✅ Save Supplier</button>
+          <input id="newSupName" type="text" placeholder="Supplier Name" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="newSupPhone" type="tel" placeholder="Phone Number" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="newSupBal" type="number" step="0.01" placeholder="Opening Balance (0)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <button type="button" onclick="saveNewSupplier()" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold">Save Supplier</button>
         </div>
       `);
     }
 
     function saveNewSupplier() {
-      const name = document.getElementById('supName')?.value?.trim();
+      const name = document.getElementById('newSupName')?.value?.trim();
       if (!name) return showBanner('Enter supplier name', true);
-      appState.suppliers.push({ id: 'sup-' + Date.now(), name, phone: document.getElementById('supPhone')?.value?.trim() || '', balance: parseFloat(document.getElementById('supBal')?.value || '0') || 0 });
+      appState.suppliers.push({
+        id: 'sup-' + Date.now(),
+        name,
+        phone: document.getElementById('newSupPhone')?.value?.trim() || '',
+        balance: parseFloat(document.getElementById('newSupBal')?.value || '0') || 0
+      });
       saveState();
       closeModal();
       renderAll();
       showBanner('Supplier added! ✅');
     }
 
-    function openSupplierTxModal(id) {
-      const s = (appState.suppliers || []).find(x => x.id === id);
+    function openSupplierModal(id) {
+      const s = appState.suppliers.find(x => x.id === id);
       if (!s) return;
-      openModal(`📄 ${s.name}`, `
+      openModal('📄 ' + s.name, `
         <div class="space-y-2.5 text-xs">
-          <div class="p-3 rounded-2xl bg-slate-100 font-bold">Payable Balance: <span class="text-amber-600">${fmt(s.balance)}</span></div>
-          <input id="supTxAmt" type="number" step="0.01" placeholder="Amount" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="supTxNote" type="text" placeholder="Invoice No / Note" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <div class="p-3 rounded-2xl bg-amber-50 flex justify-between"><span class="font-bold">Balance Due:</span><span class="font-black text-amber-700">${fmt(s.balance)}</span></div>
+          <input id="supTxAmt" type="number" step="0.01" placeholder="Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="supTxNote" type="text" placeholder="Invoice / Note" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="applySupplierTx('${s.id}','bill')" class="py-3 rounded-2xl bg-amber-500 text-slate-950 font-extrabold">+ ബിൽ (Bill)</button>
-            <button type="button" onclick="applySupplierTx('${s.id}','pay')" class="py-3 rounded-2xl bg-emerald-600 text-white font-extrabold">− കൊടുത്തു (Paid)</button>
+            <button type="button" onclick="applySupplierTx('${escapeHtml(s.id)}','bill')" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold">+ Add Bill</button>
+            <button type="button" onclick="applySupplierTx('${escapeHtml(s.id)}','paid')" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">− Paid Cash</button>
           </div>
         </div>
       `);
     }
 
     function applySupplierTx(id, type) {
-      const s = (appState.suppliers || []).find(x => x.id === id);
+      const s = appState.suppliers.find(x => x.id === id);
       const amt = parseFloat(document.getElementById('supTxAmt')?.value || '0') || 0;
       const note = document.getElementById('supTxNote')?.value?.trim() || '';
       if (!s || amt <= 0) return showBanner('Enter valid amount', true);
       s.balance = type === 'bill' ? Number(s.balance || 0) + amt : Math.max(0, Number(s.balance || 0) - amt);
-      appState.recentEntries.unshift({ title: s.name, details: note || (type === 'bill' ? 'Supplier Bill' : 'Supplier Payment'), type: type === 'bill' ? 'credit' : 'paid', amount: amt, date: new Date().toLocaleDateString() });
+      appState.recentEntries.unshift({ title: s.name, details: note || (type === 'bill' ? 'Supplier Bill' : 'Supplier Payment'), type: type === 'bill' ? 'credit' : 'paid', amount: amt, date: new Date().toLocaleDateString('en-GB') });
       saveState();
       closeModal();
       renderAll();
       showBanner('Supplier entry saved! ✅');
     }
 
-    // Voice Entry Modal
-    function openVoiceModal() {
+    // AI Supplier Bill Photo Scanner (Any ink color deduction detection)
+    function openScanSupplierBillModal() {
       const isMl = appState.lang === 'ml';
-      openModal(isMl ? '🎤 AI Voice Entry' : '🎤 AI Voice Entry', `
+      openModal(isMl ? '📸 സപ്ലയർ ബിൽ സ്കാൻ' : '📸 Scan Supplier Bill', `
         <div class="space-y-3 text-xs">
-          <p class="text-slate-600">${isMl ? 'ഉദാഹരണം: “റഷീദിന് 45 റിയാൽ പറ്റ്”' : 'Example: "Rashid 45 credit"'}</p>
-          <input id="voiceTextInput" placeholder="Speak or type here..." class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <button type="button" onclick="startSpeechCapture()" class="w-full py-2.5 rounded-2xl bg-slate-900 text-white font-extrabold">🎙️ Start Mic</button>
-          <button type="button" onclick="postVoiceEntry()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold">✅ Post Entry</button>
+          <p class="text-slate-600">${isMl ? 'ഏത് നിറത്തിലുള്ള പേനയിൽ എഴുതിയതായാലും ബിൽ തുകയുടെ അടിയിലോ സൈഡിലോ കുറച്ച ക്യാഷ് പേയ്മെന്റ് AI തനിയെ വായിച്ച് ലെഡ്ജറും റെസീപ്റ്റും അപ്‌ഡേറ്റ് ചെയ്യും.' : 'Upload or take a photo of a supplier bill. AI reads handwritten deductions in any ink color and updates the ledger automatically.'}</p>
+          <label class="block w-full py-4 rounded-2xl border-2 border-dashed border-indigo-400 bg-indigo-50 text-indigo-700 font-extrabold text-center cursor-pointer">
+            📷 ${isMl ? 'ഫോട്ടോ എടുക്കുക / അപ്‌ലോഡ് ചെയ്യുക' : 'Take Photo / Upload Bill'}
+            <input type="file" accept="image/*" capture="environment" onchange="handleBillPhotoSelected(event)" class="hidden" />
+          </label>
+          <div id="billScanPreview" class="hidden space-y-2">
+            <img id="billPreviewImg" class="w-full max-h-44 object-contain rounded-2xl border border-slate-200 bg-slate-100" alt="Bill Preview" />
+            <div id="billScanStatus" class="text-center font-bold text-indigo-600"></div>
+          </div>
+          <div id="billScanForm" class="hidden space-y-2 pt-2 border-t border-slate-200">
+            <input id="scanSupName" type="text" placeholder="Supplier Name" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="scanInvNo" type="text" placeholder="Invoice No" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+              <input id="scanTotalAmt" type="number" step="0.01" placeholder="Total Bill" oninput="updateScanBalancePreview()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="text-[10px] font-bold text-emerald-600">Cash / Receipt Paid</label><input id="scanPaidAmt" type="number" step="0.01" value="0" oninput="updateScanBalancePreview()" class="w-full px-3 py-2 rounded-xl border-2 border-emerald-300 font-bold text-emerald-700" /></div>
+              <div><label class="text-[10px] font-bold text-rose-600">Balance Due</label><input id="scanBalDue" type="number" step="0.01" readonly class="w-full px-3 py-2 rounded-xl border-2 border-rose-200 bg-rose-50 font-black text-rose-700" /></div>
+            </div>
+            <button type="button" onclick="confirmScannedSupplierBill()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">✅ Save to Supplier Ledger</button>
+          </div>
         </div>
       `);
     }
 
-    function startSpeechCapture() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return showBanner('Voice mic not supported in this browser', true);
-      try {
-        const rec = new SR();
-        rec.lang = appState.lang === 'ml' ? 'ml-IN' : 'en-US';
-        rec.interimResults = false;
-        rec.maxAlternatives = 1;
-        rec.onresult = (e) => {
-          const text = e.results?.[0]?.[0]?.transcript || '';
-          const inp = document.getElementById('voiceTextInput');
-          if (inp) inp.value = text;
-        };
-        rec.onerror = (ev) => {
-          const code = ev?.error || '';
-          if (code === 'not-allowed' || code === 'service-not-allowed') {
-            showBanner(appState.lang === 'ml' ? 'മൈക്ക് പെർമിഷൻ Allow ചെയ്യുക (Settings → Safari → Microphone)' : 'Allow mic permission in browser settings', true);
-          } else if (code === 'language-not-supported' && rec.lang !== 'en-US') {
-            rec.lang = 'en-US';
-            try { rec.start(); } catch (_) {}
-          } else {
-            showBanner(appState.lang === 'ml' ? `മൈക്ക് പിശക് (${code || 'error'}) — വീണ്ടും ശ്രമിക്കുക` : `Mic error (${code || 'error'})`, true);
-          }
-        };
-        rec.start();
-      } catch (e) {
-        showBanner('Unable to start mic', true);
-      }
+    function updateScanBalancePreview() {
+      const total = parseFloat(document.getElementById('scanTotalAmt')?.value || '0') || 0;
+      const paid = parseFloat(document.getElementById('scanPaidAmt')?.value || '0') || 0;
+      const el = document.getElementById('scanBalDue');
+      if (el) el.value = Math.max(0, total - paid).toFixed(2);
     }
 
-    function postVoiceEntry() {
-      const raw = document.getElementById('voiceTextInput')?.value?.trim() || '';
-      const amtMatch = raw.match(/\d+(\.\d+)?/);
-      if (!amtMatch) return showBanner('Please include an amount', true);
-      const amt = parseFloat(amtMatch[0]);
-      const name = raw.replace(amtMatch[0], '').replace(/പറ്റ്|credit|റിയാൽ|qar|bhd/gi, '').trim() || 'Customer';
-      let cust = (appState.customers || []).find(x => x.name.toLowerCase() === name.toLowerCase());
-      if (!cust) {
-        cust = { id: 'c-' + Date.now(), name, phone: '', balance: 0, history: [] };
-        appState.customers.push(cust);
+    async function handleBillPhotoSelected(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const dataUrl = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+      document.getElementById('billPreviewImg').src = dataUrl;
+      document.getElementById('billScanPreview').classList.remove('hidden');
+      const statusEl = document.getElementById('billScanStatus');
+      statusEl.textContent = '⏳ AI is reading the bill...';
+      try {
+        const apiKey = '';
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              role: 'user',
+              parts: [
+                { text: 'Analyze this supplier credit bill. Detect ANY handwritten deduction in ANY ink color (blue, red, green, black, pencil) written below or beside the total (e.g. "- 500", "paid 500", "less 500", "adv 600") and extract it as paidAmount. Return JSON: { supplierName, invoiceNo, totalAmount, paidAmount }' },
+                { inlineData: { mimeType: file.type || 'image/jpeg', data: String(dataUrl).split(',')[1] || '' } }
+              ]
+            }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        const json = await res.json();
+        const parsed = JSON.parse(json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+        document.getElementById('scanSupName').value = parsed.supplierName || '';
+        document.getElementById('scanInvNo').value = parsed.invoiceNo || '';
+        document.getElementById('scanTotalAmt').value = Number(parsed.totalAmount || 0).toFixed(2);
+        document.getElementById('scanPaidAmt').value = Number(parsed.paidAmount || 0).toFixed(2);
+        updateScanBalancePreview();
+        statusEl.textContent = '✅ Bill read! Verify and save.';
+      } catch (e) {
+        statusEl.textContent = '⚠️ Auto-read unavailable. Enter values below & save.';
       }
-      const prevBal = Number(cust.balance || 0);
-      cust.balance = prevBal + amt;
-      if (!Array.isArray(cust.history)) cust.history = [];
-      cust.history.unshift({ type: 'credit', amount: amt, note: 'Voice Entry', prevBal, newBal: cust.balance, date: new Date().toLocaleDateString() });
-      appState.recentEntries.unshift({ title: cust.name, details: 'Voice Credit', type: 'credit', amount: amt, date: new Date().toLocaleDateString() });
+      document.getElementById('billScanForm').classList.remove('hidden');
+    }
+
+    function confirmScannedSupplierBill() {
+      const name = document.getElementById('scanSupName')?.value?.trim();
+      const invNo = document.getElementById('scanInvNo')?.value?.trim() || 'Bill';
+      const total = parseFloat(document.getElementById('scanTotalAmt')?.value || '0') || 0;
+      const paid = parseFloat(document.getElementById('scanPaidAmt')?.value || '0') || 0;
+      if (!name || total <= 0) return showBanner('Enter supplier name & total amount', true);
+
+      let sup = appState.suppliers.find(s => s.name.toLowerCase() === name.toLowerCase());
+      if (!sup) {
+        sup = { id: 'sup-' + Date.now(), name, phone: '', balance: 0 };
+        appState.suppliers.push(sup);
+      }
+      const netDue = Math.max(0, total - paid);
+      sup.balance = Number(sup.balance || 0) + netDue;
+      const today = new Date().toLocaleDateString('en-GB');
+      appState.recentEntries.unshift({ title: sup.name, details: `${invNo} (Total: ${total.toFixed(2)}, Paid: ${paid.toFixed(2)})`, type: 'credit', amount: netDue, date: today });
+      if (paid > 0) {
+        appState.recentEntries.unshift({ title: sup.name, details: `${invNo} Cash Receipt (Partial Paid)`, type: 'paid', amount: paid, date: today });
+      }
       saveState();
       closeModal();
       renderAll();
-      showBanner(`Saved ${amt} for ${cust.name}! ✅`);
+      showBanner(`✅ ${sup.name} ledger updated!`);
     }
 
-    // Daily Closing Modal
-    function openDailyClosingModal() {
-      const totalCredit = (appState.customers || []).reduce((s, c) => s + Number(c.balance || 0), 0);
-      const totalCash = (appState.cashAccounts || []).reduce((s, a) => s + Number(a.balance || 0), 0);
-      const totalSpecial = (appState.specialItems || []).reduce((s, sp) => s + Math.max(0, Number(sp.openingStock || 0) + Number(sp.purchaseValue || 0) - Number(sp.closingStock || 0)), 0);
-      openModal('📊 Auto Daily Sheet', `
-        <div class="space-y-2 text-xs">
-          <div class="flex justify-between p-3 rounded-xl bg-slate-100 font-bold"><span>Total Credit (പറ്റ്)</span><span>${fmt(totalCredit)}</span></div>
-          <div class="flex justify-between p-3 rounded-xl bg-emerald-50 font-bold text-emerald-700"><span>Old Credit Collected Today</span><span>${fmt(appState.oldCreditCollectedToday || 0)}</span></div>
-          <div class="flex justify-between p-3 rounded-xl bg-slate-100 font-bold"><span>Cash Accounts</span><span>${fmt(totalCash)}</span></div>
-          <div class="flex justify-between p-3 rounded-xl bg-amber-50 font-bold text-amber-700"><span>Owner Withdrawals Today</span><span>${fmt(appState.ownerWithdrawalsToday || 0)}</span></div>
-          <div class="flex justify-between p-3 rounded-xl bg-indigo-50 font-bold text-indigo-700"><span>Special Items Sold</span><span>${fmt(totalSpecial)}</span></div>
+    // SETTINGS TAB
+    function renderSettingsTab() {
+      const isMl = appState.lang === 'ml';
+      return `
+        <!-- Cloud Sync Card -->
+        <div class="card p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold text-sky-400">☁️ Cloud Sync (Supabase)</h2>
+            <span class="text-[10px] font-bold ${currentUser ? 'text-emerald-400' : 'text-slate-400'}">${currentUser ? currentUser.email : 'Offline'}</span>
+          </div>
+          ${currentUser ? `
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="syncNowBothWays()" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">🔄 Sync Now</button>
+              <button type="button" onclick="cloudLogout()" class="py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">Logout</button>
+            </div>
+          ` : `
+            <input id="sbEmail" type="email" placeholder="Email" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+            <input id="sbPass" type="password" placeholder="Password" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="cloudLogin()" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Login</button>
+              <button type="button" onclick="cloudSignUp()" class="py-2 rounded-xl bg-slate-700 text-white text-xs font-extrabold">Sign Up</button>
+            </div>
+          `}
+        </div>
+
+        <!-- Shop Profile -->
+        <div class="card p-4 flex items-center justify-between">
+          <div>
+            <div class="text-sm font-extrabold text-emerald-400">🏪 ${escapeHtml(appState.shopName)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(appState.shopLocation)} • ${escapeHtml(appState.country)} (${escapeHtml(appState.currency)})</div>
+          </div>
+          <button type="button" onclick="openEditShopModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold">✏️ Edit</button>
+        </div>
+
+        <!-- Special Items -->
+        <div class="card p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold text-amber-400">${isMl ? 'സ്പെഷ്യൽ ഐറ്റംസ് (Opening + Purch − Closing)' : 'Special Items (Day-End Closing)'}</h2>
+            <button type="button" onclick="openAddSpecialModal()" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-black">+ Add</button>
+          </div>
+          ${appState.specialItems.map(it => {
+            const sold = Math.max(0, Number(it.open || 0) + Number(it.purch || 0) - Number(it.close || 0));
+            return `
+              <div class="sub-card p-3 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-extrabold">${escapeHtml(it.name)}</div>
+                  <div class="text-[10px] text-slate-400">Open: ${it.open} • Purch: ${it.purch} • Close: ${it.close}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-black text-emerald-400">${fmt(sold)}</span>
+                  <button type="button" onclick="openEditSpecialModal('${escapeHtml(it.id)}')" class="w-7 h-7 rounded-lg bg-slate-800 text-xs">✏️</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Backup / Restore / Excel Export -->
+        <div class="card p-4 space-y-2.5">
+          <h2 class="text-xs font-extrabold text-emerald-400">💾 ${isMl ? 'ബാക്കപ്പ് & എക്സൽ എക്സ്പോർട്ട്' : 'Backup & Excel Export'}</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="downloadJsonBackup()" class="py-2.5 rounded-xl bg-emerald-950 border border-emerald-700 text-emerald-300 text-xs font-extrabold">📥 Download Backup</button>
+            <label class="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-extrabold text-center cursor-pointer">
+              📤 Restore Backup
+              <input type="file" accept=".json" onchange="restoreJsonBackup(event)" class="hidden" />
+            </label>
+          </div>
+          <button type="button" onclick="exportExcelCsv()" class="w-full py-2.5 rounded-xl bg-amber-950/60 border border-amber-700/60 text-amber-300 text-xs font-extrabold">📊 ${isMl ? 'Excel (CSV) ഷീറ്റായി ഡൗൺലോഡ്' : 'Export Excel (CSV)'}</button>
+        </div>
+
+        <div class="card p-4 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-extrabold text-rose-400">🗑️ ${isMl ? 'ഡാറ്റ ക്ലിയർ ചെയ്യുക' : 'Clear All Data'}</div>
+            <div class="text-[10px] text-slate-400">v${APP_VERSION}</div>
+          </div>
+          <button type="button" onclick="openClearDataModal()" class="px-3 py-1.5 rounded-xl bg-rose-950 border border-rose-700 text-rose-300 text-xs font-bold">Clear</button>
+        </div>
+      `;
+    }
+
+    function openEditShopModal() {
+      openModal('🏪 Shop Profile', `
+        <div class="space-y-2.5 text-xs">
+          <input id="edShopName" type="text" value="${escapeHtml(appState.shopName)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="edShopLoc" type="text" value="${escapeHtml(appState.shopLocation)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+          <select id="edCountry" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold">
+            <option value="Qatar" ${appState.country === 'Qatar' ? 'selected' : ''}>Qatar (QAR • Fawran QR)</option>
+            <option value="Bahrain" ${appState.country === 'Bahrain' ? 'selected' : ''}>Bahrain (BHD • BenefitPay QR)</option>
+          </select>
+          <button type="button" onclick="saveShopProfile()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">Save Profile</button>
         </div>
       `);
     }
 
-    // Type & Voice Search for Customers and Suppliers
-    function updateCustomerSearch(val) {
-      customerSearchQuery = String(val || '');
-      const list = document.getElementById('customersListContainer');
-      if (list) list.innerHTML = buildCustomersListHtml();
+    function saveShopProfile() {
+      appState.shopName = document.getElementById('edShopName')?.value?.trim() || 'Maryam Grocery';
+      appState.shopLocation = document.getElementById('edShopLoc')?.value?.trim() || 'Doha';
+      appState.country = document.getElementById('edCountry')?.value || 'Qatar';
+      appState.currency = appState.country === 'Bahrain' ? 'BHD' : 'QAR';
+      saveState();
+      closeModal();
+      renderAll();
     }
 
-    function updateSupplierSearch(val) {
-      supplierSearchQuery = String(val || '');
-      const list = document.getElementById('suppliersListContainer');
-      if (list) list.innerHTML = buildSuppliersListHtml();
+    function openEditSpecialModal(id) {
+      const it = appState.specialItems.find(x => x.id === id);
+      if (!it) return;
+      openModal('✏️ ' + it.name, `
+        <div class="space-y-2.5 text-xs">
+          <div><label class="text-[10px] font-bold">Opening</label><input id="spOpen" type="number" value="${it.open}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="text-[10px] font-bold">Purchase</label><input id="spPurch" type="number" value="${it.purch}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="text-[10px] font-bold">Closing</label><input id="spClose" type="number" value="${it.close}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <button type="button" onclick="saveSpecialItem('${escapeHtml(it.id)}')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">Save</button>
+        </div>
+      `);
     }
 
-    function clearSearch(kind) {
-      if (kind === 'customers') {
-        customerSearchQuery = '';
-        const inp = document.getElementById('customerSearchInput');
-        if (inp) inp.value = '';
-        updateCustomerSearch('');
-      } else {
-        supplierSearchQuery = '';
-        const inp = document.getElementById('supplierSearchInput');
-        if (inp) inp.value = '';
-        updateSupplierSearch('');
-      }
+    function saveSpecialItem(id) {
+      const it = appState.specialItems.find(x => x.id === id);
+      if (!it) return;
+      it.open = parseFloat(document.getElementById('spOpen')?.value || '0') || 0;
+      it.purch = parseFloat(document.getElementById('spPurch')?.value || '0') || 0;
+      it.close = parseFloat(document.getElementById('spClose')?.value || '0') || 0;
+      saveState();
+      closeModal();
+      renderAll();
     }
 
-    function startVoiceSearch(kind) {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return showBanner(appState.lang === 'ml' ? 'ഈ ബ്രൗസറിൽ വോയിസ് സെർച്ച് സപ്പോർട്ട് ഇല്ല' : 'Voice search not supported in this browser', true);
-      try {
-        const rec = new SR();
-        rec.lang = appState.lang === 'ml' ? 'ml-IN' : 'en-US';
-        rec.interimResults = false;
-        rec.maxAlternatives = 1;
-        showBanner(appState.lang === 'ml' ? '🎤 പേര് പറയുക...' : '🎤 Speak name to search...');
-        rec.onresult = (e) => {
-          const text = (e.results?.[0]?.[0]?.transcript || '').trim();
-          if (kind === 'customers') {
-            customerSearchQuery = text;
-            const inp = document.getElementById('customerSearchInput');
-            if (inp) inp.value = text;
-            updateCustomerSearch(text);
-          } else {
-            supplierSearchQuery = text;
-            const inp = document.getElementById('supplierSearchInput');
-            if (inp) inp.value = text;
-            updateSupplierSearch(text);
-          }
-          showBanner(`🔍 "${text}"`);
-        };
-        rec.onerror = (ev) => {
-          const code = ev?.error || '';
-          if (code === 'not-allowed' || code === 'service-not-allowed') {
-            showBanner(appState.lang === 'ml' ? 'മൈക്ക് പെർമിഷൻ Allow ചെയ്യുക (Settings → Safari → Microphone)' : 'Allow mic permission in browser settings', true);
-          } else if (code === 'language-not-supported' && rec.lang !== 'en-US') {
-            showBanner(appState.lang === 'ml' ? 'ഇംഗ്ലീഷിൽ പേര് പറയുക...' : 'Switching to English mic...');
-            const fallbackRec = new SR();
-            fallbackRec.lang = 'en-US';
-            fallbackRec.onresult = rec.onresult;
-            fallbackRec.onerror = () => showBanner(appState.lang === 'ml' ? 'മൈക്ക് പിശക് — പെർമിഷൻ പരിശോധിക്കുക' : 'Mic error — check permissions', true);
-            try { fallbackRec.start(); } catch (_) {}
-          } else {
-            showBanner(appState.lang === 'ml' ? `മൈക്ക് പിശക് (${code || 'error'}) — പെർമിഷൻ പരിശോധിക്കുക` : `Mic error (${code || 'error'})`, true);
-          }
-        };
-        rec.start();
-      } catch (e) {
-        showBanner('Unable to start mic', true);
-      }
+    function openAddSpecialModal() {
+      openModal('➕ Add Special Item', `
+        <div class="space-y-2.5 text-xs">
+          <input id="newSpName" type="text" placeholder="Item Name" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+          <button type="button" onclick="addSpecialItem()" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold">Add Item</button>
+        </div>
+      `);
     }
 
-    function buildCustomersListHtml() {
-      const isMl = appState.lang === 'ml';
-      const q = customerSearchQuery.trim().toLowerCase();
-      const filtered = (appState.customers || []).filter(c =>
-        !q || String(c.name || '').toLowerCase().includes(q) || String(c.phone || '').toLowerCase().includes(q)
-      );
-      if ((appState.customers || []).length === 0) {
-        return `<div class="glass-card rounded-3xl p-4 text-xs text-slate-400">${isMl ? 'കസ്റ്റമർമാരെ ചേർക്കാൻ + Add അമർത്തുക.' : 'Tap + Add to create a customer.'}</div>`;
-      }
-      if (filtered.length === 0) {
-        return `<div class="glass-card rounded-3xl p-4 text-xs text-slate-400">${isMl ? 'കസ്റ്റമറെ കണ്ടെത്താനായില്ല.' : 'No matching customer found.'}</div>`;
-      }
-      return filtered.map(c => `
-        <div onclick="openCustomerTxModal('${c.id}')" class="glass-card rounded-2xl p-3 flex items-center justify-between cursor-pointer">
-          <div><div class="text-xs font-extrabold">${c.name}</div><div class="text-[10px] text-slate-400">${c.phone || ''}</div></div>
-          <div class="text-xs font-black text-emerald-400">${fmt(c.balance)}</div>
-        </div>`).join('');
+    function addSpecialItem() {
+      const name = document.getElementById('newSpName')?.value?.trim();
+      if (!name) return;
+      appState.specialItems.push({ id: 'sp-' + Date.now(), name, short: name, open: 0, purch: 0, close: 0 });
+      saveState();
+      closeModal();
+      renderAll();
     }
 
-    function buildSuppliersListHtml() {
-      const isMl = appState.lang === 'ml';
-      const q = supplierSearchQuery.trim().toLowerCase();
-      const filtered = (appState.suppliers || []).filter(s =>
-        !q || String(s.name || '').toLowerCase().includes(q) || String(s.phone || '').toLowerCase().includes(q)
-      );
-      if ((appState.suppliers || []).length === 0) {
-        return `<div class="glass-card rounded-3xl p-4 text-xs text-slate-400">${isMl ? 'സപ്ലയറെ ചേർക്കാൻ + Add അമർത്തുക.' : 'Tap + Add to create a supplier.'}</div>`;
-      }
-      if (filtered.length === 0) {
-        return `<div class="glass-card rounded-3xl p-4 text-xs text-slate-400">${isMl ? 'സപ്ലയറെ കണ്ടെത്താനായില്ല.' : 'No matching supplier found.'}</div>`;
-      }
-      return filtered.map(s => `
-        <div onclick="openSupplierTxModal('${s.id}')" class="glass-card rounded-2xl p-3 flex items-center justify-between cursor-pointer">
-          <div><div class="text-xs font-extrabold">${s.name}</div><div class="text-[10px] text-slate-400">${s.phone || ''}</div></div>
-          <div class="text-xs font-black text-amber-400">${fmt(s.balance)}</div>
-        </div>`).join('');
+    function openDailySheetModal() {
+      const spTotal = appState.specialItems.reduce((s, it) => s + Math.max(0, Number(it.open || 0) + Number(it.purch || 0) - Number(it.close || 0)), 0);
+      openModal('📊 Auto Daily Sheet', `
+        <div class="space-y-2 text-xs">
+          <div class="p-2.5 rounded-xl bg-slate-100 flex justify-between"><span>Today Sales:</span><span class="font-black">${fmt(appState.todaySales)}</span></div>
+          <div class="p-2.5 rounded-xl bg-sky-50 flex justify-between"><span>Old Credit Collected:</span><span class="font-black text-sky-700">${fmt(appState.todayOldCreditCollected)}</span></div>
+          <div class="p-2.5 rounded-xl bg-amber-50 flex justify-between"><span>Special Items Sold:</span><span class="font-black text-amber-700">${fmt(spTotal)}</span></div>
+          <div class="p-2.5 rounded-xl bg-rose-50 flex justify-between"><span>Owner Withdrawal:</span><span class="font-black text-rose-700">${fmt(appState.todayOwnerWithdrawal)}</span></div>
+        </div>
+      `);
     }
 
-    // Backup & Excel Export
-    function downloadBackupJson() {
-      try {
-        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `easy-kanakk-backup-${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showBanner('Backup downloaded! ✅');
-      } catch (e) {
-        showBanner('Backup failed', true);
-      }
+    // Backup / Restore / Excel CSV
+    function downloadJsonBackup() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `easy-kanakk-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
     }
 
-    function restoreBackupJson(event) {
+    function restoreJsonBackup(event) {
       const file = event?.target?.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = () => {
         try {
-          const parsed = JSON.parse(String(e.target?.result || '{}'));
-          appState = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
-          syncCurrencyFromProfile();
+          appState = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...JSON.parse(reader.result) };
           saveState();
           renderAll();
           showBanner('Backup restored! ✅');
-        } catch (err) {
+        } catch (e) {
           showBanner('Invalid backup file', true);
         }
       };
@@ -1163,290 +1157,108 @@
     }
 
     function exportExcelCsv() {
-      try {
-        const rows = [];
-        rows.push(['EASY KANAKK EXPORT', appState.shopProfile?.name || '', appState.shopProfile?.country || '', new Date().toLocaleDateString()]);
-        rows.push([]);
-        rows.push(['--- CUSTOMERS ---']);
-        rows.push(['Name', 'Phone', `Balance (${appState.currency})`]);
-        (appState.customers || []).forEach(c => rows.push([c.name, c.phone || '', Number(c.balance || 0)]));
-        rows.push([]);
-        rows.push(['--- SUPPLIERS ---']);
-        rows.push(['Name', 'Phone', `Payable (${appState.currency})`]);
-        (appState.suppliers || []).forEach(s => rows.push([s.name, s.phone || '', Number(s.balance || 0)]));
-        rows.push([]);
-        rows.push(['--- SPECIAL ITEMS ---']);
-        rows.push(['Item', 'Opening', 'Purchase', 'Closing', `Sold (${appState.currency})`]);
-        (appState.specialItems || []).forEach(sp => {
-          const sold = Math.max(0, Number(sp.openingStock || 0) + Number(sp.purchaseValue || 0) - Number(sp.closingStock || 0));
-          rows.push([sp.nameEn || sp.nameMl, sp.openingStock || 0, sp.purchaseValue || 0, sp.closingStock || 0, sold]);
-        });
-        rows.push([]);
-        rows.push(['--- RECENT ENTRIES ---']);
-        rows.push(['Title', 'Details', 'Type', `Amount (${appState.currency})`]);
-        (appState.recentEntries || []).forEach(r => rows.push([r.title, r.details, r.type, r.amount]));
-        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `easy-kanakk-report-${new Date().toISOString().slice(0, 10)}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showBanner('Excel (CSV) exported! 📊✅');
-      } catch (e) {
-        showBanner('Export failed', true);
-      }
+      const rows = [
+        ['EASY KANAKK EXPORT', appState.shopName, appState.country, new Date().toLocaleDateString('en-GB')],
+        [],
+        ['--- CUSTOMERS ---'],
+        ['Name', 'Phone', `Balance (${appState.currency})`]
+      ];
+      appState.customers.forEach(c => rows.push([c.name, c.phone || '', Number(c.balance || 0).toFixed(2)]));
+      rows.push([], ['--- SPECIAL ITEMS ---'], ['Item', 'Opening', 'Purchase', 'Closing', `Sold (${appState.currency})`]);
+      appState.specialItems.forEach(it => {
+        const sold = Math.max(0, Number(it.open || 0) + Number(it.purch || 0) - Number(it.close || 0));
+        rows.push([it.short || it.name, it.open, it.purch, it.close, sold.toFixed(2)]);
+      });
+      rows.push([], ['--- RECENT ENTRIES ---'], ['Title', 'Details', 'Type', `Amount (${appState.currency})`]);
+      appState.recentEntries.forEach(e => rows.push([e.title, e.details || '', e.type, Number(e.amount || 0).toFixed(2)]));
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `easy-kanakk-report-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
     }
 
-    function clearLocalCacheData() {
-      localStorage.removeItem(STORAGE_KEY);
+    function openClearDataModal() {
+      openModal('🗑️ Clear All Data', `
+        <div class="space-y-3 text-xs">
+          <p class="text-slate-600">Are you sure you want to reset all local data to 0.00?</p>
+          <button type="button" onclick="confirmClearData()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-extrabold">Yes, Clear All</button>
+        </div>
+      `);
+    }
+
+    function confirmClearData() {
       appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
       saveState();
+      closeModal();
       renderAll();
-      showBanner('All local data cleared!');
+      showBanner('Data cleared');
     }
 
-    // Automatic Version Check: Reloads shopkeeper's phone when a new version is deployed
-    async function checkForAppUpdate() {
-      try {
-        const res = await fetch(`${window.location.pathname}?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const html = await res.text();
-        const match = html.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
-        if (match && match[1] && match[1] !== APP_VERSION) {
-          showBanner(
-            appState.lang === 'ml'
-              ? '🔄 പുതിയ അപ്‌ഡേറ്റ് വന്നു! ആപ്പ് പുതുക്കുന്നു...'
-              : '🔄 New update found! Refreshing app...'
-          );
-          setTimeout(() => {
-            window.location.replace(`${window.location.pathname}?v=${encodeURIComponent(match[1])}`);
-          }, 900);
+    // Voice Search & Entry (with iPhone/Safari fallback)
+    function startVoiceSearch(target) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return showBanner('Voice search not supported on this browser', true);
+      const rec = new SR();
+      rec.lang = appState.lang === 'ml' ? 'ml-IN' : 'en-US';
+      rec.onresult = e => {
+        const text = e.results[0][0].transcript || '';
+        if (target === 'credit') customerSearchQuery = text;
+        else supplierSearchQuery = text;
+        renderAll();
+      };
+      rec.onerror = err => {
+        if (err.error === 'language-not-supported' && rec.lang !== 'en-US') {
+          rec.lang = 'en-US';
+          rec.start();
+        } else {
+          showBanner('മൈക്ക് പിശക് — പെർമിഷൻ പരിശോധിക്കുക (' + err.error + ')', true);
         }
-      } catch (e) {}
+      };
+      rec.start();
     }
 
-    // Tab Renderers
-    function renderHomeTab() {
-      const isMl = appState.lang === 'ml';
-      const totalCredit = (appState.customers || []).reduce((s, c) => s + Number(c.balance || 0), 0);
-      const totalCash = (appState.cashAccounts || []).reduce((s, a) => s + Number(a.balance || 0), 0);
-      return `
-        <div class="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
-          <section class="glass-card rounded-3xl p-4">
-            <p class="text-[11px] font-bold text-slate-400">${isMl ? 'ആകെ കിട്ടാനുള്ള പറ്റ്' : 'Total Credit Balance'}</p>
-            <div class="text-2xl font-black text-emerald-400 mt-1">${fmt(totalCredit)}</div>
-            <p class="text-[10px] text-slate-400 mt-1">${(appState.customers || []).length} ${isMl ? 'കസ്റ്റമർമാർ' : 'Customers'}</p>
-          </section>
-          <section class="glass-card rounded-3xl p-4">
-            <p class="text-[11px] font-bold text-slate-400">${isMl ? 'ആകെ ക്യാഷ് ബാലൻസ്' : 'Total Cash Balance'}</p>
-            <div class="text-2xl font-black mt-1">${fmt(totalCash)}</div>
-            <button type="button" onclick="openDailyClosingModal()" class="mt-2 text-[11px] font-extrabold text-amber-400">📊 ${isMl ? 'ഇന്നത്തെ റിപ്പോർട്ട് കാണുക →' : 'View Daily Sheet →'}</button>
-          </section>
+    function openVoiceEntryModal() {
+      openModal('🎤 Quick Sales / Voice Entry', `
+        <div class="space-y-2.5 text-xs">
+          <input id="quickSaleAmt" type="number" step="0.01" placeholder="Sale Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="quickSaleNote" type="text" placeholder="Note (optional)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <button type="button" onclick="saveQuickSale()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">+ Add to Today Sales</button>
         </div>
-
-        <section class="glass-card rounded-3xl p-4 mt-3">
-          <h2 class="text-xs font-extrabold mb-2">${isMl ? '💵 ക്യാഷ് അക്കൗണ്ട്സ്' : '💵 Cash Accounts'}</h2>
-          <div class="space-y-2 md:grid md:grid-cols-3 md:gap-2 md:space-y-0">
-            ${(appState.cashAccounts || []).map(acc => `
-              <button type="button" onclick="openEditCashAccountModal('${acc.id}')" class="w-full text-left bg-slate-900/50 rounded-2xl p-2.5 border border-white/5 flex md:flex-col justify-between">
-                <span class="text-[11px] font-bold text-slate-300">${isMl ? acc.nameMl : acc.nameEn}</span>
-                <span class="text-xs font-black text-emerald-400 mt-0.5">${fmt(acc.balance)}</span>
-              </button>`).join('')}
-          </div>
-        </section>
-
-        <section class="glass-card rounded-3xl p-4 mt-3">
-          <h2 class="text-xs font-extrabold mb-2">${isMl ? '📜 അവസാന എൻട്രികൾ' : '📜 Recent Entries'}</h2>
-          ${(appState.recentEntries || []).length === 0
-            ? `<p class="text-xs text-slate-400">${isMl ? 'ഇതുവരെ എൻട്രികൾ ഒന്നുമില്ല.' : 'No entries yet.'}</p>`
-            : `<div class="space-y-2">${(appState.recentEntries || []).slice(0, 8).map(e => `
-                <div class="flex items-center justify-between text-xs border-b border-white/5 pb-1.5">
-                  <div><div class="font-bold">${e.title}</div><div class="text-[10px] text-slate-400">${e.details} • ${e.date || ''}</div></div>
-                  <div class="font-extrabold ${e.type === 'paid' ? 'text-emerald-400' : 'text-rose-400'}">${fmt(e.amount)}</div>
-                </div>`).join('')}</div>`}
-        </section>
-      `;
+      `);
     }
 
-    function renderCustomersTab() {
-      const isMl = appState.lang === 'ml';
-      return `
-        <div class="flex items-center justify-between mb-2">
-          <h2 class="text-sm font-extrabold">${isMl ? '📖 പറ്റ് ബുക്ക്' : '📖 Credit Book'}</h2>
-          <button type="button" onclick="openAddCustomerModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">+ Add</button>
-        </div>
-        <div class="flex items-center gap-2 mb-3">
-          <div class="relative flex-1">
-            <input id="customerSearchInput" type="text" value="${customerSearchQuery.replace(/"/g, '&quot;')}" oninput="updateCustomerSearch(this.value)" placeholder="${isMl ? '🔍 പേര് അല്ലെങ്കിൽ നമ്പർ തിരയുക...' : '🔍 Search name or phone...'}" class="w-full pl-3 pr-8 py-2.5 rounded-2xl bg-slate-900/60 border border-white/10 text-xs font-bold focus:outline-none focus:border-emerald-400" />
-            ${customerSearchQuery ? `<button type="button" onclick="clearSearch('customers')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-black">✕</button>` : ''}
-          </div>
-          <button type="button" onclick="startVoiceSearch('customers')" class="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0" title="${isMl ? 'ശബ്ദം കൊണ്ട് തിരയുക' : 'Voice Search'}">🎤</button>
-        </div>
-        <div id="customersListContainer" class="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0">
-          ${buildCustomersListHtml()}
-        </div>
-      `;
+    function saveQuickSale() {
+      const amt = parseFloat(document.getElementById('quickSaleAmt')?.value || '0') || 0;
+      const note = document.getElementById('quickSaleNote')?.value?.trim() || 'Cash Sale';
+      if (amt <= 0) return showBanner('Enter valid amount', true);
+      appState.todaySales = Number(appState.todaySales || 0) + amt;
+      appState.recentEntries.unshift({ title: 'Cash Sale', details: note, type: 'paid', amount: amt, date: new Date().toLocaleDateString('en-GB') });
+      saveState();
+      closeModal();
+      renderAll();
+      showBanner('Sale added! ✅');
     }
 
-    function renderSuppliersTab() {
-      const isMl = appState.lang === 'ml';
-      return `
-        <div class="flex items-center justify-between mb-2">
-          <h2 class="text-sm font-extrabold">${isMl ? '📄 സപ്ലയർ ബില്ലുകൾ' : '📄 Supplier Ledger'}</h2>
-          <button type="button" onclick="openAddSupplierModal()" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">+ Add</button>
-        </div>
-        <div class="flex items-center gap-2 mb-3">
-          <div class="relative flex-1">
-            <input id="supplierSearchInput" type="text" value="${supplierSearchQuery.replace(/"/g, '&quot;')}" oninput="updateSupplierSearch(this.value)" placeholder="${isMl ? '🔍 സപ്ലയർ പേര് അല്ലെങ്കിൽ നമ്പർ തിരയുക...' : '🔍 Search supplier or phone...'}" class="w-full pl-3 pr-8 py-2.5 rounded-2xl bg-slate-900/60 border border-white/10 text-xs font-bold focus:outline-none focus:border-amber-400" />
-            ${supplierSearchQuery ? `<button type="button" onclick="clearSearch('suppliers')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-black">✕</button>` : ''}
-          </div>
-          <button type="button" onclick="startVoiceSearch('suppliers')" class="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0" title="${isMl ? 'ശബ്ദം കൊണ്ട് തിരയുക' : 'Voice Search'}">🎤</button>
-        </div>
-        <div id="suppliersListContainer" class="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0">
-          ${buildSuppliersListHtml()}
-        </div>
-      `;
-    }
-
-    function renderSettingsTab() {
-      const isMl = appState.lang === 'ml';
-      const p = appState.shopProfile || {};
-      return `
-        <div class="space-y-3">
-          <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2 border border-emerald-500/30">
-            <div class="min-w-0">
-              <div class="text-xs font-extrabold text-emerald-400">☁️ ${currentUser ? (isMl ? 'Cloud Sync ഓൺ ആണ്' : 'Cloud Sync Active') : (isMl ? 'Cloud Sync (Offline)' : 'Cloud Sync (Offline)')}</div>
-              <div class="text-[10px] text-slate-400 truncate">${currentUser ? currentUser.email : (isMl ? 'ഫോണിലും വെബിലും ഡാറ്റ കാണാൻ ലോഗിൻ ചെയ്യുക' : 'Login to sync phone & web')}</div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              ${currentUser
-                ? `<button type="button" onclick="manualSyncNow()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-[10px] font-black">Sync</button><button type="button" onclick="doCloudLogout()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-[10px] font-black">Logout</button>`
-                : `<button type="button" onclick="openCloudLoginModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black">Login</button>`}
-            </div>
-          </section>
-
-          <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-extrabold">🏪 ${p.name || 'My Shop'}</div>
-              <div class="text-[10px] text-slate-400">${p.city || ''} • ${p.country || 'Qatar'} (${appState.currency})</div>
-            </div>
-            <button type="button" onclick="openEditShopProfileModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-amber-300 text-[11px] font-black">✏️ Edit</button>
-          </section>
-
-          <section class="glass-card rounded-3xl p-4 space-y-2">
-            <div class="flex items-center justify-between">
-              <h3 class="text-xs font-extrabold text-amber-300">${isMl ? 'സ്പെഷ്യൽ ഐറ്റംസ് (ഡേ-എൻഡ് ക്ലോസിംഗ്)' : 'Special Items (Closing Stock)'}</h3>
-              <button type="button" onclick="openAddSpecialItemModal()" class="px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-[10px] font-black">+ Add</button>
-            </div>
-            ${(appState.specialItems || []).map(sp => {
-              const soldVal = Math.max(0, Number(sp.openingStock || 0) + Number(sp.purchaseValue || 0) - Number(sp.closingStock || 0));
-              return `
-                <div class="flex items-center justify-between bg-slate-900/50 rounded-2xl p-2.5 border border-white/5">
-                  <div>
-                    <div class="text-xs font-bold">${isMl ? sp.nameMl : sp.nameEn}</div>
-                    <div class="text-[10px] text-slate-400">Open: ${sp.openingStock || 0} • Purch: ${sp.purchaseValue || 0} • Close: ${sp.closingStock || 0}</div>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-black text-emerald-400">${fmt(soldVal)}</span>
-                    <button type="button" onclick="openEditSpecialItemModal('${sp.id}')" class="w-7 h-7 rounded-xl bg-slate-800 text-amber-300 text-xs">✏️</button>
-                  </div>
-                </div>`;
-            }).join('')}
-          </section>
-
-          <section class="glass-card rounded-3xl p-4 space-y-2">
-            <h3 class="text-xs font-extrabold text-emerald-400">💾 ${isMl ? 'ബാക്കപ്പ് & റീസ്റ്റോർ' : 'Backup & Restore'}</h3>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="downloadBackupJson()" class="py-2.5 rounded-2xl bg-emerald-600/30 border border-emerald-400/30 text-emerald-300 text-[11px] font-black">📥 Download Backup</button>
-              <label class="py-2.5 rounded-2xl bg-slate-800 border border-white/10 text-slate-200 text-[11px] font-black text-center cursor-pointer">
-                📤 Restore Backup
-                <input type="file" accept=".json" onchange="restoreBackupJson(event)" class="hidden" />
-              </label>
-            </div>
-            <button type="button" onclick="exportExcelCsv()" class="w-full py-2.5 rounded-2xl bg-amber-500/20 border border-amber-400/30 text-amber-300 text-[11px] font-black">
-              📊 ${isMl ? 'Excel (CSV) ഷീറ്റായി ഡൗൺലോഡ്' : 'Export Excel (CSV) Sheet'}
-            </button>
-          </section>
-
-          <section class="glass-card rounded-3xl p-4 flex items-center justify-between">
-            <div>
-              <div class="text-xs font-extrabold text-rose-400">🗑️ ${isMl ? 'ഡാറ്റ ക്ലിയർ ചെയ്യുക' : 'Clear Local Data'}</div>
-              <div class="text-[10px] text-slate-400">${isMl ? '0.00-ൽ പുതുതായി തുടങ്ങുക' : 'Start fresh from 0.00'}</div>
-            </div>
-            <button type="button" onclick="clearLocalCacheData()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[11px] font-black">Clear</button>
-          </section>
-        </div>
-      `;
-    }
-
-    function renderAll() {
-      applyTheme();
-      syncCurrencyFromProfile();
-      const rail = getActiveRail();
-      const isMl = appState.lang === 'ml';
-
-      document.getElementById('headerShopName').textContent = appState.shopProfile?.name || 'My Shop';
-      document.getElementById('paymentRailBadge').textContent = rail.badge;
-      document.getElementById('langToggleBtn').textContent = isMl ? 'EN' : 'മലയാളം';
-      document.getElementById('navHomeLabel').textContent = isMl ? 'ഹോം' : 'Home';
-      document.getElementById('navCustomersLabel').textContent = isMl ? 'പറ്റ്' : 'Credit';
-      document.getElementById('navSuppliersLabel').textContent = isMl ? 'സപ്ലയർ' : 'Suppliers';
-      document.getElementById('navSettingsLabel').textContent = isMl ? 'കണക്ക്' : 'Settings';
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isActive = btn.dataset.tab === activeTab;
-        btn.className = `nav-btn flex flex-col items-center gap-0.5 text-[10px] font-bold ${isActive ? 'text-emerald-400' : 'text-slate-400'}`;
-      });
-
-      const main = document.getElementById('mainContent');
-      if (activeTab === 'home') main.innerHTML = renderHomeTab();
-      else if (activeTab === 'customers') main.innerHTML = renderCustomersTab();
-      else if (activeTab === 'suppliers') main.innerHTML = renderSuppliersTab();
-      else main.innerHTML = renderSettingsTab();
-    }
-
-    // Automatic App Update Checker (No manual refresh needed for shopkeepers)
-    async function checkForAppUpdate() {
-      try {
-        const res = await fetch(`${window.location.pathname}?_t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const html = await res.text();
-        const match = html.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
-        const latestVersion = match ? match[1] : null;
-        if (latestVersion && latestVersion !== APP_VERSION) {
-          showBanner(appState.lang === 'ml' ? '🔄 പുതിയ അപ്‌ഡേറ്റ് വന്നു! ആപ്പ് പുതുക്കുന്നു...' : '🔄 New update found! Updating app...');
-          setTimeout(() => {
-            window.location.replace(`${window.location.pathname}?v=${encodeURIComponent(latestVersion)}`);
-          }, 1200);
-        }
-      } catch (e) {}
-    }
-
+    // Boot
     window.onload = async function () {
       renderAll();
-      checkForAppUpdate();
       if (sbClient) {
-        try {
-          const { data } = await sbClient.auth.getSession();
-          if (data?.session?.user) {
-            currentUser = data.session.user;
-            await pullStateFromCloud(true);
-            renderAll();
-          }
-        } catch (e) {}
+        const { data } = await sbClient.auth.getSession();
+        if (data?.session?.user) {
+          currentUser = data.session.user;
+          updateSyncDot(true);
+          await pullStateFromCloud(false);
+        }
       }
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
-          checkForAppUpdate();
-          if (sbClient && currentUser) {
-            pullStateFromCloud(true);
-          }
+          checkAppVersion();
+          if (currentUser) pullStateFromCloud(false);
         }
       });
+      checkAppVersion();
     };
   </script>
 </body>

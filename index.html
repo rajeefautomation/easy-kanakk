@@ -102,7 +102,8 @@
     let currentUser = null;
     let activeTab = 'home';
     let privacyHidden = false;
-
+    let customerSearchQuery = '';
+    let supplierSearchQuery = '';
     try {
       if (window.supabase && typeof window.supabase.createClient === 'function') {
         sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -657,7 +658,7 @@
 
       const rows = mode === 'full' ? filtered.slice(0, 14) : filtered.slice(0, 1);
       const W = 720;
-      const H = mode === 'full' ? Math.max(660, 440 + rows.length * 46) : 580;
+      const H = mode === 'full' ? Math.max(610, 410 + rows.length * 46) : 520;
       canvas.width = W;
       canvas.height = H;
 
@@ -669,12 +670,12 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle Hologram Watermark in center
+      // Subtle Standard Watermark in center
       ctx.save();
       ctx.translate(W / 2, H / 2);
-      ctx.rotate(-0.35);
-      ctx.font = '900 72px Inter, sans-serif';
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.06)';
+      ctx.rotate(-0.3);
+      ctx.font = '800 54px Inter, sans-serif';
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.035)';
       ctx.textAlign = 'center';
       ctx.fillText('EASY KANAKK', 0, 0);
       ctx.restore();
@@ -796,33 +797,30 @@
         }
       }
 
-      // Easy Kanakk Branding / Hologram Footer (Organic Ad Space)
-      const fy = H - 86;
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+      // Clean Standard Easy Kanakk Branding Footer
+      const fy = H - 36;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect(32, fy, W - 64, 62, 16);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
-      ctx.lineWidth = 1.5;
+      ctx.moveTo(40, fy - 18);
+      ctx.lineTo(W - 40, fy - 18);
       ctx.stroke();
 
-      // EK Logo Circle
+      // Small EK Badge
       ctx.fillStyle = '#10b981';
       ctx.beginPath();
-      ctx.arc(68, fy + 31, 20, 0, Math.PI * 2);
+      ctx.arc(W / 2 - 96, fy - 1, 9, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#022c22';
       ctx.textAlign = 'center';
-      ctx.font = '900 16px Inter, sans-serif';
-      ctx.fillText('EK', 68, fy + 37);
+      ctx.font = '900 8px Inter, sans-serif';
+      ctx.fillText('EK', W / 2 - 96, fy + 2);
 
+      // Standard Single-Line Footer Text
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '800 16px Inter, sans-serif';
-      ctx.fillText('Powered by Easy Kanakk • ഈസി കണക്ക്', 102, fy + 27);
-      ctx.fillStyle = '#6ee7b7';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
       ctx.font = '600 12px Inter, sans-serif';
-      ctx.fillText('Smart Digital Credit & Daily Ledger for Shops', 102, fy + 46);
+      ctx.fillText('Powered by Easy Kanakk', W / 2 - 80, fy + 3);
     }
 
     function downloadStatementImage(custName) {
@@ -989,6 +987,100 @@
       `);
     }
 
+    // Type & Voice Search for Customers and Suppliers
+    function updateCustomerSearch(val) {
+      customerSearchQuery = String(val || '');
+      const list = document.getElementById('customersListContainer');
+      if (list) list.innerHTML = buildCustomersListHtml();
+    }
+
+    function updateSupplierSearch(val) {
+      supplierSearchQuery = String(val || '');
+      const list = document.getElementById('suppliersListContainer');
+      if (list) list.innerHTML = buildSuppliersListHtml();
+    }
+
+    function clearSearch(kind) {
+      if (kind === 'customers') {
+        customerSearchQuery = '';
+        const inp = document.getElementById('customerSearchInput');
+        if (inp) inp.value = '';
+        updateCustomerSearch('');
+      } else {
+        supplierSearchQuery = '';
+        const inp = document.getElementById('supplierSearchInput');
+        if (inp) inp.value = '';
+        updateSupplierSearch('');
+      }
+    }
+
+    function startVoiceSearch(kind) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return showBanner(appState.lang === 'ml' ? 'ഈ ബ്രൗസറിൽ വോയിസ് സെർച്ച് സപ്പോർട്ട് ഇല്ല' : 'Voice search not supported in this browser', true);
+      try {
+        const rec = new SR();
+        rec.lang = appState.lang === 'ml' ? 'ml-IN' : 'en-US';
+        showBanner(appState.lang === 'ml' ? '🎤 പേര് പറയുക...' : '🎤 Speak name to search...');
+        rec.onresult = (e) => {
+          const text = (e.results?.[0]?.[0]?.transcript || '').trim();
+          if (kind === 'customers') {
+            customerSearchQuery = text;
+            const inp = document.getElementById('customerSearchInput');
+            if (inp) inp.value = text;
+            updateCustomerSearch(text);
+          } else {
+            supplierSearchQuery = text;
+            const inp = document.getElementById('supplierSearchInput');
+            if (inp) inp.value = text;
+            updateSupplierSearch(text);
+          }
+          showBanner(`🔍 "${text}"`);
+        };
+        rec.onerror = () => showBanner(appState.lang === 'ml' ? 'മൈക്ക് പിശക് — പെർമിഷൻ പരിശോധിക്കുക' : 'Mic error — check permissions', true);
+        rec.start();
+      } catch (e) {
+        showBanner('Unable to start mic', true);
+      }
+    }
+
+    function buildCustomersListHtml() {
+      const isMl = appState.lang === 'ml';
+      const q = customerSearchQuery.trim().toLowerCase();
+      const filtered = (appState.customers || []).filter(c =>
+        !q || String(c.name || '').toLowerCase().includes(q) || String(c.phone || '').toLowerCase().includes(q)
+      );
+      if ((appState.customers || []).length === 0) {
+        return `<div class="glass-card rounded-3xl p-4 text-xs text-slate-400">${isMl ? 'കസ്റ്റമർമാരെ ചേർക്കാൻ + Add അമർത്തുക.' : 'Tap + Add to create a customer.'}</div>`;
+      }
+      if (filtered.length === 0) {
+        return `<div class="glass-card rounded-3xl p-4 text-xs text-slate-400">${isMl ? 'കസ്റ്റമറെ കണ്ടെത്താനായില്ല.' : 'No matching customer found.'}</div>`;
+      }
+      return filtered.map(c => `
+        <div onclick="openCustomerTxModal('${c.id}')" class="glass-card rounded-2xl p-3 flex items-center justify-between cursor-pointer">
+          <div><div class="text-xs font-extrabold">${c.name}</div><div class="text-[10px] text-slate-400">${c.phone || ''}</div></div>
+          <div class="text-xs font-black text-emerald-400">${fmt(c.balance)}</div>
+        </div>`).join('');
+    }
+
+    function buildSuppliersListHtml() {
+      const isMl = appState.lang === 'ml';
+      const q = supplierSearchQuery.trim().toLowerCase();
+      const filtered = (appState.suppliers || []).filter(s =>
+        !q || String(s.name || '').toLowerCase().includes(q) || String(s.phone || '').toLowerCase().includes(q)
+      );
+      if ((appState.suppliers || []).length === 0) {
+        return `<div class="glass-card rounded-3xl p-4 text-xs text-slate-400">${isMl ? 'സപ്ലയറെ ചേർക്കാൻ + Add അമർത്തുക.' : 'Tap + Add to create a supplier.'}</div>`;
+      }
+      if (filtered.length === 0) {
+        return `<div class="glass-card rounded-3xl p-4 text-xs text-slate-400">${isMl ? 'സപ്ലയറെ കണ്ടെത്താനായില്ല.' : 'No matching supplier found.'}</div>`;
+      }
+      return filtered.map(s => `
+        <div onclick="openSupplierTxModal('${s.id}')" class="glass-card rounded-2xl p-3 flex items-center justify-between cursor-pointer">
+          <div><div class="text-xs font-extrabold">${s.name}</div><div class="text-[10px] text-slate-400">${s.phone || ''}</div></div>
+          <div class="text-xs font-black text-amber-400">${fmt(s.balance)}</div>
+        </div>`).join('');
+    }
+
     // Backup & Excel Export
     function downloadBackupJson() {
       try {
@@ -1123,14 +1215,15 @@
           <h2 class="text-sm font-extrabold">${isMl ? '📖 പറ്റ് ബുക്ക്' : '📖 Credit Book'}</h2>
           <button type="button" onclick="openAddCustomerModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">+ Add</button>
         </div>
-        <div class="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0">
-          ${(appState.customers || []).length === 0
-            ? `<div class="glass-card rounded-3xl p-4 text-xs text-slate-400">${isMl ? 'കസ്റ്റമർമാരെ ചേർക്കാൻ + Add അമർത്തുക.' : 'Tap + Add to create a customer.'}</div>`
-            : (appState.customers || []).map(c => `
-                <div onclick="openCustomerTxModal('${c.id}')" class="glass-card rounded-2xl p-3 flex items-center justify-between cursor-pointer">
-                  <div><div class="text-xs font-extrabold">${c.name}</div><div class="text-[10px] text-slate-400">${c.phone || ''}</div></div>
-                  <div class="text-xs font-black text-emerald-400">${fmt(c.balance)}</div>
-                </div>`).join('')}
+        <div class="flex items-center gap-2 mb-3">
+          <div class="relative flex-1">
+            <input id="customerSearchInput" type="text" value="${customerSearchQuery.replace(/"/g, '&quot;')}" oninput="updateCustomerSearch(this.value)" placeholder="${isMl ? '🔍 പേര് അല്ലെങ്കിൽ നമ്പർ തിരയുക...' : '🔍 Search name or phone...'}" class="w-full pl-3 pr-8 py-2.5 rounded-2xl bg-slate-900/60 border border-white/10 text-xs font-bold focus:outline-none focus:border-emerald-400" />
+            ${customerSearchQuery ? `<button type="button" onclick="clearSearch('customers')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-black">✕</button>` : ''}
+          </div>
+          <button type="button" onclick="startVoiceSearch('customers')" class="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0" title="${isMl ? 'ശബ്ദം കൊണ്ട് തിരയുക' : 'Voice Search'}">🎤</button>
+        </div>
+        <div id="customersListContainer" class="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0">
+          ${buildCustomersListHtml()}
         </div>
       `;
     }
@@ -1142,14 +1235,15 @@
           <h2 class="text-sm font-extrabold">${isMl ? '📄 സപ്ലയർ ബില്ലുകൾ' : '📄 Supplier Ledger'}</h2>
           <button type="button" onclick="openAddSupplierModal()" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">+ Add</button>
         </div>
-        <div class="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0">
-          ${(appState.suppliers || []).length === 0
-            ? `<div class="glass-card rounded-3xl p-4 text-xs text-slate-400">${isMl ? 'സപ്ലയറെ ചേർക്കാൻ + Add അമർത്തുക.' : 'Tap + Add to create a supplier.'}</div>`
-            : (appState.suppliers || []).map(s => `
-                <div onclick="openSupplierTxModal('${s.id}')" class="glass-card rounded-2xl p-3 flex items-center justify-between cursor-pointer">
-                  <div><div class="text-xs font-extrabold">${s.name}</div><div class="text-[10px] text-slate-400">${s.phone || ''}</div></div>
-                  <div class="text-xs font-black text-amber-400">${fmt(s.balance)}</div>
-                </div>`).join('')}
+        <div class="flex items-center gap-2 mb-3">
+          <div class="relative flex-1">
+            <input id="supplierSearchInput" type="text" value="${supplierSearchQuery.replace(/"/g, '&quot;')}" oninput="updateSupplierSearch(this.value)" placeholder="${isMl ? '🔍 സപ്ലയർ പേര് അല്ലെങ്കിൽ നമ്പർ തിരയുക...' : '🔍 Search supplier or phone...'}" class="w-full pl-3 pr-8 py-2.5 rounded-2xl bg-slate-900/60 border border-white/10 text-xs font-bold focus:outline-none focus:border-amber-400" />
+            ${supplierSearchQuery ? `<button type="button" onclick="clearSearch('suppliers')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-black">✕</button>` : ''}
+          </div>
+          <button type="button" onclick="startVoiceSearch('suppliers')" class="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0" title="${isMl ? 'ശബ്ദം കൊണ്ട് തിരയുക' : 'Voice Search'}">🎤</button>
+        </div>
+        <div id="suppliersListContainer" class="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0">
+          ${buildSuppliersListHtml()}
         </div>
       `;
     }

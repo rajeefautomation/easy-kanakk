@@ -368,6 +368,52 @@
       reader.readAsText(file);
     }
 
+    function csvCell(val) {
+      const s = String(val ?? '').replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function exportExcelCsv() {
+      try {
+        const rows = [];
+        rows.push(['EASY KANAKK EXPORT', appState.shopProfile?.name || 'My Shop', appState.shopProfile?.country || '', new Date().toISOString().slice(0, 10)]);
+        rows.push([]);
+        rows.push(['--- CUSTOMERS ---']);
+        rows.push(['Name', 'Phone', `Balance (${appState.currency})`]);
+        (appState.customers || []).forEach(c => {
+          rows.push([c.name, c.phone || '', Number(c.balance || 0).toFixed(appState.decimals)]);
+        });
+        rows.push([]);
+        rows.push(['--- SPECIAL ITEMS ---']);
+        rows.push(['Item', 'Opening', 'Purchase', 'Closing', `Sold (${appState.currency})`]);
+        (appState.specialItems || []).forEach(sp => {
+          const purch = Number(sp.purchaseValue || 0);
+          const soldVal = Math.max(0, Number(sp.openingStock || 0) + purch - Number(sp.closingStock || 0));
+          rows.push([sp.nameEn || sp.nameMl, sp.openingStock || 0, purch, sp.closingStock || 0, soldVal.toFixed(appState.decimals)]);
+        });
+        rows.push([]);
+        rows.push(['--- RECENT ENTRIES ---']);
+        rows.push(['Title', 'Details', 'Type', `Amount (${appState.currency})`]);
+        (appState.entries || []).forEach(e => {
+          rows.push([e.title, e.sub || '', e.type || '', Number(e.amount || 0).toFixed(appState.decimals)]);
+        });
+
+        const csvContent = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `easy-kanakk-report-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showBanner('Excel (CSV) exported! 📊');
+      } catch (err) {
+        showBanner('Export failed', true);
+      }
+    }
+
     function openResetDataModal() {
       openModal('🗑️ Reset Data?', `
         <p class="text-xs text-slate-600">All local customers, suppliers & entries will be cleared to start fresh at 0.</p>
@@ -534,6 +580,7 @@
                 <input type="file" accept=".json" onchange="restoreBackupJson(event)" class="hidden" />
               </label>
             </div>
+            <button type="button" onclick="exportExcelCsv()" class="w-full py-2.5 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-300 font-extrabold text-[11px]">📊 ${isMl ? 'Excel (CSV) ഷീറ്റായി ഡൗൺലോഡ്' : 'Export Excel (CSV) Sheet'}</button>
           </section>
 
           <section class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">

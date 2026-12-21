@@ -64,7 +64,11 @@
         <div class="w-10 h-10 rounded-full bg-emerald-950 border border-emerald-500/40 flex items-center justify-center font-black text-emerald-400 text-sm">EK</div>
         <div>
           <div id="hdrShopName" class="font-extrabold text-sm sm:text-base leading-tight">Maryam Grocery</div>
-          <div class="text-[10px] font-bold tracking-wider text-emerald-400 uppercase">Easy Kanakk • Live <span id="syncDot">• Offline</span></div>
+          <div class="text-[10px] font-bold tracking-wider text-emerald-400 uppercase flex items-center gap-1.5">
+            <span>Easy Kanakk</span>
+            <span id="hdrVersionBadge" class="px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-600/40">v1.0.11</span>
+            <span id="syncDot">• Offline</span>
+          </div>
         </div>
       </div>
       <div class="flex items-center gap-1.5">
@@ -126,13 +130,10 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.7';
+    const APP_VERSION = '1.0.11';
     const STORAGE_KEY = 'easy_kanakk_clean_v1';
     const SUPABASE_URL = 'https://ghviaimzopuznwwgegzj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_j6X4rIfEDGC7wExcyyUGGQ_BTfPjKhK';
-    const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'];
-    const DEFAULT_GEMINI_API_KEY = '';
-
     const DEFAULT_STATE = {
       shopName: 'Maryam Grocery',
       shopLocation: 'Doha',
@@ -147,16 +148,34 @@
       customers: [],
       suppliers: [],
       specialItems: [],
-      recentEntries: [],
-      geminiApiKey: DEFAULT_GEMINI_API_KEY
+      recentEntries: []
     };
+    // Secure Supabase Edge Function AI Caller (No API key stored in GitHub!)
+    async function callGeminiWithFallback(_ignoredKey, payload) {
+      if (sbClient && sbClient.functions) {
+        const { data, error } = await sbClient.functions.invoke('gemini-proxy', {
+          body: { payload }
+        });
+        if (error) throw new Error(error.message || 'AI server error');
+        if (data && data.error) throw new Error(data.error);
+        return data;
+      }
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/gemini-proxy`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_ANON_KEY
+        },
+        body: JSON.stringify({ payload })
+      });
+      if (!res.ok) throw new Error('API Error ' + res.status);
+      return await res.json();
+    }
 
     let appState = (() => {
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        if (saved && typeof saved === 'object') {
-          return { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...saved };
-        }
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...JSON.parse(saved) };
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     })();
@@ -168,27 +187,6 @@
     let customerSearchQuery = '';
     let supplierSearchQuery = '';
     let currentStatementCtx = { id: '', mode: 'summary', from: '', to: '' };
-
-    // Auto-Fallback Gemini API Caller (switches model automatically if one is deprecated)
-    async function callGeminiWithFallback(apiKey, payload) {
-      let lastErr = null;
-      for (const model of GEMINI_MODELS) {
-        try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (res.ok) return await res.json();
-          lastErr = new Error('API Error ' + res.status);
-          if (res.status === 404 || res.status === 400 || res.status === 429) continue;
-          throw lastErr;
-        } catch (e) {
-          lastErr = e;
-        }
-      }
-      throw lastErr || new Error('AI unavailable');
-    }
 
     // Init Supabase Client
     try {
@@ -220,7 +218,7 @@
         : 'mb-3 px-4 py-2.5 rounded-2xl text-xs font-extrabold text-center border bg-emerald-950/80 border-emerald-700 text-emerald-200';
       el.classList.remove('hidden');
       clearTimeout(window._bannerTimer);
-      window._bannerTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+      window._bannerTimer = setTimeout(() => el.classList.add('hidden'), 4000);
     }
 
     function saveState() {
@@ -238,7 +236,7 @@
 
     // Supabase Cloud Sync
     async function pushStateToCloud(notify = true) {
-      if (!sbClient || !currentUser) return;
+      if (!sbClient || !currentUser) return false;
       try {
         const { error } = await sbClient
           .from('app_backups')
@@ -246,13 +244,16 @@
         if (error) throw error;
         updateSyncDot(true);
         if (notify) showBanner(appState.lang === 'ml' ? '☁️ ക്ലൗഡിലേക്ക് സേവ് ചെയ്തു!' : '☁️ Synced to Cloud!');
+        return true;
       } catch (e) {
+        updateSyncDot(false);
         if (notify) showBanner('Sync error: ' + (e.message || 'Check table'), true);
+        return false;
       }
     }
 
     async function pullStateFromCloud(notify = false) {
-      if (!sbClient || !currentUser) return;
+      if (!sbClient || !currentUser) return false;
       try {
         const { data, error } = await sbClient
           .from('app_backups')
@@ -269,21 +270,43 @@
           await pushStateToCloud(false);
         }
         updateSyncDot(true);
+        return true;
       } catch (e) {
         updateSyncDot(false);
+        if (notify) showBanner('Pull error: ' + (e.message || 'Offline'), true);
+        return false;
       }
     }
 
     async function syncNowBothWays() {
-      if (!currentUser) return showBanner('Please login first in Settings', true);
-      await pushStateToCloud(false);
-      await pullStateFromCloud(true);
+      const btn = document.getElementById('syncNowBtn');
+      if (!sbClient) return showBanner('Supabase client not loaded', true);
+      if (!currentUser) {
+        const { data } = await sbClient.auth.getSession();
+        if (data?.session?.user) {
+          currentUser = data.session.user;
+        } else {
+          return showBanner(appState.lang === 'ml' ? 'ആദ്യം Settings-ൽ Login ചെയ്യുക' : 'Please login first in Settings', true);
+        }
+      }
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Syncing...'; }
+      showBanner(appState.lang === 'ml' ? '🔄 ക്ലൗഡുമായി സിങ്ക് ചെയ്യുന്നു...' : '🔄 Syncing with Cloud...');
+      const pushed = await pushStateToCloud(false);
+      const pulled = await pullStateFromCloud(false);
+      if (btn) { btn.disabled = false; btn.textContent = '🔄 Sync Now'; }
+      if (pushed && pulled) {
+        showBanner(appState.lang === 'ml' ? '✅ സിങ്ക് പൂർത്തിയായി! (v' + APP_VERSION + ')' : '✅ Sync complete! (v' + APP_VERSION + ')');
+      } else {
+        showBanner(appState.lang === 'ml' ? '⚠️ സിങ്ക് പരാജയപ്പെട്ടു. ഇന്റർനെറ്റ് പരിശോധിക്കുക.' : '⚠️ Sync failed. Check internet/Supabase.', true);
+      }
+      renderAll();
     }
 
     function updateSyncDot(online) {
       const el = document.getElementById('syncDot');
       if (!el) return;
       el.textContent = online && currentUser ? '• Cloud Active' : '• Offline';
+      el.className = online && currentUser ? 'text-emerald-300' : 'text-amber-300';
     }
 
     async function cloudLogin() {
@@ -400,6 +423,8 @@
       const isMl = appState.lang === 'ml';
       document.body.classList.toggle('light-theme', appState.theme === 'light');
       document.getElementById('hdrShopName').textContent = appState.shopName || 'Maryam Grocery';
+      const vb = document.getElementById('hdrVersionBadge');
+      if (vb) vb.textContent = 'v' + APP_VERSION;
       document.getElementById('railBadge').textContent = getActiveRail();
       document.getElementById('langBtn').textContent = isMl ? 'EN' : 'മലയാളം';
       document.getElementById('lbl-home').textContent = isMl ? 'ഹോം' : 'Home';
@@ -682,7 +707,6 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle watermark
       ctx.save();
       ctx.translate(W / 2, H / 2);
       ctx.rotate(-0.3);
@@ -692,7 +716,6 @@
       ctx.fillText('EASY KANAKK', 0, 0);
       ctx.restore();
 
-      // Header bar
       ctx.fillStyle = '#10b981';
       ctx.beginPath();
       ctx.roundRect(28, 24, W - 56, 76, 18);
@@ -703,7 +726,6 @@
       ctx.font = '700 14px Inter, sans-serif';
       ctx.fillText(currentStatementCtx.mode === 'full' ? 'STATEMENT OF ACCOUNT' : 'BALANCE SUMMARY', W - 220, 62);
 
-      // Customer info
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 26px Inter, sans-serif';
       ctx.fillText(c.name, 40, 150);
@@ -752,7 +774,6 @@
         ctx.textAlign = 'left';
       }
 
-      // Standard compact footer branding
       ctx.strokeStyle = 'rgba(148,163,184,0.25)';
       ctx.beginPath(); ctx.moveTo(28, H - 46); ctx.lineTo(W - 28, H - 46); ctx.stroke();
       ctx.fillStyle = '#10b981';
@@ -926,17 +947,9 @@
       document.getElementById('billPreviewImg').src = dataUrl;
       document.getElementById('billScanPreview').classList.remove('hidden');
       const statusEl = document.getElementById('billScanStatus');
-      const apiKey = (appState.geminiApiKey || localStorage.getItem('ek_gemini_api_key') || DEFAULT_GEMINI_API_KEY || '').trim();
-      if (!apiKey) {
-        statusEl.textContent = appState.lang === 'ml'
-          ? '⚠️ Settings (കണക്ക്) -> AI Bill Scanner-ൽ Gemini API Key ആദ്യം ചേർക്കുക. അതുവരെ താഴെ മാനുവലായി നൽകാം.'
-          : '⚠️ Add your Gemini API Key in Settings -> AI Bill Scanner first. Or enter details below manually.';
-        document.getElementById('billScanForm').classList.remove('hidden');
-        return;
-      }
-      statusEl.textContent = '⏳ AI is reading the bill...';
+      statusEl.textContent = '⏳ AI ബിൽ വായിക്കുന്നു...';
       try {
-        const json = await callGeminiWithFallback(apiKey, {
+        const json = await callGeminiWithFallback('', {
           contents: [{
             role: 'user',
             parts: [
@@ -955,20 +968,12 @@
         document.getElementById('scanPaidAmt').value = Number(parsed.paidAmount || 0).toFixed(2);
         updateScanBalancePreview();
         statusEl.textContent = parsed.supplierName
-          ? '✅ Bill read! Verify and save.'
-          : '⚠️ Could not detect supplier name. Please check & enter below.';
+          ? '✅ ബിൽ വായിച്ചു! പരിശോധിച്ച് Save ചെയ്യുക.'
+          : '⚠️ പേര് വ്യക്തമായില്ല. താഴെ നൽകി Save ചെയ്യുക.';
       } catch (e) {
-        statusEl.textContent = '⚠️ Auto-read failed (' + (e.message || 'Check API Key') + '). Enter values below & save.';
+        statusEl.textContent = '⚠️ ബിൽ വായിക്കാനായില്ല. വിവരങ്ങൾ താഴെ നൽകി Save ചെയ്യുക.';
       }
       document.getElementById('billScanForm').classList.remove('hidden');
-    }
-
-    function saveGeminiApiKey() {
-      const k = document.getElementById('edGeminiKey')?.value?.trim() || '';
-      appState.geminiApiKey = k;
-      try { localStorage.setItem('ek_gemini_api_key', k); } catch (e) {}
-      saveState();
-      showBanner(k ? '✅ Gemini API Key saved!' : 'Gemini API Key cleared');
     }
 
     function confirmScannedSupplierBill() {
@@ -996,7 +1001,7 @@
       showBanner(`✅ ${sup.name} ledger updated!`);
     }
 
-    // SETTINGS TAB
+    // SETTINGS TAB (Clean, simple UI for shopkeepers — no technical API key box)
     function renderSettingsTab() {
       const isMl = appState.lang === 'ml';
       return `
@@ -1008,7 +1013,7 @@
           </div>
           ${currentUser ? `
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="syncNowBothWays()" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">🔄 Sync Now</button>
+              <button type="button" id="syncNowBtn" onclick="syncNowBothWays()" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">🔄 Sync Now</button>
               <button type="button" onclick="cloudLogout()" class="py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">Logout</button>
             </div>
           ` : `
@@ -1030,32 +1035,22 @@
           <button type="button" onclick="openEditShopModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold">✏️ Edit</button>
         </div>
 
-        <!-- AI Bill Scanner (Gemini API Key) -->
-        <div class="card p-4 space-y-2">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-extrabold text-indigo-400">🤖 AI Bill Scanner (Gemini API Key)</h2>
-            <span class="text-[10px] font-bold ${appState.geminiApiKey ? 'text-emerald-400' : 'text-amber-400'}">${appState.geminiApiKey ? 'Active' : 'Not Set'}</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <input id="edGeminiKey" type="password" value="${escapeHtml(appState.geminiApiKey || '')}" placeholder="AIzaSy..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-            <button type="button" onclick="saveGeminiApiKey()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">Save</button>
-          </div>
-          <div class="text-[10px] text-slate-400">aistudio.google.com-ൽ നിന്ന് ഫ്രീ API Key എടുത്ത് ഇവിടെ സേവ് ചെയ്യാം.</div>
-        </div>
-
         <!-- Special Items -->
         <div class="card p-4 space-y-2.5">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-extrabold text-amber-400">${isMl ? 'സ്പെഷ്യൽ ഐറ്റംസ് (Opening + Purch − Closing)' : 'Special Items (Day-End Closing)'}</h2>
             <button type="button" onclick="openAddSpecialModal()" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-black">+ Add</button>
           </div>
-          ${appState.specialItems.map(it => {
-            const sold = Math.max(0, Number(it.open || 0) + Number(it.purch || 0) - Number(it.close || 0));
+          ${(appState.specialItems || []).map(it => {
+            const openV = Number(it.open || 0);
+            const purchV = Number(it.purch || 0);
+            const closeV = Number(it.close || 0);
+            const sold = Math.max(0, openV + purchV - closeV);
             return `
               <div class="sub-card p-3 flex items-center justify-between">
                 <div>
-                  <div class="text-xs font-extrabold">${escapeHtml(it.name)}</div>
-                  <div class="text-[10px] text-slate-400">Open: ${it.open} • Purch: ${it.purch} • Close: ${it.close}</div>
+                  <div class="text-xs font-extrabold">${escapeHtml(it.name || 'Item')}</div>
+                  <div class="text-[10px] text-slate-400">Open: ${openV} • Purch: ${purchV} • Close: ${closeV}</div>
                 </div>
                 <div class="flex items-center gap-2">
                   <span class="text-xs font-black text-emerald-400">${fmt(sold)}</span>
@@ -1082,7 +1077,7 @@
         <div class="card p-4 flex items-center justify-between">
           <div>
             <div class="text-xs font-extrabold text-rose-400">🗑️ ${isMl ? 'ഡാറ്റ ക്ലിയർ ചെയ്യുക' : 'Clear All Data'}</div>
-            <div class="text-[10px] text-slate-400">v${APP_VERSION}</div>
+            <div class="text-[10px] text-slate-400 font-bold">App Version: v${APP_VERSION}</div>
           </div>
           <button type="button" onclick="openClearDataModal()" class="px-3 py-1.5 rounded-xl bg-rose-950 border border-rose-700 text-rose-300 text-xs font-bold">Clear</button>
         </div>
@@ -1116,27 +1111,22 @@
     function openEditSpecialModal(id) {
       const it = appState.specialItems.find(x => x.id === id);
       if (!it) return;
-      openModal('✏️ ' + it.name, `
+      openModal('✏️ ' + (it.name || 'Special Item'), `
         <div class="space-y-2.5 text-xs">
-          <div><label class="text-[10px] font-bold">Opening</label><input id="spOpen" type="number" value="${it.open}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-          <div><label class="text-[10px] font-bold">Purchase</label><input id="spPurch" type="number" value="${it.purch}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-          <div><label class="text-[10px] font-bold">Closing</label><input id="spClose" type="number" value="${it.close}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="text-[10px] font-bold">Opening</label><input id="spOpen" type="number" value="${Number(it.open || 0)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="text-[10px] font-bold">Purchase</label><input id="spPurch" type="number" value="${Number(it.purch || 0)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
+          <div><label class="text-[10px] font-bold">Closing</label><input id="spClose" type="number" value="${Number(it.close || 0)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
           <button type="button" onclick="saveSpecialItem('${escapeHtml(it.id)}')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">Save</button>
         </div>
       `);
     }
+
     // Gemini AI Audio Helper (Supports Malayalam, Manglish, English, Indian English)
     let _mediaRecorder = null;
     let _audioChunks = [];
     let _isRecordingVoice = false;
 
-    function getGeminiKey() {
-      return (appState.geminiApiKey || localStorage.getItem('ek_gemini_api_key') || DEFAULT_GEMINI_API_KEY || '').trim();
-    }
-
     async function callGeminiAudio(audioBlob, promptText) {
-      const apiKey = getGeminiKey();
-      if (!apiKey) throw new Error('Gemini API Key not set in Settings');
       const base64Audio = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onloadend = () => resolve(String(reader.result || '').split(',')[1] || '');
@@ -1144,21 +1134,15 @@
         reader.readAsDataURL(audioBlob);
       });
       const mimeType = audioBlob.type || 'audio/webm';
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            role: 'user',
-            parts: [
-              { text: promptText },
-              { inlineData: { mimeType, data: base64Audio } }
-            ]
-          }]
-        })
+      const json = await callGeminiWithFallback('', {
+        contents: [{
+          role: 'user',
+          parts: [
+            { text: promptText },
+            { inlineData: { mimeType, data: base64Audio } }
+          ]
+        }]
       });
-      if (!res.ok) throw new Error('AI API Error ' + res.status);
-      const json = await res.json();
       return (json?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
     }
 
@@ -1193,14 +1177,14 @@
             renderAll();
             showBanner('✅ ' + text);
           } catch (e) {
-            showBanner('AI Voice error: ' + (e.message || 'Check API Key'), true);
+            showBanner('ശബ്ദം വായിക്കാനായില്ല, വീണ്ടും ശ്രമിക്കുക.', true);
           }
         };
         _mediaRecorder.start();
         setTimeout(() => { if (_isRecordingVoice && _mediaRecorder && _mediaRecorder.state === 'recording') _mediaRecorder.stop(); }, 5000);
       } catch (e) {
         _isRecordingVoice = false;
-        showBanner('മൈക്ക് പെർമിഷൻ അനുവദിക്കുക (' + (e.message || 'Permission denied') + ')', true);
+        showBanner('മൈക്ക് പെർമിഷൻ അനുവദിക്കുക', true);
       }
     }
 
@@ -1244,7 +1228,7 @@
           _isRecordingVoice = false;
           stream.getTracks().forEach(t => t.stop());
           if (btn) btn.textContent = '🎤 സംസാരിക്കാൻ അമർത്തുക (Start AI Voice)';
-          if (status) status.textContent = '⏳ Gemini AI വായിക്കുന്നു...';
+          if (status) status.textContent = '⏳ AI വായിക്കുന്നു...';
           const blob = new Blob(_audioChunks, { type: _mediaRecorder.mimeType || 'audio/webm' });
           try {
             const prompt = 'Listen to this shopkeeper voice entry (Malayalam, Manglish, English, or Indian English). Return ONLY valid JSON: { "amount": 0, "note": "" }. Extract the numeric amount and a short description/note (including customer name if mentioned).';
@@ -1255,14 +1239,14 @@
             if (parsed.note) document.getElementById('quickSaleNote').value = parsed.note;
             if (status) status.textContent = '✅ വായിച്ചു! വിവരങ്ങൾ പരിശോധിച്ച് Save ചെയ്യൂ.';
           } catch (e) {
-            if (status) status.textContent = '⚠️ AI പിശക്: ' + (e.message || 'Check API Key');
+            if (status) status.textContent = '⚠️ ശബ്ദം വായിക്കാനായില്ല, വീണ്ടും ശ്രമിക്കുക.';
           }
         };
         _mediaRecorder.start();
         setTimeout(() => { if (_isRecordingVoice && _mediaRecorder && _mediaRecorder.state === 'recording') _mediaRecorder.stop(); }, 6000);
       } catch (e) {
         _isRecordingVoice = false;
-        showBanner('മൈക്ക് പെർമിഷൻ അനുവദിക്കുക (' + (e.message || 'Permission denied') + ')', true);
+        showBanner('മൈക്ക് പെർമിഷൻ അനുവദിക്കുക', true);
       }
     }
 

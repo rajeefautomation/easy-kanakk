@@ -536,9 +536,14 @@
             <button type="button" onclick="applyCustomerTx('${c.id}','credit')" class="py-3 rounded-2xl bg-rose-600 text-white font-extrabold">+ പറ്റ് (Credit)</button>
             <button type="button" onclick="applyCustomerTx('${c.id}','paid')" class="py-3 rounded-2xl bg-emerald-600 text-white font-extrabold">− കിട്ടി (Paid)</button>
           </div>
-          <button type="button" onclick="shareWhatsAppStatement('${c.id}')" class="w-full py-2.5 rounded-2xl bg-green-600 text-white font-extrabold">
-            📲 ${isMl ? 'WhatsApp Statement അയക്കുക (Auto-OB)' : 'Send WhatsApp Statement (Auto-OB)'}
-          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openStatementModal('${c.id}')" class="py-2.5 rounded-2xl bg-indigo-600 text-white font-extrabold">
+              🖼️ ${isMl ? 'ഇമേജ് സ്റ്റേറ്റ്‌മെന്റ്' : 'Image Statement'}
+            </button>
+            <button type="button" onclick="shareWhatsAppStatement('${c.id}')" class="py-2.5 rounded-2xl bg-green-600 text-white font-extrabold">
+              📲 ${isMl ? 'WhatsApp ടെക്സ്റ്റ്' : 'WhatsApp Text'}
+            </button>
+          </div>
           ${hist.length ? `
             <div class="pt-2 border-t border-slate-200">
               <div class="text-[10px] font-bold text-slate-500 mb-1">${isMl ? 'പഴയ എൻട്രികൾ (History)' : 'Recent History'}</div>
@@ -565,7 +570,15 @@
         appState.oldCreditCollectedToday = Number(appState.oldCreditCollectedToday || 0) + amt;
       }
       if (!Array.isArray(c.history)) c.history = [];
-      c.history.unshift({ type, amount: amt, note: desc, prevBal, newBal: c.balance, date: new Date().toLocaleDateString() });
+      c.history.unshift({
+        type,
+        amount: amt,
+        note: desc,
+        prevBal,
+        newBal: c.balance,
+        date: new Date().toLocaleDateString(),
+        isoDate: new Date().toISOString().slice(0, 10)
+      });
       appState.recentEntries.unshift({
         title: c.name,
         details: desc || (type === 'credit' ? 'Credit' : 'Old Credit Received'),
@@ -577,6 +590,270 @@
       closeModal();
       renderAll();
       showBanner('Entry saved! ✅');
+    }
+
+    // Colorful Image Statement Modal with Date Filter & Easy Kanakk Branding
+    function openStatementModal(id) {
+      const c = (appState.customers || []).find(x => x.id === id);
+      if (!c) return;
+      const isMl = appState.lang === 'ml';
+      const today = new Date().toISOString().slice(0, 10);
+      const firstOfMonth = today.slice(0, 8) + '01';
+      openModal(`🖼️ ${isMl ? 'സ്റ്റേറ്റ്‌മെന്റ് ഇമേജ്' : 'Statement Image'} • ${c.name}`, `
+        <div class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] font-bold text-slate-500">From Date</label>
+              <input id="stmtFrom" type="date" value="${firstOfMonth}" class="w-full px-2 py-2 rounded-xl border border-slate-200 font-bold" />
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-500">To Date</label>
+              <input id="stmtTo" type="date" value="${today}" class="w-full px-2 py-2 rounded-xl border border-slate-200 font-bold" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="generateStatementImage('${c.id}', 'summary')" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">
+              ✨ Summary Card
+            </button>
+            <button type="button" onclick="generateStatementImage('${c.id}', 'full')" class="py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">
+              📄 Full Statement
+            </button>
+          </div>
+          <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 p-1">
+            <canvas id="stmtCanvas" class="w-full h-auto rounded-xl"></canvas>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="downloadStatementImage('${c.name}')" class="py-2.5 rounded-2xl bg-slate-900 text-white font-extrabold">
+              📥 Download PNG
+            </button>
+            <button type="button" onclick="shareStatementImage('${c.name}')" class="py-2.5 rounded-2xl bg-green-600 text-white font-extrabold">
+              📲 Share Image
+            </button>
+          </div>
+        </div>
+      `);
+      generateStatementImage(c.id, 'summary');
+    }
+
+    function generateStatementImage(id, mode = 'summary') {
+      const c = (appState.customers || []).find(x => x.id === id);
+      const canvas = document.getElementById('stmtCanvas');
+      if (!c || !canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      const from = document.getElementById('stmtFrom')?.value || '';
+      const to = document.getElementById('stmtTo')?.value || '';
+      const rail = getActiveRail();
+      const shopName = appState.shopProfile?.name || 'Easy Kanakk Shop';
+      const shopSub = [appState.shopProfile?.city, appState.shopProfile?.country].filter(Boolean).join(', ');
+
+      const allHist = Array.isArray(c.history) ? c.history : [];
+      const filtered = allHist.filter(h => {
+        if (!h.isoDate) return true;
+        if (from && h.isoDate < from) return false;
+        if (to && h.isoDate > to) return false;
+        return true;
+      });
+
+      const rows = mode === 'full' ? filtered.slice(0, 14) : filtered.slice(0, 1);
+      const W = 720;
+      const H = mode === 'full' ? Math.max(660, 440 + rows.length * 46) : 580;
+      canvas.width = W;
+      canvas.height = H;
+
+      // Colorful Gradient Background
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#022c22');
+      bg.addColorStop(0.55, '#0f172a');
+      bg.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle Hologram Watermark in center
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.rotate(-0.35);
+      ctx.font = '900 72px Inter, sans-serif';
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.06)';
+      ctx.textAlign = 'center';
+      ctx.fillText('EASY KANAKK', 0, 0);
+      ctx.restore();
+
+      // Top Brand Header Bar
+      const hdr = ctx.createLinearGradient(32, 28, W - 32, 120);
+      hdr.addColorStop(0, '#10b981');
+      hdr.addColorStop(1, '#14b8a6');
+      ctx.fillStyle = hdr;
+      ctx.beginPath();
+      ctx.roundRect(32, 28, W - 64, 108, 22);
+      ctx.fill();
+
+      ctx.fillStyle = '#022c22';
+      ctx.font = '900 32px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(shopName, 58, 76);
+      ctx.font = '700 16px Inter, sans-serif';
+      ctx.fillStyle = '#064e3b';
+      ctx.fillText(shopSub || 'Verified Digital Credit Statement', 58, 108);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#022c22';
+      ctx.font = '800 16px Inter, sans-serif';
+      ctx.fillText(mode === 'full' ? 'STATEMENT OF ACCOUNT' : 'BALANCE SUMMARY', W - 58, 72);
+      ctx.font = '600 14px Inter, sans-serif';
+      ctx.fillText(new Date().toLocaleDateString(), W - 58, 102);
+
+      // Customer Card
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.beginPath();
+      ctx.roundRect(32, 156, W - 64, 124, 20);
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 13px Inter, sans-serif';
+      ctx.fillText('CUSTOMER', 58, 188);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '900 28px Inter, sans-serif';
+      ctx.fillText(c.name, 58, 224);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 15px Inter, sans-serif';
+      ctx.fillText(c.phone || `Period: ${from || 'Start'} to ${to || 'Today'}`, 58, 254);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fda4af';
+      ctx.font = '700 13px Inter, sans-serif';
+      ctx.fillText('TOTAL OUTSTANDING', W - 58, 188);
+      ctx.fillStyle = '#fb7185';
+      ctx.font = '900 34px Inter, sans-serif';
+      ctx.fillText(`${Number(c.balance || 0).toFixed(rail.decimals)} ${rail.currency}`, W - 58, 232);
+
+      // Transactions / Summary Section
+      let y = 312;
+      if (mode === 'summary') {
+        const last = filtered[0] || allHist[0];
+        const ob = last ? Number(last.prevBal || 0) : Number(c.balance || 0);
+        const lastAmt = last ? Number(last.amount || 0) : 0;
+
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.beginPath();
+        ctx.roundRect(32, y, W - 64, 138, 20);
+        ctx.fill();
+
+        const lines = [
+          ['Previous Balance (OB)', `${ob.toFixed(rail.decimals)} ${rail.currency}`, '#e2e8f0'],
+          [`Last Entry (${last ? (last.note || last.type) : '—'})`, `${lastAmt.toFixed(rail.decimals)} ${rail.currency}`, last?.type === 'paid' ? '#34d399' : '#fbbf24'],
+          ['Current Total Balance', `${Number(c.balance || 0).toFixed(rail.decimals)} ${rail.currency}`, '#fb7185']
+        ];
+        lines.forEach((ln, i) => {
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '600 18px Inter, sans-serif';
+          ctx.fillText(ln[0], 58, y + 40 + i * 38);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = ln[2];
+          ctx.font = '800 20px Inter, sans-serif';
+          ctx.fillText(ln[1], W - 58, y + 40 + i * 38);
+        });
+      } else {
+        ctx.fillStyle = 'rgba(16,185,129,0.2)';
+        ctx.beginPath();
+        ctx.roundRect(32, y, W - 64, 38, 10);
+        ctx.fill();
+        ctx.fillStyle = '#a7f3d0';
+        ctx.font = '800 14px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('DATE', 48, y + 24);
+        ctx.fillText('DESCRIPTION', 175, y + 24);
+        ctx.textAlign = 'right';
+        ctx.fillText('AMOUNT', W - 180, y + 24);
+        ctx.fillText('BALANCE', W - 48, y + 24);
+        y += 48;
+
+        if (!rows.length) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.textAlign = 'center';
+          ctx.font = '600 16px Inter, sans-serif';
+          ctx.fillText('No transactions in selected date range.', W / 2, y + 40);
+        } else {
+          rows.forEach((h, i) => {
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)';
+            ctx.fillRect(32, y, W - 64, 40);
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '600 14px Inter, sans-serif';
+            ctx.fillText(h.date || '', 48, y + 25);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillText(String(h.note || (h.type === 'paid' ? 'Paid' : 'Credit')).slice(0, 22), 175, y + 25);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = h.type === 'paid' ? '#34d399' : '#fb7185';
+            ctx.font = '800 14px Inter, sans-serif';
+            ctx.fillText(`${h.type === 'paid' ? '−' : '+'}${Number(h.amount || 0).toFixed(rail.decimals)}`, W - 180, y + 25);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillText(Number(h.newBal || 0).toFixed(rail.decimals), W - 48, y + 25);
+            y += 42;
+          });
+        }
+      }
+
+      // Easy Kanakk Branding / Hologram Footer (Organic Ad Space)
+      const fy = H - 86;
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+      ctx.beginPath();
+      ctx.roundRect(32, fy, W - 64, 62, 16);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // EK Logo Circle
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.arc(68, fy + 31, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#022c22';
+      ctx.textAlign = 'center';
+      ctx.font = '900 16px Inter, sans-serif';
+      ctx.fillText('EK', 68, fy + 37);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 16px Inter, sans-serif';
+      ctx.fillText('Powered by Easy Kanakk • ഈസി കണക്ക്', 102, fy + 27);
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = '600 12px Inter, sans-serif';
+      ctx.fillText('Smart Digital Credit & Daily Ledger for Shops', 102, fy + 46);
+    }
+
+    function downloadStatementImage(custName) {
+      const canvas = document.getElementById('stmtCanvas');
+      if (!canvas) return;
+      const a = document.createElement('a');
+      a.download = `EasyKanakk-Statement-${String(custName || 'Customer').replace(/\s+/g, '_')}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      showBanner('Statement image downloaded! 🖼️✅');
+    }
+
+    async function shareStatementImage(custName) {
+      const canvas = document.getElementById('stmtCanvas');
+      if (!canvas) return;
+      try {
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+        const file = new File([blob], `Statement-${custName}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'Easy Kanakk Credit Statement',
+            text: `Credit Statement for ${custName} • Powered by Easy Kanakk`
+          });
+        } else {
+          downloadStatementImage(custName);
+          showBanner('Image downloaded! Share it on WhatsApp 📲');
+        }
+      } catch (e) {
+        downloadStatementImage(custName);
+      }
     }
 
     function shareWhatsAppStatement(id) {

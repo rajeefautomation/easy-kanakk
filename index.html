@@ -114,7 +114,13 @@
       theme: 'dark',
       currency: 'QAR',
       shopProfile: { name: 'Maryam Grocery', city: 'Doha', country: 'Qatar', phone: '' },
-      cashAccounts: [],
+      cashAccounts: [
+        { id: 'acc-drawer', nameMl: 'ഡ്രോയർ ക്യാഷ്', nameEn: 'Drawer Cash', balance: 0 },
+        { id: 'acc-shelf', nameMl: 'ഷെൽഫ് ക്യാഷ്', nameEn: 'Shelf Cash', balance: 0 },
+        { id: 'acc-owner', nameMl: 'ഉടമയുടെ കൈവശം (Business)', nameEn: 'Owner Business Cash', balance: 0 }
+      ],
+      ownerWithdrawalsToday: 0,
+      oldCreditCollectedToday: 0,
       benefitPayToday: 0,
       customers: [],
       suppliers: [],
@@ -130,6 +136,9 @@
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         appState = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(saved));
+        if (!Array.isArray(appState.cashAccounts) || appState.cashAccounts.length === 0) {
+          appState.cashAccounts = JSON.parse(JSON.stringify(DEFAULT_STATE.cashAccounts));
+        }
       }
     } catch (e) {}
 
@@ -375,7 +384,52 @@
       showBanner('Shop profile updated! ✅');
     }
 
-    // Special Items
+    // Cash Accounts & Owner Withdrawal
+    function openEditCashAccountModal(id) {
+      const acc = (appState.cashAccounts || []).find(a => a.id === id);
+      if (!acc) return;
+      const isMl = appState.lang === 'ml';
+      openModal(`💵 ${isMl ? acc.nameMl : acc.nameEn}`, `
+        <div class="space-y-2.5 text-xs">
+          <div class="p-3 rounded-2xl bg-slate-100 font-bold">Current: ${fmt(acc.balance)}</div>
+          <input id="cashAccAmt" type="number" step="0.01" placeholder="Amount" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="cashAccNote" type="text" placeholder="Note / Description (Optional)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="applyCashAccountTx('${acc.id}','in')" class="py-3 rounded-2xl bg-emerald-600 text-white font-extrabold">+ Add Cash</button>
+            <button type="button" onclick="applyCashAccountTx('${acc.id}','out')" class="py-3 rounded-2xl bg-rose-600 text-white font-extrabold">− Expense / Out</button>
+          </div>
+          <button type="button" onclick="applyCashAccountTx('${acc.id}','withdraw')" class="w-full py-2.5 rounded-2xl bg-amber-500 text-slate-950 font-extrabold">👤 Owner Personal Withdrawal</button>
+        </div>
+      `);
+    }
+
+    function applyCashAccountTx(id, type) {
+      const acc = (appState.cashAccounts || []).find(a => a.id === id);
+      const amt = parseFloat(document.getElementById('cashAccAmt')?.value || '0') || 0;
+      const note = document.getElementById('cashAccNote')?.value?.trim() || '';
+      if (!acc || amt <= 0) return showBanner('Enter valid amount', true);
+      if (type === 'in') {
+        acc.balance = Number(acc.balance || 0) + amt;
+      } else if (type === 'withdraw') {
+        acc.balance = Math.max(0, Number(acc.balance || 0) - amt);
+        appState.ownerWithdrawalsToday = Number(appState.ownerWithdrawalsToday || 0) + amt;
+      } else {
+        acc.balance = Math.max(0, Number(acc.balance || 0) - amt);
+      }
+      appState.recentEntries.unshift({
+        title: type === 'withdraw' ? 'Owner Withdrawal' : acc.nameEn,
+        details: note || (type === 'in' ? 'Cash Added' : type === 'withdraw' ? 'Personal Withdrawal' : 'Cash Out / Expense'),
+        type: type === 'in' ? 'paid' : 'credit',
+        amount: amt,
+        date: new Date().toLocaleDateString()
+      });
+      saveState();
+      closeModal();
+      renderAll();
+      showBanner('Cash account updated! ✅');
+    }
+
+    // Special Items (Opening + Purchase - Closing)
     function openAddSpecialItemModal() {
       const isMl = appState.lang === 'ml';
       openModal(isMl ? '➕ പുതിയ സ്പെഷ്യൽ ഐറ്റം' : '➕ Add Special Item', `
@@ -442,12 +496,12 @@
       showBanner('Special item updated! ✅');
     }
 
-    // Customers & Credit
+    // Customers & Credit Book (with Description, Auto-OB WhatsApp Statement & History)
     function openAddCustomerModal() {
       openModal('➕ പുതിയ കസ്റ്റമർ / Add Customer', `
         <div class="space-y-2.5 text-xs">
           <input id="custName" placeholder="Name (e.g. Rashid)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="custPhone" placeholder="Phone (optional)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="custPhone" placeholder="WhatsApp Number (e.g. +974...)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
           <input id="custBal" type="number" step="0.01" placeholder="Opening Balance (OB)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
           <button type="button" onclick="saveNewCustomer()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">✅ Save Customer</button>
         </div>
@@ -458,7 +512,7 @@
       const name = document.getElementById('custName')?.value?.trim();
       if (!name) return showBanner('Enter customer name', true);
       const bal = parseFloat(document.getElementById('custBal')?.value || '0') || 0;
-      appState.customers.push({ id: 'c-' + Date.now(), name, phone: document.getElementById('custPhone')?.value?.trim() || '', balance: bal });
+      appState.customers.push({ id: 'c-' + Date.now(), name, phone: document.getElementById('custPhone')?.value?.trim() || '', balance: bal, history: [] });
       saveState();
       closeModal();
       renderAll();
@@ -468,14 +522,34 @@
     function openCustomerTxModal(id) {
       const c = (appState.customers || []).find(x => x.id === id);
       if (!c) return;
+      const isMl = appState.lang === 'ml';
+      const hist = (c.history || []).slice(0, 5);
       openModal(`📖 ${c.name}`, `
         <div class="space-y-2.5 text-xs">
-          <div class="p-3 rounded-2xl bg-slate-100 font-bold">Balance: <span class="text-rose-600">${fmt(c.balance)}</span></div>
-          <input id="txAmt" type="number" step="0.01" placeholder="Amount" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <div class="p-3 rounded-2xl bg-slate-100 font-bold flex items-center justify-between">
+            <span>Balance:</span>
+            <span class="text-rose-600 text-sm font-black">${fmt(c.balance)}</span>
+          </div>
+          <input id="txAmt" type="number" step="0.01" placeholder="Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="txDesc" type="text" placeholder="${isMl ? 'വിവരണം / Note (ഉദാ: പാൽ, ബ്രെഡ്)' : 'Description / Note (e.g. Milk, Bread)'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
           <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="applyCustomerTx('${c.id}','credit')" class="py-3 rounded-2xl bg-rose-600 text-white font-extrabold">+ പറ്റ് (Credit)</button>
             <button type="button" onclick="applyCustomerTx('${c.id}','paid')" class="py-3 rounded-2xl bg-emerald-600 text-white font-extrabold">− കിട്ടി (Paid)</button>
           </div>
+          <button type="button" onclick="shareWhatsAppStatement('${c.id}')" class="w-full py-2.5 rounded-2xl bg-green-600 text-white font-extrabold">
+            📲 ${isMl ? 'WhatsApp Statement അയക്കുക (Auto-OB)' : 'Send WhatsApp Statement (Auto-OB)'}
+          </button>
+          ${hist.length ? `
+            <div class="pt-2 border-t border-slate-200">
+              <div class="text-[10px] font-bold text-slate-500 mb-1">${isMl ? 'പഴയ എൻട്രികൾ (History)' : 'Recent History'}</div>
+              <div class="space-y-1 max-h-28 overflow-y-auto">
+                ${hist.map(h => `
+                  <div class="flex justify-between text-[11px] bg-slate-50 px-2 py-1 rounded-lg">
+                    <span>${h.note || (h.type === 'credit' ? 'Credit' : 'Paid')} • ${h.date}</span>
+                    <span class="font-bold ${h.type === 'paid' ? 'text-emerald-600' : 'text-rose-600'}">${h.type === 'paid' ? '−' : '+'}${h.amount}</span>
+                  </div>`).join('')}
+              </div>
+            </div>` : ''}
         </div>
       `);
     }
@@ -483,13 +557,90 @@
     function applyCustomerTx(id, type) {
       const c = (appState.customers || []).find(x => x.id === id);
       const amt = parseFloat(document.getElementById('txAmt')?.value || '0') || 0;
+      const desc = document.getElementById('txDesc')?.value?.trim() || '';
       if (!c || amt <= 0) return showBanner('Enter valid amount', true);
-      c.balance = type === 'credit' ? Number(c.balance || 0) + amt : Math.max(0, Number(c.balance || 0) - amt);
-      appState.recentEntries.unshift({ title: c.name, details: type === 'credit' ? 'Credit' : 'Received', type, amount: amt, date: new Date().toLocaleDateString() });
+      const prevBal = Number(c.balance || 0);
+      c.balance = type === 'credit' ? prevBal + amt : Math.max(0, prevBal - amt);
+      if (type === 'paid') {
+        appState.oldCreditCollectedToday = Number(appState.oldCreditCollectedToday || 0) + amt;
+      }
+      if (!Array.isArray(c.history)) c.history = [];
+      c.history.unshift({ type, amount: amt, note: desc, prevBal, newBal: c.balance, date: new Date().toLocaleDateString() });
+      appState.recentEntries.unshift({
+        title: c.name,
+        details: desc || (type === 'credit' ? 'Credit' : 'Old Credit Received'),
+        type,
+        amount: amt,
+        date: new Date().toLocaleDateString()
+      });
       saveState();
       closeModal();
       renderAll();
       showBanner('Entry saved! ✅');
+    }
+
+    function shareWhatsAppStatement(id) {
+      const c = (appState.customers || []).find(x => x.id === id);
+      if (!c) return;
+      const shop = appState.shopProfile?.name || 'Easy Kanakk Shop';
+      const last = (c.history || [])[0];
+      const prevBal = last ? last.prevBal : c.balance;
+      const curAmt = last ? last.amount : 0;
+      const text = `*${shop}*\nCustomer Credit Statement • ${c.name}\n\nPrevious Balance (OB): ${Number(prevBal || 0).toFixed(2)} ${appState.currency}\nLast Entry (${last ? last.note || last.type : '—'}): ${Number(curAmt || 0).toFixed(2)} ${appState.currency}\n*Total Outstanding: ${Number(c.balance || 0).toFixed(2)} ${appState.currency}*\n\nThank you for shopping with us!`;
+      const phone = String(c.phone || '').replace(/[^\d]/g, '');
+      const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(url, '_blank');
+    }
+
+    // Suppliers Ledger
+    function openAddSupplierModal() {
+      openModal('➕ പുതിയ സപ്ലയർ / Add Supplier', `
+        <div class="space-y-2.5 text-xs">
+          <input id="supName" placeholder="Supplier Name" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="supPhone" placeholder="Phone (optional)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="supBal" type="number" step="0.01" placeholder="Opening Balance Due" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <button type="button" onclick="saveNewSupplier()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">✅ Save Supplier</button>
+        </div>
+      `);
+    }
+
+    function saveNewSupplier() {
+      const name = document.getElementById('supName')?.value?.trim();
+      if (!name) return showBanner('Enter supplier name', true);
+      appState.suppliers.push({ id: 'sup-' + Date.now(), name, phone: document.getElementById('supPhone')?.value?.trim() || '', balance: parseFloat(document.getElementById('supBal')?.value || '0') || 0 });
+      saveState();
+      closeModal();
+      renderAll();
+      showBanner('Supplier added! ✅');
+    }
+
+    function openSupplierTxModal(id) {
+      const s = (appState.suppliers || []).find(x => x.id === id);
+      if (!s) return;
+      openModal(`📄 ${s.name}`, `
+        <div class="space-y-2.5 text-xs">
+          <div class="p-3 rounded-2xl bg-slate-100 font-bold">Payable Balance: <span class="text-amber-600">${fmt(s.balance)}</span></div>
+          <input id="supTxAmt" type="number" step="0.01" placeholder="Amount" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="supTxNote" type="text" placeholder="Invoice No / Note" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="applySupplierTx('${s.id}','bill')" class="py-3 rounded-2xl bg-amber-500 text-slate-950 font-extrabold">+ ബിൽ (Bill)</button>
+            <button type="button" onclick="applySupplierTx('${s.id}','pay')" class="py-3 rounded-2xl bg-emerald-600 text-white font-extrabold">− കൊടുത്തു (Paid)</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function applySupplierTx(id, type) {
+      const s = (appState.suppliers || []).find(x => x.id === id);
+      const amt = parseFloat(document.getElementById('supTxAmt')?.value || '0') || 0;
+      const note = document.getElementById('supTxNote')?.value?.trim() || '';
+      if (!s || amt <= 0) return showBanner('Enter valid amount', true);
+      s.balance = type === 'bill' ? Number(s.balance || 0) + amt : Math.max(0, Number(s.balance || 0) - amt);
+      appState.recentEntries.unshift({ title: s.name, details: note || (type === 'bill' ? 'Supplier Bill' : 'Supplier Payment'), type: type === 'bill' ? 'credit' : 'paid', amount: amt, date: new Date().toLocaleDateString() });
+      saveState();
+      closeModal();
+      renderAll();
+      showBanner('Supplier entry saved! ✅');
     }
 
     // Voice Entry Modal
@@ -531,10 +682,13 @@
       const name = raw.replace(amtMatch[0], '').replace(/പറ്റ്|credit|റിയാൽ|qar|bhd/gi, '').trim() || 'Customer';
       let cust = (appState.customers || []).find(x => x.name.toLowerCase() === name.toLowerCase());
       if (!cust) {
-        cust = { id: 'c-' + Date.now(), name, phone: '', balance: 0 };
+        cust = { id: 'c-' + Date.now(), name, phone: '', balance: 0, history: [] };
         appState.customers.push(cust);
       }
-      cust.balance = Number(cust.balance || 0) + amt;
+      const prevBal = Number(cust.balance || 0);
+      cust.balance = prevBal + amt;
+      if (!Array.isArray(cust.history)) cust.history = [];
+      cust.history.unshift({ type: 'credit', amount: amt, note: 'Voice Entry', prevBal, newBal: cust.balance, date: new Date().toLocaleDateString() });
       appState.recentEntries.unshift({ title: cust.name, details: 'Voice Credit', type: 'credit', amount: amt, date: new Date().toLocaleDateString() });
       saveState();
       closeModal();
@@ -550,8 +704,10 @@
       openModal('📊 Auto Daily Sheet', `
         <div class="space-y-2 text-xs">
           <div class="flex justify-between p-3 rounded-xl bg-slate-100 font-bold"><span>Total Credit (പറ്റ്)</span><span>${fmt(totalCredit)}</span></div>
+          <div class="flex justify-between p-3 rounded-xl bg-emerald-50 font-bold text-emerald-700"><span>Old Credit Collected Today</span><span>${fmt(appState.oldCreditCollectedToday || 0)}</span></div>
           <div class="flex justify-between p-3 rounded-xl bg-slate-100 font-bold"><span>Cash Accounts</span><span>${fmt(totalCash)}</span></div>
-          <div class="flex justify-between p-3 rounded-xl bg-emerald-50 font-bold text-emerald-700"><span>Special Items Sold</span><span>${fmt(totalSpecial)}</span></div>
+          <div class="flex justify-between p-3 rounded-xl bg-amber-50 font-bold text-amber-700"><span>Owner Withdrawals Today</span><span>${fmt(appState.ownerWithdrawalsToday || 0)}</span></div>
+          <div class="flex justify-between p-3 rounded-xl bg-indigo-50 font-bold text-indigo-700"><span>Special Items Sold</span><span>${fmt(totalSpecial)}</span></div>
         </div>
       `);
     }
@@ -602,6 +758,10 @@
         rows.push(['Name', 'Phone', `Balance (${appState.currency})`]);
         (appState.customers || []).forEach(c => rows.push([c.name, c.phone || '', Number(c.balance || 0)]));
         rows.push([]);
+        rows.push(['--- SUPPLIERS ---']);
+        rows.push(['Name', 'Phone', `Payable (${appState.currency})`]);
+        (appState.suppliers || []).forEach(s => rows.push([s.name, s.phone || '', Number(s.balance || 0)]));
+        rows.push([]);
         rows.push(['--- SPECIAL ITEMS ---']);
         rows.push(['Item', 'Opening', 'Purchase', 'Closing', `Sold (${appState.currency})`]);
         (appState.specialItems || []).forEach(sp => {
@@ -649,11 +809,23 @@
             <p class="text-[10px] text-slate-400 mt-1">${(appState.customers || []).length} ${isMl ? 'കസ്റ്റമർമാർ' : 'Customers'}</p>
           </section>
           <section class="glass-card rounded-3xl p-4">
-            <p class="text-[11px] font-bold text-slate-400">${isMl ? 'ക്യാഷ് അക്കൗണ്ട്സ്' : 'Cash Accounts'}</p>
+            <p class="text-[11px] font-bold text-slate-400">${isMl ? 'ആകെ ക്യാഷ് ബാലൻസ്' : 'Total Cash Balance'}</p>
             <div class="text-2xl font-black mt-1">${fmt(totalCash)}</div>
             <button type="button" onclick="openDailyClosingModal()" class="mt-2 text-[11px] font-extrabold text-amber-400">📊 ${isMl ? 'ഇന്നത്തെ റിപ്പോർട്ട് കാണുക →' : 'View Daily Sheet →'}</button>
           </section>
         </div>
+
+        <section class="glass-card rounded-3xl p-4 mt-3">
+          <h2 class="text-xs font-extrabold mb-2">${isMl ? '💵 ക്യാഷ് അക്കൗണ്ട്സ്' : '💵 Cash Accounts'}</h2>
+          <div class="space-y-2 md:grid md:grid-cols-3 md:gap-2 md:space-y-0">
+            ${(appState.cashAccounts || []).map(acc => `
+              <button type="button" onclick="openEditCashAccountModal('${acc.id}')" class="w-full text-left bg-slate-900/50 rounded-2xl p-2.5 border border-white/5 flex md:flex-col justify-between">
+                <span class="text-[11px] font-bold text-slate-300">${isMl ? acc.nameMl : acc.nameEn}</span>
+                <span class="text-xs font-black text-emerald-400 mt-0.5">${fmt(acc.balance)}</span>
+              </button>`).join('')}
+          </div>
+        </section>
+
         <section class="glass-card rounded-3xl p-4 mt-3">
           <h2 class="text-xs font-extrabold mb-2">${isMl ? '📜 അവസാന എൻട്രികൾ' : '📜 Recent Entries'}</h2>
           ${(appState.recentEntries || []).length === 0
@@ -674,7 +846,7 @@
           <h2 class="text-sm font-extrabold">${isMl ? '📖 പറ്റ് ബുക്ക്' : '📖 Credit Book'}</h2>
           <button type="button" onclick="openAddCustomerModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">+ Add</button>
         </div>
-        <div class="space-y-2">
+        <div class="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0">
           ${(appState.customers || []).length === 0
             ? `<div class="glass-card rounded-3xl p-4 text-xs text-slate-400">${isMl ? 'കസ്റ്റമർമാരെ ചേർക്കാൻ + Add അമർത്തുക.' : 'Tap + Add to create a customer.'}</div>`
             : (appState.customers || []).map(c => `
@@ -689,8 +861,18 @@
     function renderSuppliersTab() {
       const isMl = appState.lang === 'ml';
       return `
-        <div class="glass-card rounded-3xl p-4 text-xs text-slate-400">
-          ${isMl ? 'സപ്ലയർ ബില്ലുകൾ ഇവിടെ ഉടൻ ചേർക്കാം.' : 'Supplier ledger ready for entries.'}
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-extrabold">${isMl ? '📄 സപ്ലയർ ബില്ലുകൾ' : '📄 Supplier Ledger'}</h2>
+          <button type="button" onclick="openAddSupplierModal()" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">+ Add</button>
+        </div>
+        <div class="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0">
+          ${(appState.suppliers || []).length === 0
+            ? `<div class="glass-card rounded-3xl p-4 text-xs text-slate-400">${isMl ? 'സപ്ലയറെ ചേർക്കാൻ + Add അമർത്തുക.' : 'Tap + Add to create a supplier.'}</div>`
+            : (appState.suppliers || []).map(s => `
+                <div onclick="openSupplierTxModal('${s.id}')" class="glass-card rounded-2xl p-3 flex items-center justify-between cursor-pointer">
+                  <div><div class="text-xs font-extrabold">${s.name}</div><div class="text-[10px] text-slate-400">${s.phone || ''}</div></div>
+                  <div class="text-xs font-black text-amber-400">${fmt(s.balance)}</div>
+                </div>`).join('')}
         </div>
       `;
     }
@@ -804,7 +986,6 @@
           }
         } catch (e) {}
       }
-      // Auto-sync when switching back to this tab/app
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && sbClient && currentUser) {
           pullStateFromCloud(true);

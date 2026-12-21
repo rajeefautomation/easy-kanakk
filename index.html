@@ -66,7 +66,7 @@
           <div id="hdrShopName" class="font-extrabold text-sm sm:text-base leading-tight">Maryam Grocery</div>
           <div class="text-[10px] font-bold tracking-wider text-emerald-400 uppercase flex items-center gap-1.5">
             <span>Easy Kanakk</span>
-            <span id="hdrVersionBadge" class="px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-600/40">v1.0.11</span>
+            <span id="hdrVersionBadge" class="px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-600/40">v1.0.12</span>
             <span id="syncDot">• Offline</span>
           </div>
         </div>
@@ -130,7 +130,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.11';
+    const APP_VERSION = '1.0.12';
     const STORAGE_KEY = 'easy_kanakk_clean_v1';
     const SUPABASE_URL = 'https://ghviaimzopuznwwgegzj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_j6X4rIfEDGC7wExcyyUGGQ_BTfPjKhK';
@@ -186,7 +186,7 @@
     let privacyHidden = false;
     let customerSearchQuery = '';
     let supplierSearchQuery = '';
-    let currentStatementCtx = { id: '', mode: 'summary', from: '', to: '' };
+    let currentStatementCtx = { id: '', entityType: 'customer', mode: 'summary', from: '', to: '' };
 
     // Init Supabase Client
     try {
@@ -584,87 +584,23 @@
       saveState();
       closeModal();
       renderAll();
-      showBanner('Customer added! ✅');
-    }
-
-    function openCustomerModal(id, fromFilter = '', toFilter = '') {
-      const c = appState.customers.find(x => x.id === id);
-      if (!c) return;
-      const isMl = appState.lang === 'ml';
-      const hist = (c.history || []).filter(h => {
-        const dIso = h.isoDate || toIsoDateStr(h.date);
-        if (fromFilter && dIso && dIso < fromFilter) return false;
-        if (toFilter && dIso && dIso > toFilter) return false;
-        return true;
-      });
-      openModal('📖 ' + c.name, `
-        <div class="space-y-3 text-xs">
-          <div class="p-3 rounded-2xl bg-slate-100 flex items-center justify-between">
-            <span class="font-bold text-slate-600">Balance:</span>
-            <span class="text-base font-black text-rose-600">${fmt(c.balance)}</span>
-          </div>
-          <input id="custTxAmt" type="number" step="0.01" placeholder="Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="custTxNote" type="text" placeholder="${isMl ? 'വിവരണം / Note (ഉദാ: പാൽ, ബ്രെഡ്)' : 'Description / Note'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="applyCustomerTx('${escapeHtml(c.id)}','credit')" class="py-2.5 rounded-xl bg-rose-600 text-white font-extrabold">+ ${isMl ? 'പറ്റ് (Credit)' : 'Credit'}</button>
-            <button type="button" onclick="applyCustomerTx('${escapeHtml(c.id)}','paid')" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">− ${isMl ? 'കിട്ടി (Paid)' : 'Paid'}</button>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="openStatementImageModal('${escapeHtml(c.id)}','summary')" class="py-2 rounded-xl bg-indigo-600 text-white font-bold">🖼️ ${isMl ? 'ഇമേജ് സ്റ്റേറ്റ്‌മെന്റ്' : 'Image Statement'}</button>
-            <button type="button" onclick="shareWhatsAppText('${escapeHtml(c.id)}')" class="py-2 rounded-xl bg-green-600 text-white font-bold">📲 WhatsApp</button>
-          </div>
-          <div class="pt-2 border-t border-slate-200 space-y-2">
-            <div class="font-bold text-slate-600">${isMl ? 'പഴയ എൻട്രികൾ (Date Filter)' : 'History (Date Filter)'}</div>
-            <div class="grid grid-cols-2 gap-2">
-              <input type="date" value="${escapeHtml(fromFilter)}" onchange="openCustomerModal('${escapeHtml(c.id)}', this.value, '${escapeHtml(toFilter)}')" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
-              <input type="date" value="${escapeHtml(toFilter)}" onchange="openCustomerModal('${escapeHtml(c.id)}', '${escapeHtml(fromFilter)}', this.value)" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
-            </div>
-            <div class="max-h-40 overflow-y-auto space-y-1.5">
-              ${hist.length ? hist.map(h => `
-                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between">
-                  <div>
-                    <div class="font-bold text-[11px]">${escapeHtml(h.note || h.type)}</div>
-                    <div class="text-[10px] text-slate-500">${escapeHtml(h.date || '')}</div>
-                  </div>
-                  <div class="font-black ${h.type === 'credit' ? 'text-rose-600' : 'text-emerald-600'}">${h.type === 'credit' ? '+' : '-'}${Number(h.amount || 0).toFixed(2)}</div>
-                </div>
-              `).join('') : `<div class="text-center text-slate-400 py-2">No entries</div>`}
-            </div>
-          </div>
-        </div>
-      `);
-    }
-
-    function applyCustomerTx(id, type) {
-      const c = appState.customers.find(x => x.id === id);
-      const amt = parseFloat(document.getElementById('custTxAmt')?.value || '0') || 0;
-      const note = document.getElementById('custTxNote')?.value?.trim() || '';
-      if (!c || amt <= 0) return showBanner('Enter valid amount', true);
-      const prev = Number(c.balance || 0);
-      c.balance = type === 'credit' ? prev + amt : Math.max(0, prev - amt);
-      if (type === 'paid') appState.todayOldCreditCollected = Number(appState.todayOldCreditCollected || 0) + amt;
-      const now = new Date();
-      c.history = c.history || [];
-      c.history.unshift({ type, amount: amt, note, prevBalance: prev, newBalance: c.balance, date: now.toLocaleDateString('en-GB'), isoDate: now.toISOString().slice(0, 10) });
-      appState.recentEntries.unshift({ title: c.name, details: note || type, type, amount: amt, date: now.toLocaleDateString('en-GB') });
-      saveState();
-      closeModal();
-      renderAll();
       showBanner('Entry saved! ✅');
     }
 
-    function shareWhatsAppText(id) {
-      const c = appState.customers.find(x => x.id === id);
+    function shareWhatsAppText(id, entityType = 'customer') {
+      const list = entityType === 'supplier' ? appState.suppliers : appState.customers;
+      const c = (list || []).find(x => x.id === id);
       if (!c) return;
       const last = (c.history || [])[0];
-      const msg = `*${appState.shopName}*\nCustomer: ${c.name}\nPrevious Balance (OB): ${Number(last ? last.prevBalance : c.balance).toFixed(2)} ${appState.currency}\n${last ? `Last Entry (${last.type}): ${Number(last.amount).toFixed(2)} ${appState.currency}\n` : ''}*Total Outstanding: ${Number(c.balance).toFixed(2)} ${appState.currency}*`;
+      const roleLbl = entityType === 'supplier' ? 'Supplier' : 'Customer';
+      const msg = `*${appState.shopName}*\n${roleLbl}: ${c.name}\nPrevious Balance (OB): ${Number(last ? last.prevBalance : c.balance).toFixed(2)} ${appState.currency}\n${last ? `Last Entry (${last.type}): ${Number(last.amount).toFixed(2)} ${appState.currency}\n` : ''}*Total Outstanding: ${Number(c.balance).toFixed(2)} ${appState.currency}*`;
       window.open('https://wa.me/' + (c.phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(msg), '_blank');
     }
 
-    // Standard Colorful Image Statement Generator (Clean small footer)
-    function openStatementImageModal(id, mode = 'summary') {
-      currentStatementCtx = { id, mode, from: '', to: '' };
-      openModal('🖼️ Statement Image', `
+    // Standard Colorful Image Statement Generator (Supports both Customer & Supplier)
+    function openStatementImageModal(id, mode = 'summary', entityType = 'customer') {
+      currentStatementCtx = { id, entityType, mode, from: '', to: '' };
+      openModal(entityType === 'supplier' ? '🖼️ Supplier Statement' : '🖼️ Statement Image', `
         <div class="space-y-2.5 text-xs">
           <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="currentStatementCtx.mode='summary';drawStatementCanvas()" class="py-1.5 rounded-lg bg-slate-800 text-white font-bold">Summary</button>
@@ -686,7 +622,8 @@
 
     function drawStatementCanvas() {
       const canvas = document.getElementById('stmtCanvas');
-      const c = appState.customers.find(x => x.id === currentStatementCtx.id);
+      const list = currentStatementCtx.entityType === 'supplier' ? appState.suppliers : appState.customers;
+      const c = (list || []).find(x => x.id === currentStatementCtx.id);
       if (!canvas || !c) return;
       const ctx = canvas.getContext('2d');
       const rows = (c.history || []).filter(h => {
@@ -702,7 +639,7 @@
       canvas.height = H;
 
       const grad = ctx.createLinearGradient(0, 0, W, H);
-      grad.addColorStop(0, '#071c15');
+      grad.addColorStop(0, currentStatementCtx.entityType === 'supplier' ? '#1c1507' : '#071c15');
       grad.addColorStop(1, '#0d1527');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
@@ -716,11 +653,11 @@
       ctx.fillText('EASY KANAKK', 0, 0);
       ctx.restore();
 
-      ctx.fillStyle = '#10b981';
+      ctx.fillStyle = currentStatementCtx.entityType === 'supplier' ? '#f59e0b' : '#10b981';
       ctx.beginPath();
       ctx.roundRect(28, 24, W - 56, 76, 18);
       ctx.fill();
-      ctx.fillStyle = '#052e1e';
+      ctx.fillStyle = '#0f172a';
       ctx.font = '900 28px Inter, sans-serif';
       ctx.fillText(appState.shopName || 'Maryam Grocery', 48, 62);
       ctx.font = '700 14px Inter, sans-serif';
@@ -731,8 +668,8 @@
       ctx.fillText(c.name, 40, 150);
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 15px Inter, sans-serif';
-      ctx.fillText(c.phone || '', 40, 174);
-      ctx.fillStyle = '#fb7185';
+      ctx.fillText(c.phone || (currentStatementCtx.entityType === 'supplier' ? 'Supplier' : ''), 40, 174);
+      ctx.fillStyle = currentStatementCtx.entityType === 'supplier' ? '#fbbf24' : '#fb7185';
       ctx.font = '900 32px Inter, sans-serif';
       ctx.textAlign = 'right';
       ctx.fillText(Number(c.balance || 0).toFixed(2) + ' ' + appState.currency, W - 40, 158);
@@ -750,10 +687,11 @@
           ctx.font = '600 14px Inter, sans-serif';
           ctx.fillText(String(r.date || ''), 40, y);
           ctx.fillText(String(r.note || '-').slice(0, 28), 165, y);
-          ctx.fillStyle = r.type === 'credit' ? '#fb7185' : '#34d399';
+          const isAdd = r.type === 'credit' || r.type === 'bill';
+          ctx.fillStyle = isAdd ? '#fb7185' : '#34d399';
           ctx.fillText(String(r.type || '').toUpperCase(), 470, y);
           ctx.textAlign = 'right';
-          ctx.fillText((r.type === 'credit' ? '+' : '-') + Number(r.amount || 0).toFixed(2), W - 40, y);
+          ctx.fillText((isAdd ? '+' : '-') + Number(r.amount || 0).toFixed(2), W - 40, y);
           ctx.textAlign = 'left';
           y += 34;
         });
@@ -861,7 +799,8 @@
         id: 'sup-' + Date.now(),
         name,
         phone: document.getElementById('newSupPhone')?.value?.trim() || '',
-        balance: parseFloat(document.getElementById('newSupBal')?.value || '0') || 0
+        balance: parseFloat(document.getElementById('newSupBal')?.value || '0') || 0,
+        history: []
       });
       saveState();
       closeModal();
@@ -869,17 +808,52 @@
       showBanner('Supplier added! ✅');
     }
 
-    function openSupplierModal(id) {
+    function openSupplierModal(id, fromFilter = '', toFilter = '') {
       const s = appState.suppliers.find(x => x.id === id);
       if (!s) return;
+      const isMl = appState.lang === 'ml';
+      const hist = (s.history || []).filter(h => {
+        const dIso = h.isoDate || toIsoDateStr(h.date);
+        if (fromFilter && dIso && dIso < fromFilter) return false;
+        if (toFilter && dIso && dIso > toFilter) return false;
+        return true;
+      });
       openModal('📄 ' + s.name, `
-        <div class="space-y-2.5 text-xs">
-          <div class="p-3 rounded-2xl bg-amber-50 flex justify-between"><span class="font-bold">Balance Due:</span><span class="font-black text-amber-700">${fmt(s.balance)}</span></div>
+        <div class="space-y-3 text-xs">
+          <div class="p-3 rounded-2xl bg-amber-50 flex justify-between">
+            <span class="font-bold">Balance Due:</span>
+            <span class="font-black text-amber-700">${fmt(s.balance)}</span>
+          </div>
           <input id="supTxAmt" type="number" step="0.01" placeholder="Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
           <input id="supTxNote" type="text" placeholder="Invoice / Note" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <button type="button" id="supVoiceBtn" onclick="startFieldVoiceFill('supTxAmt', 'supTxNote', 'supVoiceBtn')" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center gap-2">
+            🎤 ${isMl ? 'മലയാളത്തിൽ സംസാരിച്ച് ചേർക്കുക' : 'Speak Amount & Note'}
+          </button>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="applySupplierTx('${escapeHtml(s.id)}','bill')" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold">+ Add Bill</button>
             <button type="button" onclick="applySupplierTx('${escapeHtml(s.id)}','paid')" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">− Paid Cash</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openStatementImageModal('${escapeHtml(s.id)}','summary','supplier')" class="py-2 rounded-xl bg-indigo-600 text-white font-bold">🖼️ ${isMl ? 'ഇമേജ് സ്റ്റേറ്റ്‌മെന്റ്' : 'Image Statement'}</button>
+            <button type="button" onclick="shareWhatsAppText('${escapeHtml(s.id)}','supplier')" class="py-2 rounded-xl bg-green-600 text-white font-bold">📲 WhatsApp</button>
+          </div>
+          <div class="pt-2 border-t border-slate-200 space-y-2">
+            <div class="font-bold text-slate-600">${isMl ? 'പഴയ എൻട്രികൾ (Date Filter)' : 'History (Date Filter)'}</div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="date" value="${escapeHtml(fromFilter)}" onchange="openSupplierModal('${escapeHtml(s.id)}', this.value, '${escapeHtml(toFilter)}')" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
+              <input type="date" value="${escapeHtml(toFilter)}" onchange="openSupplierModal('${escapeHtml(s.id)}', '${escapeHtml(fromFilter)}', this.value)" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
+            </div>
+            <div class="max-h-40 overflow-y-auto space-y-1.5">
+              ${hist.length ? hist.map(h => `
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <div class="font-bold text-[11px]">${escapeHtml(h.note || h.type)}</div>
+                    <div class="text-[10px] text-slate-500">${escapeHtml(h.date || '')}</div>
+                  </div>
+                  <div class="font-black ${h.type === 'bill' ? 'text-rose-600' : 'text-emerald-600'}">${h.type === 'bill' ? '+' : '-'}${Number(h.amount || 0).toFixed(2)}</div>
+                </div>
+              `).join('') : `<div class="text-center text-slate-400 py-2">No entries</div>`}
+            </div>
           </div>
         </div>
       `);
@@ -890,8 +864,12 @@
       const amt = parseFloat(document.getElementById('supTxAmt')?.value || '0') || 0;
       const note = document.getElementById('supTxNote')?.value?.trim() || '';
       if (!s || amt <= 0) return showBanner('Enter valid amount', true);
-      s.balance = type === 'bill' ? Number(s.balance || 0) + amt : Math.max(0, Number(s.balance || 0) - amt);
-      appState.recentEntries.unshift({ title: s.name, details: note || (type === 'bill' ? 'Supplier Bill' : 'Supplier Payment'), type: type === 'bill' ? 'credit' : 'paid', amount: amt, date: new Date().toLocaleDateString('en-GB') });
+      const prev = Number(s.balance || 0);
+      s.balance = type === 'bill' ? prev + amt : Math.max(0, prev - amt);
+      const now = new Date();
+      s.history = s.history || [];
+      s.history.unshift({ type, amount: amt, note, prevBalance: prev, newBalance: s.balance, date: now.toLocaleDateString('en-GB'), isoDate: now.toISOString().slice(0, 10) });
+      appState.recentEntries.unshift({ title: s.name, details: note || (type === 'bill' ? 'Supplier Bill' : 'Supplier Payment'), type: type === 'bill' ? 'credit' : 'paid', amount: amt, date: now.toLocaleDateString('en-GB') });
       saveState();
       closeModal();
       renderAll();
@@ -910,19 +888,17 @@
           </label>
           <div id="billScanPreview" class="hidden space-y-2">
             <img id="billPreviewImg" class="w-full max-h-44 object-contain rounded-2xl border border-slate-200 bg-slate-100" alt="Bill Preview" />
-            <div id="billScanStatus" class="text-center font-bold text-indigo-600"></div>
+            <div id="billScanStatus" class="text-center font-bold text-indigo-700 py-1"></div>
           </div>
-          <div id="billScanForm" class="hidden space-y-2 pt-2 border-t border-slate-200">
+          <div id="billScanForm" class="hidden space-y-2">
             <input id="scanSupName" type="text" placeholder="Supplier Name" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
             <div class="grid grid-cols-2 gap-2">
-              <input id="scanInvNo" type="text" placeholder="Invoice No" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-              <input id="scanTotalAmt" type="number" step="0.01" placeholder="Total Bill" oninput="updateScanBalancePreview()" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+              <input id="scanInvNo" type="text" placeholder="Invoice No" class="px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+              <input id="scanTotalAmt" type="number" step="0.01" oninput="updateScanBalancePreview()" placeholder="Total Amount" class="px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div><label class="text-[10px] font-bold text-emerald-600">Cash / Receipt Paid</label><input id="scanPaidAmt" type="number" step="0.01" value="0" oninput="updateScanBalancePreview()" class="w-full px-3 py-2 rounded-xl border-2 border-emerald-300 font-bold text-emerald-700" /></div>
-              <div><label class="text-[10px] font-bold text-rose-600">Balance Due</label><input id="scanBalDue" type="number" step="0.01" readonly class="w-full px-3 py-2 rounded-xl border-2 border-rose-200 bg-rose-50 font-black text-rose-700" /></div>
-            </div>
-            <button type="button" onclick="confirmScannedSupplierBill()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">✅ Save to Supplier Ledger</button>
+            <input id="scanPaidAmt" type="number" step="0.01" oninput="updateScanBalancePreview()" placeholder="Cash / Partial Paid (0)" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+            <div id="scanNetDuePreview" class="text-right font-black text-amber-700"></div>
+            <button type="button" onclick="confirmScannedSupplierBill()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">✅ Save Bill to Ledger</button>
           </div>
         </div>
       `);
@@ -931,30 +907,47 @@
     function updateScanBalancePreview() {
       const total = parseFloat(document.getElementById('scanTotalAmt')?.value || '0') || 0;
       const paid = parseFloat(document.getElementById('scanPaidAmt')?.value || '0') || 0;
-      const el = document.getElementById('scanBalDue');
-      if (el) el.value = Math.max(0, total - paid).toFixed(2);
+      const el = document.getElementById('scanNetDuePreview');
+      if (el) el.textContent = 'Net Credit Due: ' + Math.max(0, total - paid).toFixed(2) + ' ' + appState.currency;
+    }
+
+    // Fast client-side image compression for instant AI bill scanning
+    function compressBillImage(file, maxW = 1024, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
     }
 
     async function handleBillPhotoSelected(event) {
       const file = event?.target?.files?.[0];
       if (!file) return;
-      const dataUrl = await new Promise((res, rej) => {
-        const r = new FileReader();
-        r.onload = () => res(r.result);
-        r.onerror = rej;
-        r.readAsDataURL(file);
-      });
+      const dataUrl = await compressBillImage(file);
       document.getElementById('billPreviewImg').src = dataUrl;
       document.getElementById('billScanPreview').classList.remove('hidden');
       const statusEl = document.getElementById('billScanStatus');
-      statusEl.textContent = '⏳ AI ബിൽ വായിക്കുന്നു...';
+      statusEl.textContent = '⚡ AI ബിൽ വേഗത്തിൽ വായിക്കുന്നു...';
       try {
         const json = await callGeminiWithFallback('', {
           contents: [{
             role: 'user',
             parts: [
               { text: 'Analyze this supplier credit bill. Extract supplierName, invoiceNo, totalAmount (number), and paidAmount (number). Detect ANY handwritten deduction in ANY ink color (blue, red, green, black, pencil) written below or beside the total (e.g. "- 500", "paid 500", "less 500", "adv 600") and extract it as paidAmount. Return ONLY valid JSON: { "supplierName": "", "invoiceNo": "", "totalAmount": 0, "paidAmount": 0 }' },
-              { inlineData: { mimeType: file.type || 'image/jpeg', data: String(dataUrl).split(',')[1] || '' } }
+              { inlineData: { mimeType: 'image/jpeg', data: String(dataUrl).split(',')[1] || '' } }
             ]
           }],
           generationConfig: { responseMimeType: 'application/json' }
@@ -985,12 +978,20 @@
 
       let sup = appState.suppliers.find(s => s.name.toLowerCase() === name.toLowerCase());
       if (!sup) {
-        sup = { id: 'sup-' + Date.now(), name, phone: '', balance: 0 };
+        sup = { id: 'sup-' + Date.now(), name, phone: '', balance: 0, history: [] };
         appState.suppliers.push(sup);
       }
+      const prev = Number(sup.balance || 0);
       const netDue = Math.max(0, total - paid);
-      sup.balance = Number(sup.balance || 0) + netDue;
-      const today = new Date().toLocaleDateString('en-GB');
+      sup.balance = prev + netDue;
+      const now = new Date();
+      const today = now.toLocaleDateString('en-GB');
+      const iso = now.toISOString().slice(0, 10);
+      sup.history = sup.history || [];
+      sup.history.unshift({ type: 'bill', amount: netDue, note: `${invNo} (Total: ${total.toFixed(2)}, Paid: ${paid.toFixed(2)})`, prevBalance: prev, newBalance: sup.balance, date: today, isoDate: iso });
+      if (paid > 0) {
+        sup.history.unshift({ type: 'paid', amount: paid, note: `${invNo} Cash Paid`, prevBalance: prev + total, newBalance: sup.balance, date: today, isoDate: iso });
+      }
       appState.recentEntries.unshift({ title: sup.name, details: `${invNo} (Total: ${total.toFixed(2)}, Paid: ${paid.toFixed(2)})`, type: 'credit', amount: netDue, date: today });
       if (paid > 0) {
         appState.recentEntries.unshift({ title: sup.name, details: `${invNo} Cash Receipt (Partial Paid)`, type: 'paid', amount: paid, date: today });
@@ -1099,51 +1100,64 @@
     }
 
     function saveShopProfile() {
-      appState.shopName = document.getElementById('edShopName')?.value?.trim() || 'Maryam Grocery';
-      appState.shopLocation = document.getElementById('edShopLoc')?.value?.trim() || 'Doha';
-      appState.country = document.getElementById('edCountry')?.value || 'Qatar';
-      appState.currency = appState.country === 'Bahrain' ? 'BHD' : 'QAR';
+      const name = document.getElementById('edShopName')?.value?.trim();
+      const loc = document.getElementById('edShopLoc')?.value?.trim();
+      const country = document.getElementById('edCountry')?.value || 'Qatar';
+      if (name) appState.shopName = name;
+      if (loc) appState.shopLocation = loc;
+      appState.country = country;
+      appState.currency = country === 'Bahrain' ? 'BHD' : 'QAR';
       saveState();
       closeModal();
       renderAll();
+      showBanner('Shop profile updated! ✅');
     }
 
-    function openEditSpecialModal(id) {
-      const it = appState.specialItems.find(x => x.id === id);
-      if (!it) return;
-      openModal('✏️ ' + (it.name || 'Special Item'), `
-        <div class="space-y-2.5 text-xs">
-          <div><label class="text-[10px] font-bold">Opening</label><input id="spOpen" type="number" value="${Number(it.open || 0)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-          <div><label class="text-[10px] font-bold">Purchase</label><input id="spPurch" type="number" value="${Number(it.purch || 0)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-          <div><label class="text-[10px] font-bold">Closing</label><input id="spClose" type="number" value="${Number(it.close || 0)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" /></div>
-          <button type="button" onclick="saveSpecialItem('${escapeHtml(it.id)}')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">Save</button>
-        </div>
-      `);
-    }
+    // Reusable AI Voice Fill for any Amount + Note input pair
+    async function startFieldVoiceFill(amtId, noteId, btnId) {
+      const btn = document.getElementById(btnId);
+      if (_isRecordingVoice && _mediaRecorder) {
+        _mediaRecorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return showBanner('Microphone not supported on this browser', true);
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        _audioChunks = [];
+        _mediaRecorder = new MediaRecorder(stream);
+        _isRecordingVoice = true;
+        if (btn) btn.textContent = '⏹️ നിർത്താൻ അമർത്തുക (Listening...)';
 
-    // Gemini AI Audio Helper (Supports Malayalam, Manglish, English, Indian English)
-    let _mediaRecorder = null;
-    let _audioChunks = [];
-    let _isRecordingVoice = false;
-
-    async function callGeminiAudio(audioBlob, promptText) {
-      const base64Audio = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(String(reader.result || '').split(',')[1] || '');
-        reader.onerror = reject;
-        reader.readAsDataURL(audioBlob);
-      });
-      const mimeType = audioBlob.type || 'audio/webm';
-      const json = await callGeminiWithFallback('', {
-        contents: [{
-          role: 'user',
-          parts: [
-            { text: promptText },
-            { inlineData: { mimeType, data: base64Audio } }
-          ]
-        }]
-      });
-      return (json?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+        _mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) _audioChunks.push(e.data); };
+        _mediaRecorder.onstop = async () => {
+          _isRecordingVoice = false;
+          stream.getTracks().forEach(t => t.stop());
+          if (btn) btn.textContent = '⏳ AI വായിക്കുന്നു...';
+          const blob = new Blob(_audioChunks, { type: _mediaRecorder.mimeType || 'audio/webm' });
+          try {
+            const prompt = 'Listen to this shopkeeper voice entry (Malayalam, Manglish, English, or Indian English). Return ONLY valid JSON: { "amount": 0, "note": "" }.';
+            const raw = await callGeminiAudio(blob, prompt);
+            const clean = raw.replace(/```json|```/g, '').trim();
+            const parsed = JSON.parse(clean);
+            const amtEl = document.getElementById(amtId);
+            const noteEl = document.getElementById(noteId);
+            if (amtEl && parsed.amount > 0) amtEl.value = Number(parsed.amount).toFixed(2);
+            if (noteEl && parsed.note) noteEl.value = parsed.note;
+            showBanner('✅ ശബ്ദം വായിച്ചു! പരിശോധിച്ച് Save ചെയ്യൂ.');
+          } catch (e) {
+            showBanner('ശബ്ദം വായിക്കാനായില്ല, വീണ്ടും ശ്രമിക്കുക.', true);
+          } finally {
+            if (btn) btn.textContent = appState.lang === 'ml' ? '🎤 മലയാളത്തിൽ സംസാരിച്ച് ചേർക്കുക' : '🎤 Speak Amount & Note';
+          }
+        };
+        _mediaRecorder.start();
+        setTimeout(() => { if (_isRecordingVoice && _mediaRecorder && _mediaRecorder.state === 'recording') _mediaRecorder.stop(); }, 6000);
+      } catch (e) {
+        _isRecordingVoice = false;
+        showBanner('മൈക്ക് പെർമിഷൻ അനുവദിക്കുക', true);
+      }
     }
 
     // Voice Search using Gemini AI (for Customers & Suppliers)

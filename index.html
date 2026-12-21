@@ -65,7 +65,7 @@
         <button type="button" onclick="openDailyClosingModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-xs font-extrabold text-amber-300">
           📊 <span id="hdrReportLbl">Auto Daily Sheet</span>
         </button>
-        <button type="button" onclick="openCounterQrModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
+        <button type="button" id="hdrPayRailBtn" onclick="openCounterQrModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
           <span>🇧🇭 BHD • BenefitPay QR</span>
         </button>
       </div>
@@ -441,9 +441,31 @@
       '+91': 'India'
     };
 
+    const COUNTRY_RAIL_MAP = {
+      'Qatar': { flag: '🇶🇦', currency: 'QAR', decimals: 2, rail: 'Fawran' },
+      'Bahrain': { flag: '🇧🇭', currency: 'BHD', decimals: 3, rail: 'BenefitPay' },
+      'UAE': { flag: '🇦🇪', currency: 'AED', decimals: 2, rail: 'Aani / QR' },
+      'Saudi Arabia': { flag: '🇸🇦', currency: 'SAR', decimals: 2, rail: 'mada / QR' },
+      'Oman': { flag: '🇴🇲', currency: 'OMR', decimals: 3, rail: 'Thawani QR' },
+      'Kuwait': { flag: '🇰🇼', currency: 'KWD', decimals: 3, rail: 'KNET / QR' },
+      'India': { flag: '🇮🇳', currency: 'INR', decimals: 2, rail: 'UPI' }
+    };
+
+    function getActiveRail() {
+      const country = currentUser?.user_metadata?.country || '';
+      return COUNTRY_RAIL_MAP[country] || COUNTRY_RAIL_MAP['Bahrain'];
+    }
+
     function updateHeaderShopInfo() {
       const nameEl = document.getElementById('headerShopName');
       const locEl = document.getElementById('headerShopLocation');
+      const payBtn = document.getElementById('hdrPayRailBtn');
+      const rail = getActiveRail();
+      appState.currency = rail.currency;
+      appState.decimals = rail.decimals;
+      if (payBtn) {
+        payBtn.innerHTML = `<span>${rail.flag} ${rail.currency} • ${rail.rail} QR</span>`;
+      }
       if (!nameEl || !locEl) return;
       if (currentUser && currentUser.user_metadata) {
         const meta = currentUser.user_metadata;
@@ -803,26 +825,36 @@
     }
 
     async function postSampleVoiceEntry() {
-      const cust = appState.customers.find(c => c.id === 'c_204');
-      if (cust) {
-        const ob = cust.balance;
-        cust.balance = Number((cust.balance + 4.000).toFixed(3));
-        const todayIso = new Date().toISOString().slice(0, 10);
-        const billNo = 'VOICE-' + Math.floor(10 + Math.random() * 89);
-        cust.bills.unshift({ billNo, date: '20-12-2026', isoDate: todayIso, ob, current: 4.000, total: cust.balance, type: 'credit', items: 'AI Voice Entry (Credit)' });
-        appState.entries.unshift({ id: 'v_' + Date.now(), title: `${cust.name} (AI Voice)`, sub: `OB: ${fmt(ob)} + 4.000 = ${fmt(cust.balance)}`, amount: 4.000, type: 'credit' });
-        saveState();
-        await cloudInsertCustomerTransaction(cust.name, cust.phone, {
-          bill_no: billNo,
-          tx_date: todayIso,
-          tx_type: 'credit',
-          opening_balance: ob,
-          amount: 4.000,
-          closing_balance: cust.balance,
-          items_note: 'AI Voice Entry (Credit)',
-          entry_source: 'ai_voice'
-        });
+      let cust = appState.customers.find(c => c.id === 'c_204' || c.name.includes('റഷീദ്') || c.name.toLowerCase().includes('rasheed'));
+      if (!cust) {
+        cust = {
+          id: 'c_204',
+          name: 'റഷീദ് (Flat 4)',
+          phone: '',
+          balance: 0,
+          bills: [],
+          disabled: false
+        };
+        appState.customers.push(cust);
       }
+      const ob = cust.balance;
+      cust.balance = Number((cust.balance + 4.000).toFixed(appState.decimals));
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const billNo = 'VOICE-' + Math.floor(10 + Math.random() * 89);
+      if (!cust.bills) cust.bills = [];
+      cust.bills.unshift({ billNo, date: todayIso, isoDate: todayIso, ob, current: 4.000, total: cust.balance, type: 'credit', items: 'AI Voice Entry (Credit)' });
+      appState.entries.unshift({ id: 'v_' + Date.now(), title: `${cust.name} (AI Voice)`, sub: `OB: ${fmt(ob)} + 4.000 = ${fmt(cust.balance)}`, amount: 4.000, type: 'credit' });
+      saveState();
+      await cloudInsertCustomerTransaction(cust.name, cust.phone, {
+        bill_no: billNo,
+        tx_date: todayIso,
+        tx_type: 'credit',
+        opening_balance: ob,
+        amount: 4.000,
+        closing_balance: cust.balance,
+        items_note: 'AI Voice Entry (Credit)',
+        entry_source: 'ai_voice'
+      });
       closeModal();
       renderAll();
       showBanner('റഷീദിന്റെ പറ്റ് അക്കൗണ്ടിലേക്ക് 4.000 BHD പോസ്റ്റ് & സിങ്ക് ചെയ്തു!');
@@ -945,16 +977,33 @@
       };
 
       voiceRecognition.onerror = (e) => {
-        if (statusEl) statusEl.textContent = `Error: ${e.error || 'Try again'}`;
+        isListeningVoice = false;
+        const errCode = e?.error || 'unknown';
+        let errText = `Error: ${errCode}`;
+        if (errCode === 'not-allowed' || errCode === 'permission-denied') {
+          errText = appState.lang === 'ml' ? 'മൈക്ക് പെർമിഷൻ അനുവദിക്കുക (Allow Mic)' : 'Mic permission denied. Please allow microphone.';
+        } else if (errCode === 'no-speech') {
+          errText = appState.lang === 'ml' ? 'ശബ്ദം കേട്ടില്ല. വീണ്ടും ശ്രമിക്കൂ.' : 'No speech detected. Try again.';
+        } else if (errCode === 'network') {
+          errText = appState.lang === 'ml' ? 'ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിക്കൂ.' : 'Network error. Check internet.';
+        }
+        if (statusEl) statusEl.textContent = errText;
+        if (micBtn) micBtn.className = 'w-16 h-16 mx-auto rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg active:scale-95 transition';
       };
 
       voiceRecognition.onend = () => {
         isListeningVoice = false;
-        if (statusEl) statusEl.textContent = appState.lang === 'ml' ? 'മൈക്ക് അമർത്തി വീണ്ടും സംസാരിക്കൂ' : 'Tap mic to speak again';
+        if (statusEl && statusEl.textContent.includes('Listening') || statusEl?.textContent.includes('കേൾക്കുന്നുണ്ട്')) {
+          statusEl.textContent = appState.lang === 'ml' ? 'മൈക്ക് അമർത്തി വീണ്ടും സംസാരിക്കൂ' : 'Tap mic to speak again';
+        }
         if (micBtn) micBtn.className = 'w-16 h-16 mx-auto rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-lg active:scale-95 transition';
       };
 
-      voiceRecognition.start();
+      try {
+        voiceRecognition.start();
+      } catch (err) {
+        if (statusEl) statusEl.textContent = appState.lang === 'ml' ? 'മൈക്ക് സ്റ്റാർട്ട് ചെയ്യാനായില്ല. താഴെ ടൈപ്പ് ചെയ്യൂ.' : 'Could not start mic. Type below instead.';
+      }
     }
 
     function parseVoiceCommand(rawText) {
@@ -985,10 +1034,19 @@
       if (!matchedCust && /റഷീദ്|rasheed/.test(text)) {
         matchedCust = appState.customers.find(c => c.id === 'c_204');
       }
-      if (!matchedCust) matchedCust = appState.customers[0];
+      if (!matchedCust) {
+        matchedCust = appState.customers[0] || {
+          id: 'c_voice_' + Date.now(),
+          name: rawText.split(/\d/)[0].trim() || 'Voice Customer',
+          phone: '',
+          balance: 0,
+          bills: [],
+          isNew: true
+        };
+      }
 
       parsedVoiceData = { cust: matchedCust, amount, txType, rawText };
-      document.getElementById('vpCustName').textContent = matchedCust.name;
+      document.getElementById('vpCustName').textContent = matchedCust.name + (matchedCust.isNew ? ' (New)' : '');
       const badge = document.getElementById('vpTypeBadge');
       badge.textContent = txType === 'payment' ? 'PAYMENT (RECEIVED)' : 'CREDIT (പറ്റ്)';
       badge.className = `px-2 py-0.5 rounded-lg text-white text-[10px] ${txType === 'payment' ? 'bg-emerald-600' : 'bg-rose-600'}`;
@@ -998,17 +1056,22 @@
 
     async function confirmParsedVoiceEntry() {
       if (!parsedVoiceData || !parsedVoiceData.cust) return;
-      const { cust, amount, txType, rawText } = parsedVoiceData;
-      const ob = cust.balance;
+      let { cust, amount, txType, rawText } = parsedVoiceData;
+      if (cust.isNew) {
+        delete cust.isNew;
+        appState.customers.push(cust);
+      }
+      if (!cust.bills) cust.bills = [];
+      const ob = Number(cust.balance || 0);
       const signedAmt = txType === 'payment' ? -amount : amount;
-      const newTotal = Number((ob + signedAmt).toFixed(3));
+      const newTotal = Number((ob + signedAmt).toFixed(appState.decimals));
       const todayIso = new Date().toISOString().slice(0, 10);
       const billNo = (txType === 'payment' ? 'VPAY-' : 'VOICE-') + Math.floor(10 + Math.random() * 89);
 
       cust.balance = newTotal;
       cust.bills.unshift({
         billNo,
-        date: '20-12-2026',
+        date: todayIso,
         isoDate: todayIso,
         ob,
         current: signedAmt,
@@ -1075,7 +1138,112 @@
     }
 
     function openCounterQrModal() {
-      openModal('🇧🇭 BenefitPay Dynamic QR', `<div class="p-4 rounded-xl bg-slate-950 text-white text-center text-xs font-bold">BenefitPay ID: ${appState.upiOrBenefitId}</div>`);
+      const rail = getActiveRail();
+      openModal(`${rail.flag} ${rail.rail} Dynamic QR`, `<div class="p-4 rounded-xl bg-slate-950 text-white text-center text-xs font-bold">${rail.rail} ID: ${appState.upiOrBenefitId}</div>`);
+    }
+
+    function openAddSpecialItemModal() {
+      const isMl = appState.lang === 'ml';
+      openModal(
+        isMl ? '➕ പുതിയ സ്പെഷ്യൽ ഐറ്റം' : '➕ Add Special Item',
+        `
+        <div class="space-y-2.5 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'പേര് (Name)' : 'Item Name'}</label>
+            <input id="spAddName" type="text" placeholder="e.g. Cigarette / Recharge Card" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Opening</label>
+              <input id="spAddOpen" type="number" step="any" value="0" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 font-bold tabular-nums" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Closing</label>
+              <input id="spAddClose" type="number" step="any" value="0" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 font-bold tabular-nums" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Unit Price</label>
+              <input id="spAddPrice" type="number" step="any" value="0" class="w-full px-2.5 py-2 rounded-xl border-2 border-emerald-500 font-bold tabular-nums" />
+            </div>
+          </div>
+          <button type="button" onclick="saveNewSpecialItem()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">
+            ✅ ${isMl ? 'ഐറ്റം ചേർക്കുക' : 'Add Item'}
+          </button>
+        </div>
+        `
+      );
+    }
+
+    function saveNewSpecialItem() {
+      const name = document.getElementById('spAddName')?.value?.trim();
+      if (!name) {
+        showBanner('ഐറ്റത്തിന്റെ പേര് നൽകുക', true);
+        return;
+      }
+      if (!appState.specialItems) appState.specialItems = [];
+      appState.specialItems.push({
+        id: 'sp_' + Date.now(),
+        nameMl: name,
+        nameEn: name,
+        openingStock: parseFloat(document.getElementById('spAddOpen')?.value || '0') || 0,
+        closingStock: parseFloat(document.getElementById('spAddClose')?.value || '0') || 0,
+        unitPrice: parseFloat(document.getElementById('spAddPrice')?.value || '0') || 0
+      });
+      saveState();
+      closeModal();
+      renderAll();
+      showBanner(`${name} added!`);
+    }
+
+    function openEditSpecialItemModal(id) {
+      const sp = (appState.specialItems || []).find(x => x.id === id);
+      if (!sp) return;
+      const isMl = appState.lang === 'ml';
+      openModal(
+        isMl ? '✏️ സ്പെഷ്യൽ ഐറ്റം എഡിറ്റ്' : '✏️ Edit Special Item',
+        `
+        <div class="space-y-2.5 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">${isMl ? 'പേര് (Rename)' : 'Item Name'}</label>
+            <input id="spEditName" type="text" value="${isMl ? sp.nameMl : sp.nameEn}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Opening</label>
+              <input id="spEditOpen" type="number" step="any" value="${sp.openingStock}" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 font-bold tabular-nums" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Closing</label>
+              <input id="spEditClose" type="number" step="any" value="${sp.closingStock}" class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-200 font-bold tabular-nums" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Unit Price</label>
+              <input id="spEditPrice" type="number" step="any" value="${sp.unitPrice}" class="w-full px-2.5 py-2 rounded-xl border-2 border-emerald-500 font-bold tabular-nums" />
+            </div>
+          </div>
+          <button type="button" onclick="saveEditSpecialItem('${sp.id}')" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">
+            ✅ ${isMl ? 'മാറ്റങ്ങൾ സേവ് ചെയ്യുക' : 'Save Changes'}
+          </button>
+        </div>
+        `
+      );
+    }
+
+    function saveEditSpecialItem(id) {
+      const sp = (appState.specialItems || []).find(x => x.id === id);
+      if (!sp) return;
+      const newName = document.getElementById('spEditName')?.value?.trim();
+      if (newName) {
+        sp.nameMl = newName;
+        sp.nameEn = newName;
+      }
+      sp.openingStock = parseFloat(document.getElementById('spEditOpen')?.value || '0') || 0;
+      sp.closingStock = parseFloat(document.getElementById('spEditClose')?.value || '0') || 0;
+      sp.unitPrice = parseFloat(document.getElementById('spEditPrice')?.value || '0') || 0;
+      saveState();
+      closeModal();
+      renderAll();
+      showBanner('Special item updated!');
     }
 
     // ==================== EXPENSE & EMPLOYEE MODALS ====================
@@ -1511,16 +1679,22 @@
             </div>
           </section>
           <section class="glass-card rounded-3xl p-4 space-y-2.5">
-            <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">${isMl ? 'സ്പെഷ്യൽ ഐറ്റംസ് (ഡേ-എൻഡ് ക്ലോസിംഗ്)' : 'Special Items (Closing Stock)'}</h2>
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">${isMl ? 'സ്പെഷ്യൽ ഐറ്റംസ് (ഡേ-എൻഡ് ക്ലോസിംഗ്)' : 'Special Items (Closing Stock)'}</h2>
+              <button type="button" onclick="openAddSpecialItemModal()" class="px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-[10px] font-black">+ Add</button>
+            </div>
             ${appState.specialItems.map(sp => {
               const sold = Math.max(0, sp.openingStock - sp.closingStock);
               return `
-                <div class="p-3 rounded-2xl bg-slate-950/30 border border-slate-800/40 flex items-center justify-between text-xs">
-                  <div>
-                    <div class="font-extrabold">${isMl ? sp.nameMl : sp.nameEn}</div>
+                <div class="p-3 rounded-2xl bg-slate-950/30 border border-slate-800/40 flex items-center justify-between gap-2 text-xs">
+                  <div class="min-w-0">
+                    <div class="font-extrabold truncate">${isMl ? sp.nameMl : sp.nameEn}</div>
                     <div class="text-[10px] text-slate-400">Open: ${sp.openingStock} • Close: ${sp.closingStock} • Sold: ${sold}</div>
                   </div>
-                  <div class="text-right tabular-nums font-black text-emerald-400">${fmt(sold * sp.unitPrice)}</div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <div class="text-right tabular-nums font-black text-emerald-400">${fmt(sold * sp.unitPrice)}</div>
+                    <button type="button" onclick="openEditSpecialItemModal('${sp.id}')" title="Edit / Rename" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-200 text-[10px] font-black">✏️</button>
+                  </div>
                 </div>
               `;
             }).join('')}

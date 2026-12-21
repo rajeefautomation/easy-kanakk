@@ -594,9 +594,12 @@
     }
 
     // Colorful Image Statement Modal with Date Filter & Easy Kanakk Branding
+    let currentStmtMode = 'summary';
+
     function openStatementModal(id) {
       const c = (appState.customers || []).find(x => x.id === id);
       if (!c) return;
+      currentStmtMode = 'summary';
       const isMl = appState.lang === 'ml';
       const today = new Date().toISOString().slice(0, 10);
       const firstOfMonth = today.slice(0, 8) + '01';
@@ -605,18 +608,18 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="text-[10px] font-bold text-slate-500">From Date</label>
-              <input id="stmtFrom" type="date" value="${firstOfMonth}" class="w-full px-2 py-2 rounded-xl border border-slate-200 font-bold" />
+              <input id="stmtFrom" type="date" value="${firstOfMonth}" onchange="generateStatementImage('${c.id}', currentStmtMode)" class="w-full px-2 py-2 rounded-xl border border-slate-200 font-bold" />
             </div>
             <div>
               <label class="text-[10px] font-bold text-slate-500">To Date</label>
-              <input id="stmtTo" type="date" value="${today}" class="w-full px-2 py-2 rounded-xl border border-slate-200 font-bold" />
+              <input id="stmtTo" type="date" value="${today}" onchange="generateStatementImage('${c.id}', currentStmtMode)" class="w-full px-2 py-2 rounded-xl border border-slate-200 font-bold" />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="generateStatementImage('${c.id}', 'summary')" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">
+            <button type="button" onclick="currentStmtMode='summary'; generateStatementImage('${c.id}', 'summary')" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">
               ✨ Summary Card
             </button>
-            <button type="button" onclick="generateStatementImage('${c.id}', 'full')" class="py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">
+            <button type="button" onclick="currentStmtMode='full'; generateStatementImage('${c.id}', 'full')" class="py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">
               📄 Full Statement
             </button>
           </div>
@@ -637,6 +640,7 @@
     }
 
     function generateStatementImage(id, mode = 'summary') {
+      currentStmtMode = mode;
       const c = (appState.customers || []).find(x => x.id === id);
       const canvas = document.getElementById('stmtCanvas');
       if (!c || !canvas) return;
@@ -648,11 +652,19 @@
       const shopName = appState.shopProfile?.name || 'Easy Kanakk Shop';
       const shopSub = [appState.shopProfile?.city, appState.shopProfile?.country].filter(Boolean).join(', ');
 
+      const getEntryIsoDate = (h) => {
+        if (h.isoDate) return h.isoDate;
+        if (!h.date) return '';
+        const parsed = new Date(h.date);
+        return isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+      };
+
       const allHist = Array.isArray(c.history) ? c.history : [];
       const filtered = allHist.filter(h => {
-        if (!h.isoDate) return true;
-        if (from && h.isoDate < from) return false;
-        if (to && h.isoDate > to) return false;
+        const entryDate = getEntryIsoDate(h);
+        if (!entryDate) return true;
+        if (from && entryDate < from) return false;
+        if (to && entryDate > to) return false;
         return true;
       });
 

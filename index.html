@@ -452,8 +452,33 @@
     };
 
     function getActiveRail() {
-      const country = currentUser?.user_metadata?.country || '';
-      return COUNTRY_RAIL_MAP[country] || COUNTRY_RAIL_MAP['Bahrain'];
+      const meta = currentUser?.user_metadata || {};
+      const countryRaw = String(meta.country || '').trim().toLowerCase();
+      const phoneRaw = String(meta.phone || '').trim();
+      const placeRaw = String(meta.place || '').trim().toLowerCase();
+
+      if (countryRaw === 'qatar' || countryRaw === '+974' || phoneRaw.startsWith('+974') || placeRaw.includes('doha') || placeRaw.includes('qatar')) {
+        return COUNTRY_RAIL_MAP['Qatar'];
+      }
+      if (countryRaw === 'bahrain' || countryRaw === '+973' || phoneRaw.startsWith('+973') || placeRaw.includes('riffa') || placeRaw.includes('bahrain')) {
+        return COUNTRY_RAIL_MAP['Bahrain'];
+      }
+      if (countryRaw === 'uae' || countryRaw === '+971' || phoneRaw.startsWith('+971')) {
+        return COUNTRY_RAIL_MAP['UAE'];
+      }
+      if (countryRaw.includes('saudi') || countryRaw === '+966' || phoneRaw.startsWith('+966')) {
+        return COUNTRY_RAIL_MAP['Saudi Arabia'];
+      }
+      if (countryRaw === 'oman' || countryRaw === '+968' || phoneRaw.startsWith('+968')) {
+        return COUNTRY_RAIL_MAP['Oman'];
+      }
+      if (countryRaw === 'kuwait' || countryRaw === '+965' || phoneRaw.startsWith('+965')) {
+        return COUNTRY_RAIL_MAP['Kuwait'];
+      }
+      if (countryRaw === 'india' || countryRaw === '+91' || phoneRaw.startsWith('+91')) {
+        return COUNTRY_RAIL_MAP['India'];
+      }
+      return COUNTRY_RAIL_MAP[meta.country] || COUNTRY_RAIL_MAP['Bahrain'];
     }
 
     function updateHeaderShopInfo() {

@@ -937,12 +937,24 @@
       try {
         const rec = new SR();
         rec.lang = appState.lang === 'ml' ? 'ml-IN' : 'en-US';
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
         rec.onresult = (e) => {
           const text = e.results?.[0]?.[0]?.transcript || '';
           const inp = document.getElementById('voiceTextInput');
           if (inp) inp.value = text;
         };
-        rec.onerror = () => showBanner('Mic error — check permissions', true);
+        rec.onerror = (ev) => {
+          const code = ev?.error || '';
+          if (code === 'not-allowed' || code === 'service-not-allowed') {
+            showBanner(appState.lang === 'ml' ? 'മൈക്ക് പെർമിഷൻ Allow ചെയ്യുക (Settings → Safari → Microphone)' : 'Allow mic permission in browser settings', true);
+          } else if (code === 'language-not-supported' && rec.lang !== 'en-US') {
+            rec.lang = 'en-US';
+            try { rec.start(); } catch (_) {}
+          } else {
+            showBanner(appState.lang === 'ml' ? `മൈക്ക് പിശക് (${code || 'error'}) — വീണ്ടും ശ്രമിക്കുക` : `Mic error (${code || 'error'})`, true);
+          }
+        };
         rec.start();
       } catch (e) {
         showBanner('Unable to start mic', true);
@@ -1020,6 +1032,8 @@
       try {
         const rec = new SR();
         rec.lang = appState.lang === 'ml' ? 'ml-IN' : 'en-US';
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
         showBanner(appState.lang === 'ml' ? '🎤 പേര് പറയുക...' : '🎤 Speak name to search...');
         rec.onresult = (e) => {
           const text = (e.results?.[0]?.[0]?.transcript || '').trim();
@@ -1036,7 +1050,21 @@
           }
           showBanner(`🔍 "${text}"`);
         };
-        rec.onerror = () => showBanner(appState.lang === 'ml' ? 'മൈക്ക് പിശക് — പെർമിഷൻ പരിശോധിക്കുക' : 'Mic error — check permissions', true);
+        rec.onerror = (ev) => {
+          const code = ev?.error || '';
+          if (code === 'not-allowed' || code === 'service-not-allowed') {
+            showBanner(appState.lang === 'ml' ? 'മൈക്ക് പെർമിഷൻ Allow ചെയ്യുക (Settings → Safari → Microphone)' : 'Allow mic permission in browser settings', true);
+          } else if (code === 'language-not-supported' && rec.lang !== 'en-US') {
+            showBanner(appState.lang === 'ml' ? 'ഇംഗ്ലീഷിൽ പേര് പറയുക...' : 'Switching to English mic...');
+            const fallbackRec = new SR();
+            fallbackRec.lang = 'en-US';
+            fallbackRec.onresult = rec.onresult;
+            fallbackRec.onerror = () => showBanner(appState.lang === 'ml' ? 'മൈക്ക് പിശക് — പെർമിഷൻ പരിശോധിക്കുക' : 'Mic error — check permissions', true);
+            try { fallbackRec.start(); } catch (_) {}
+          } else {
+            showBanner(appState.lang === 'ml' ? `മൈക്ക് പിശക് (${code || 'error'}) — പെർമിഷൻ പരിശോധിക്കുക` : `Mic error (${code || 'error'})`, true);
+          }
+        };
         rec.start();
       } catch (e) {
         showBanner('Unable to start mic', true);

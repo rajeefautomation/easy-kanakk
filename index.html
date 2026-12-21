@@ -334,6 +334,12 @@
       } catch (err) {}
     }
 
+    async function manualSyncNow() {
+      if (!sbClient || !currentUser) return openCloudLoginModal();
+      await pushStateToCloud(true);
+      await pullStateFromCloud(false);
+    }
+
     // Shop Profile Edit
     function openEditShopProfileModal() {
       const p = appState.shopProfile || {};
@@ -701,7 +707,7 @@
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               ${currentUser
-                ? `<button type="button" onclick="pushStateToCloud(false)" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-[10px] font-black">Sync</button><button type="button" onclick="doCloudLogout()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-[10px] font-black">Logout</button>`
+                ? `<button type="button" onclick="manualSyncNow()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-[10px] font-black">Sync</button><button type="button" onclick="doCloudLogout()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-[10px] font-black">Logout</button>`
                 : `<button type="button" onclick="openCloudLoginModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black">Login</button>`}
             </div>
           </section>
@@ -798,6 +804,12 @@
           }
         } catch (e) {}
       }
+      // Auto-sync when switching back to this tab/app
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && sbClient && currentUser) {
+          pullStateFromCloud(true);
+        }
+      });
     };
   </script>
 </body>

@@ -175,7 +175,7 @@
 
     async function callGeminiAudio(blob, prompt) {
       const base64 = await blobToBase64(blob);
-      const mimeType = (blob.type || 'audio/webm').split(';')[0];
+      const mimeType = (blob.type || 'audio/mp4').split(';')[0];
       const json = await callGeminiWithFallback('', {
         contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: base64 } }] }]
       });
@@ -199,6 +199,8 @@
     let _mediaRecorder = null;
     let _audioChunks = [];
     let _isRecordingVoice = false;
+    let _voiceParsedMeta = { type: 'cash', customerName: '' };
+    let _voiceStopTimer = null;
     let lastSyncError = '';
 
     try {
@@ -398,6 +400,7 @@
       });
       renderAll();
     }
+
     function togglePrivacy() { privacyHidden = !privacyHidden; renderAll(); }
     function toggleTheme() {
       appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
@@ -571,33 +574,33 @@
     }
 
     function openCashAccountModal() {
-  const isMl = appState.lang === 'ml';
-  openModal(isMl ? '💵 ക്യാഷ് അക്കൗണ്ടുകൾ' : '💵 Cash Accounts', `
-    <div class="space-y-3 text-xs">
-      <div>
-        <label class="block text-[11px] font-extrabold text-slate-700 mb-1">
-          ${isMl ? 'ഡ്രോയർ (Drawer)' : 'Drawer'} (${appState.currency})
-        </label>
-        <input id="caDrawer" type="number" step="0.01" value="${appState.cashAccounts.drawer || 0}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-      </div>
-      <div>
-        <label class="block text-[11px] font-extrabold text-slate-700 mb-1">
-          ${isMl ? 'ഷെൽഫ് (Shelf)' : 'Shelf'} (${appState.currency})
-        </label>
-        <input id="caShelf" type="number" step="0.01" value="${appState.cashAccounts.shelf || 0}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-      </div>
-      <div>
-        <label class="block text-[11px] font-extrabold text-slate-700 mb-1">
-          ${isMl ? 'ഓണർ (Owner)' : 'Owner'} (${appState.currency})
-        </label>
-        <input id="caOwner" type="number" step="0.01" value="${appState.cashAccounts.owner || 0}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-      </div>
-      <button type="button" onclick="saveCashAccounts()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">
-        ${isMl ? 'സേവ് ചെയ്യുക' : 'Save'}
-      </button>
-    </div>
-  `);
-}
+      const isMl = appState.lang === 'ml';
+      openModal(isMl ? '💵 ക്യാഷ് അക്കൗണ്ടുകൾ' : '💵 Cash Accounts', `
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-700 mb-1">
+              ${isMl ? 'ഡ്രോയർ (Drawer)' : 'Drawer'} (${appState.currency})
+            </label>
+            <input id="caDrawer" type="number" step="0.01" value="${appState.cashAccounts.drawer || 0}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-700 mb-1">
+              ${isMl ? 'ഷെൽഫ് (Shelf)' : 'Shelf'} (${appState.currency})
+            </label>
+            <input id="caShelf" type="number" step="0.01" value="${appState.cashAccounts.shelf || 0}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-700 mb-1">
+              ${isMl ? 'ഓണർ (Owner)' : 'Owner'} (${appState.currency})
+            </label>
+            <input id="caOwner" type="number" step="0.01" value="${appState.cashAccounts.owner || 0}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          </div>
+          <button type="button" onclick="saveCashAccounts()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">
+            ${isMl ? 'സേവ് ചെയ്യുക' : 'Save'}
+          </button>
+        </div>
+      `);
+    }
     function saveCashAccounts() {
       appState.cashAccounts.drawer = parseFloat(document.getElementById('caDrawer')?.value || '0') || 0;
       appState.cashAccounts.shelf = parseFloat(document.getElementById('caShelf')?.value || '0') || 0;
@@ -933,211 +936,212 @@
       } catch (e) { _isRecordingVoice = false; showBanner('മൈക്ക് പെർമിഷൻ അനുവദിക്കുക', true); }
     }
 
-    let _voiceParsedMeta = { type: 'cash', customerName: '' };
+    function openVoiceEntryModal() {
+      const isMl = appState.lang === 'ml';
+      _voiceParsedMeta = { type: 'cash', customerName: '' };
 
-function hasMalayalamScript(str) {
-  return /[\u0D00-\u0D7F]/.test(String(str || ''));
-}
+      openModal(isMl ? '🎤 AI വോയിസ് എൻട്രി' : '🎤 AI Voice Entry', `
+        <div class="space-y-3 text-xs">
+          <button type="button" id="aiVoiceRecBtn" onclick="toggleVoiceEntryRecording()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-extrabold">
+            🎤 ${isMl ? 'സംസാരിക്കാൻ അമർത്തുക' : 'Tap to Speak'}
+          </button>
+          <div id="aiVoiceStatus" class="hidden text-center font-bold text-indigo-600"></div>
 
-async function normalizeVoiceFieldsToEnglish(parsed) {
-  const amount = Number(parsed?.amount || 0);
-  let type = parsed?.type === 'credit' ? 'credit' : 'cash';
-  let customerName = String(parsed?.customerName || '').trim();
-  let note = String(parsed?.note || '').trim();
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="vTypeCashBtn" onclick="setVoiceEntryType('cash')" class="py-2 rounded-xl bg-emerald-600 text-white font-extrabold">
+              💵 ${isMl ? 'ക്യാഷ് സെയിൽ' : 'Cash Sale'}
+            </button>
+            <button type="button" id="vTypeCreditBtn" onclick="setVoiceEntryType('credit')" class="py-2 rounded-xl bg-slate-200 text-slate-800 font-extrabold">
+              📖 ${isMl ? 'കടം / ക്രെഡിറ്റ്' : 'Credit Sale'}
+            </button>
+          </div>
 
-  if (/കടം|പറ്റ്|credit|udhaar/i.test(note) || /കടം|പറ്റ്|credit|udhaar/i.test(customerName)) {
-    type = 'credit';
-  }
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">${isMl ? 'കസ്റ്റമറുടെ പേര് (കടം ആണെങ്കിൽ)' : 'Customer Name (for Credit)'}</label>
+            <input id="quickCustName" type="text" placeholder="e.g. Ismail" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          </div>
 
-  if (hasMalayalamScript(customerName) || hasMalayalamScript(note)) {
-    try {
-      const fixJson = await callGeminiWithFallback('', {
-        contents: [{
-          role: 'user',
-          parts: [{
-            text: `Convert these accounting fields to concise English only. Return ONLY JSON {"customerName":"","note":""}. Input: ${JSON.stringify({ customerName, note })}`
-          }]
-        }]
-      });
-      const rawText = fixJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const match = rawText.replace(/```json|```/g, '').trim().match(/\{[\s\S]*\}/);
-      if (match) {
-        const fixed = JSON.parse(match[0]);
-        if (fixed.customerName) customerName = String(fixed.customerName).trim();
-        if (fixed.note) note = String(fixed.note).trim();
-      }
-    } catch (e) {}
-  }
+          <input id="quickSaleAmt" type="number" step="0.01" placeholder="Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <input id="quickSaleNote" type="text" placeholder="Note / Details (English)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
 
-  return { amount, type, customerName, note };
-}
-
-function openVoiceEntryModal() {
-  const isMl = appState.lang === 'ml';
-  _voiceParsedMeta = { type: 'cash', customerName: '' };
-
-  openModal(isMl ? '🎤 AI വോയിസ് എൻട്രി' : '🎤 AI Voice Entry', `
-    <div class="space-y-3 text-xs">
-      <button type="button" id="aiVoiceRecBtn" onclick="toggleVoiceEntryRecording()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-extrabold">
-        🎤 ${isMl ? 'സംസാരിക്കാൻ അമർത്തുക' : 'Tap to Speak'}
-      </button>
-      <div id="aiVoiceStatus" class="hidden text-center font-bold text-indigo-600"></div>
-
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" id="vTypeCashBtn" onclick="setVoiceEntryType('cash')" class="py-2 rounded-xl bg-emerald-600 text-white font-extrabold">
-          💵 ${isMl ? 'ക്യാഷ് സെയിൽ' : 'Cash Sale'}
-        </button>
-        <button type="button" id="vTypeCreditBtn" onclick="setVoiceEntryType('credit')" class="py-2 rounded-xl bg-slate-200 text-slate-800 font-extrabold">
-          📖 ${isMl ? 'കടം / ക്രെഡിറ്റ്' : 'Credit Sale'}
-        </button>
-      </div>
-
-      <div>
-        <label class="block text-[10px] font-bold text-slate-500 mb-1">${isMl ? 'കസ്റ്റമറുടെ പേര് (കടം ആണെങ്കിൽ)' : 'Customer Name (for Credit)'}</label>
-        <input id="quickCustName" type="text" placeholder="${isMl ? 'ഉദാ: Shanawas' : 'e.g. Shanawas'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-      </div>
-
-      <input id="quickSaleAmt" type="number" step="0.01" placeholder="Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-      <input id="quickSaleNote" type="text" placeholder="${isMl ? 'നോട്ട് / വിവരങ്ങൾ (English)' : 'Note / Details (English)'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-
-      <button type="button" onclick="saveQuickSale()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">
-        ${isMl ? 'എൻട്രി സേവ് ചെയ്യുക' : 'Save Entry'}
-      </button>
-    </div>
-  `);
-}
-
-function setVoiceEntryType(type) {
-  _voiceParsedMeta.type = type === 'credit' ? 'credit' : 'cash';
-  const cashBtn = document.getElementById('vTypeCashBtn');
-  const creditBtn = document.getElementById('vTypeCreditBtn');
-  if (cashBtn && creditBtn) {
-    if (_voiceParsedMeta.type === 'credit') {
-      creditBtn.className = 'py-2 rounded-xl bg-rose-600 text-white font-extrabold';
-      cashBtn.className = 'py-2 rounded-xl bg-slate-200 text-slate-800 font-extrabold';
-    } else {
-      cashBtn.className = 'py-2 rounded-xl bg-emerald-600 text-white font-extrabold';
-      creditBtn.className = 'py-2 rounded-xl bg-slate-200 text-slate-800 font-extrabold';
+          <button type="button" onclick="saveQuickSale()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">
+            ${isMl ? 'എൻട്രി സേവ് ചെയ്യുക' : 'Save Entry'}
+          </button>
+        </div>
+      `);
     }
-  }
-}
 
-async function toggleVoiceEntryRecording() {
-  const btn = document.getElementById('aiVoiceRecBtn');
-  const status = document.getElementById('aiVoiceStatus');
-  if (_isRecordingVoice && _mediaRecorder) { _mediaRecorder.stop(); return; }
-  if (!navigator.mediaDevices?.getUserMedia) return showBanner('Microphone not supported', true);
+    function setVoiceEntryType(type) {
+      _voiceParsedMeta.type = type === 'credit' ? 'credit' : 'cash';
+      const cashBtn = document.getElementById('vTypeCashBtn');
+      const creditBtn = document.getElementById('vTypeCreditBtn');
+      if (cashBtn && creditBtn) {
+        if (_voiceParsedMeta.type === 'credit') {
+          creditBtn.className = 'py-2 rounded-xl bg-rose-600 text-white font-extrabold';
+          cashBtn.className = 'py-2 rounded-xl bg-slate-200 text-slate-800 font-extrabold';
+        } else {
+          cashBtn.className = 'py-2 rounded-xl bg-emerald-600 text-white font-extrabold';
+          creditBtn.className = 'py-2 rounded-xl bg-slate-200 text-slate-800 font-extrabold';
+        }
+      }
+    }
 
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    _audioChunks = [];
-    _mediaRecorder = new MediaRecorder(stream);
-    _isRecordingVoice = true;
-    if (btn) btn.textContent = '⏹️ Stop Recording';
-    if (status) { status.classList.remove('hidden'); status.textContent = '🎤 കേൾക്കുന്നുണ്ട്...'; }
+    function stopVoiceRecordingNow() {
+      clearTimeout(_voiceStopTimer);
+      _voiceStopTimer = null;
+      if (_mediaRecorder && _mediaRecorder.state === 'recording') {
+        try { _mediaRecorder.stop(); } catch (e) {}
+      }
+    }
 
-    _mediaRecorder.ondataavailable = e => { if (e.data?.size > 0) _audioChunks.push(e.data); };
-    _mediaRecorder.onstop = async () => {
-      _isRecordingVoice = false;
-      stream.getTracks().forEach(t => t.stop());
-      if (btn) btn.textContent = '🎤 Tap to Speak';
-      const blob = new Blob(_audioChunks, { type: _mediaRecorder.mimeType || 'audio/webm' });
+    async function toggleVoiceEntryRecording() {
+      const btn = document.getElementById('aiVoiceRecBtn');
+      const status = document.getElementById('aiVoiceStatus');
 
-      const prompt = [
-        'Listen to this Malayalam/Manglish/English shop accounting voice note.',
-        'Return ONLY valid JSON with keys: "amount" (number), "type" ("cash" or "credit"), "customerName" (string in English only), "note" (short summary in English only).',
-        'If words like കടം, പറ്റ്, credit, udhaar appear, set type to "credit" and extract the customer name.',
-        'Translate Malayalam speech into natural English for customerName and note (e.g., "ഷാനവാസ് സാധനം കടം വാങ്ങി" -> customerName: "Shanawas", note: "Credit purchase", type: "credit").',
-        'Never output Malayalam script in customerName or note.'
-      ].join(' ');
+      if (_isRecordingVoice) {
+        if (status) status.textContent = '⚡ Processing...';
+        stopVoiceRecordingNow();
+        return;
+      }
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        return showBanner('Microphone not supported', true);
+      }
 
       try {
-        const raw = await callGeminiAudio(blob, prompt);
-        const cleaned = raw.replace(/```json|```/g, '').trim();
-        const match = cleaned.match(/\{[\s\S]*\}/);
-        const parsedRaw = JSON.parse(match ? match[0] : cleaned);
-        const { amount: amt, type: entryType, customerName: custName, note } = await normalizeVoiceFieldsToEnglish(parsedRaw);
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        _audioChunks = [];
 
-        if (amt > 0) document.getElementById('quickSaleAmt').value = amt.toFixed(2);
-        if (note) document.getElementById('quickSaleNote').value = note;
-        if (custName) document.getElementById('quickCustName').value = custName;
-        setVoiceEntryType(entryType);
+        const mimeOptions = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+        const chosenMime = mimeOptions.find(m => window.MediaRecorder?.isTypeSupported?.(m)) || '';
+        _mediaRecorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+        _isRecordingVoice = true;
 
+        if (btn) btn.textContent = '⏹️ Stop & Fill (Fast)';
         if (status) {
-          status.textContent = entryType === 'credit'
-            ? '✅ കടം / ക്രെഡിറ്റ് ആയി തിരിച്ചറിഞ്ഞു! (English)'
-            : '✅ ക്യാഷ് സെയിൽ ആയി തിരിച്ചറിഞ്ഞു! (English)';
+          status.classList.remove('hidden');
+          status.textContent = '🎤 കേൾക്കുന്നുണ്ട്... (3.5s auto-stop)';
         }
+
+        _mediaRecorder.ondataavailable = e => {
+          if (e.data && e.data.size > 0) _audioChunks.push(e.data);
+        };
+
+        _mediaRecorder.onstop = async () => {
+          clearTimeout(_voiceStopTimer);
+          _voiceStopTimer = null;
+          _isRecordingVoice = false;
+          stream.getTracks().forEach(t => t.stop());
+
+          if (btn) btn.textContent = '🎤 Tap to Speak';
+          if (status) status.textContent = '⚡ വായിക്കുന്നു...';
+
+          const blob = new Blob(_audioChunks, { type: _mediaRecorder.mimeType || 'audio/mp4' });
+          if (!blob.size) {
+            if (status) status.textContent = '⚠️ ശബ്ദം ലഭിച്ചില്ല. വീണ്ടും ശ്രമിക്കുക.';
+            return;
+          }
+
+          const prompt =
+            'Shop accounting voice note (Malayalam/English). Return ONLY JSON: ' +
+            '{"amount":0,"type":"cash|credit","customerName":"","note":""}. ' +
+            'If കടം/പറ്റ്/credit/udhaar -> type="credit". ' +
+            'ALWAYS translate customerName & note to short English (e.g. "ഇസ്മായിൽ 25 റിയാലിന് കടം വാങ്ങിച്ചു" -> {"amount":25,"type":"credit","customerName":"Ismail","note":"Credit purchase"}). No Malayalam script in JSON values.';
+
+          try {
+            const raw = await callGeminiAudio(blob, prompt);
+            const match = String(raw || '').replace(/```json|```/g, '').trim().match(/\{[\s\S]*\}/);
+            const parsed = match ? JSON.parse(match[0]) : {};
+
+            const amt = Number(parsed.amount || 0);
+            const custName = String(parsed.customerName || '').replace(/[\u0D00-\u0D7F]/g, '').trim();
+            const note = String(parsed.note || '').replace(/[\u0D00-\u0D7F]/g, '').trim();
+            let entryType = parsed.type === 'credit' ? 'credit' : 'cash';
+            if (/കടം|പറ്റ്|credit|udhaar/i.test(String(parsed.note || '') + ' ' + String(parsed.customerName || ''))) {
+              entryType = 'credit';
+            }
+
+            if (amt > 0) document.getElementById('quickSaleAmt').value = amt.toFixed(2);
+            if (custName) document.getElementById('quickCustName').value = custName;
+            document.getElementById('quickSaleNote').value = note || (entryType === 'credit' ? 'Credit purchase' : 'Cash sale');
+            setVoiceEntryType(entryType);
+
+            if (status) {
+              status.textContent = entryType === 'credit'
+                ? `✅ Credit: ${custName || 'Customer'} • ${amt || ''}`
+                : `✅ Cash Sale • ${amt || ''}`;
+            }
+          } catch (e) {
+            if (status) status.textContent = '⚠️ വേഗത്തിൽ വായിക്കാനായില്ല. താഴെ ടൈപ്പ് ചെയ്ത് സേവ് ചെയ്യാം.';
+          }
+        };
+
+        _mediaRecorder.start();
+        _voiceStopTimer = setTimeout(() => stopVoiceRecordingNow(), 3500);
       } catch (e) {
-        if (status) status.textContent = '⚠️ വായിക്കാനായില്ല. മാനുവൽ ആയി തിരഞ്ഞെടുക്കാം.';
+        _isRecordingVoice = false;
+        showBanner('മൈക്ക് പെർമിഷൻ അനുവദിക്കുക', true);
       }
-    };
-
-    _mediaRecorder.start();
-    setTimeout(() => { if (_isRecordingVoice && _mediaRecorder?.state === 'recording') _mediaRecorder.stop(); }, 6000);
-  } catch (e) {
-    _isRecordingVoice = false;
-    showBanner('മൈക്ക് പെർമിഷൻ അനുവദിക്കുക', true);
-  }
-}
-
-function saveQuickSale() {
-  const amt = parseFloat(document.getElementById('quickSaleAmt')?.value || '0') || 0;
-  const note = document.getElementById('quickSaleNote')?.value?.trim() || '';
-  const custInput = document.getElementById('quickCustName')?.value?.trim() || '';
-  const entryType = _voiceParsedMeta.type === 'credit' ? 'credit' : 'cash';
-
-  if (amt <= 0) return showBanner('Enter valid amount', true);
-  const now = new Date();
-  const dateStr = now.toLocaleDateString('en-GB');
-  const isoDate = now.toISOString().slice(0, 10);
-
-  if (entryType === 'credit') {
-    const name = custInput || 'Credit Customer';
-    let cust = (appState.customers || []).find(c => String(c.name || '').trim().toLowerCase() === name.toLowerCase());
-    if (!cust) {
-      cust = { id: 'c-' + Date.now(), name, phone: '', balance: 0, history: [] };
-      appState.customers.push(cust);
     }
-    const prev = Number(cust.balance || 0);
-    cust.balance = prev + amt;
-    cust.history = cust.history || [];
-    cust.history.unshift({
-      type: 'credit',
-      amount: amt,
-      note: note || 'Voice Credit Sale',
-      prevBalance: prev,
-      newBalance: cust.balance,
-      date: dateStr,
-      isoDate
-    });
-    appState.recentEntries.unshift({
-      title: cust.name,
-      details: note || 'Credit Sale',
-      type: 'credit',
-      amount: amt,
-      date: dateStr
-    });
-    saveState();
-    closeModal();
-    renderAll();
-    showBanner(appState.lang === 'ml' ? '✅ കടം / ക്രെഡിറ്റ് ചേർത്തു!' : '✅ Credit sale added!');
-    return;
-  }
 
-  appState.todaySales = Number(appState.todaySales || 0) + amt;
-  appState.recentEntries.unshift({
-    title: 'Cash Sale',
-    details: note || 'Cash Sale',
-    type: 'paid',
-    amount: amt,
-    date: dateStr
-  });
-  saveState();
-  closeModal();
-  renderAll();
-  showBanner(appState.lang === 'ml' ? '✅ ക്യാഷ് സെയിൽ ചേർത്തു!' : '✅ Sale added!');
-}
+    function saveQuickSale() {
+      stopVoiceRecordingNow();
+      const amt = parseFloat(document.getElementById('quickSaleAmt')?.value || '0') || 0;
+      const note = (document.getElementById('quickSaleNote')?.value?.trim() || '').replace(/[\u0D00-\u0D7F]/g, '').trim();
+      const custInput = (document.getElementById('quickCustName')?.value?.trim() || '').replace(/[\u0D00-\u0D7F]/g, '').trim();
+      const entryType = _voiceParsedMeta.type === 'credit' ? 'credit' : 'cash';
+
+      if (amt <= 0) return showBanner('Enter valid amount', true);
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('en-GB');
+      const isoDate = now.toISOString().slice(0, 10);
+
+      if (entryType === 'credit') {
+        const name = custInput || 'Credit Customer';
+        let cust = (appState.customers || []).find(c => String(c.name || '').trim().toLowerCase() === name.toLowerCase());
+        if (!cust) {
+          cust = { id: 'c-' + Date.now(), name, phone: '', balance: 0, history: [] };
+          appState.customers.push(cust);
+        }
+        const prev = Number(cust.balance || 0);
+        cust.balance = prev + amt;
+        cust.history = cust.history || [];
+        cust.history.unshift({
+          type: 'credit',
+          amount: amt,
+          note: note || 'Credit purchase',
+          prevBalance: prev,
+          newBalance: cust.balance,
+          date: dateStr,
+          isoDate
+        });
+        appState.recentEntries.unshift({
+          title: cust.name,
+          details: note || 'Credit purchase',
+          type: 'credit',
+          amount: amt,
+          date: dateStr
+        });
+        saveState();
+        closeModal();
+        renderAll();
+        showBanner(appState.lang === 'ml' ? '✅ കടം / ക്രെഡിറ്റ് ചേർത്തു!' : '✅ Credit sale added!');
+        return;
+      }
+
+      appState.todaySales = Number(appState.todaySales || 0) + amt;
+      appState.recentEntries.unshift({
+        title: 'Cash Sale',
+        details: note || 'Cash sale',
+        type: 'paid',
+        amount: amt,
+        date: dateStr
+      });
+      saveState();
+      closeModal();
+      renderAll();
+      showBanner(appState.lang === 'ml' ? '✅ ക്യാഷ് സെയിൽ ചേർത്തു!' : '✅ Sale added!');
+    }
 
     window.addEventListener('online', () => { updateSyncDot(false); if (currentUser) syncNowBothWays(); });
     window.addEventListener('offline', () => updateSyncDot(false));

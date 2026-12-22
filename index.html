@@ -50,6 +50,12 @@
       background: #f8fafc;
       border: 1px solid #e2e8f0;
     }
+    .cash-label {
+      color: #f1f5f9;
+    }
+    body.light-theme .cash-label {
+      color: #0f172a;
+    }
     .mic-fab {
       background: radial-gradient(circle at 30% 30%, #34d399, #059669);
       box-shadow: 0 0 28px rgba(16, 185, 129, 0.55);
@@ -439,9 +445,18 @@
             <button type="button" onclick="openCashAccountModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold text-white">✏️ ${isMl ? 'മാറ്റുക' : 'Edit'}</button>
           </div>
           <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="sub-card p-2.5"><div class="text-xs text-slate-300 font-extrabold">${isMl ? 'ഡ്രോയർ' : 'Drawer'}</div><div class="text-xs font-black mt-0.5">${fmt(appState.cashAccounts?.drawer || 0)}</div></div>
-            <div class="sub-card p-2.5"><div class="text-xs text-slate-300 font-extrabold">${isMl ? 'ഷെൽഫ്' : 'Shelf'}</div><div class="text-xs font-black mt-0.5">${fmt(appState.cashAccounts?.shelf || 0)}</div></div>
-            <div class="sub-card p-2.5"><div class="text-xs text-slate-300 font-extrabold">${isMl ? 'ഓണർ' : 'Owner Biz'}</div><div class="text-xs font-black mt-0.5">${fmt(appState.cashAccounts?.owner || 0)}</div></div>
+            <div class="sub-card p-3">
+              <div class="cash-label text-sm sm:text-base font-black tracking-wide">${isMl ? 'ഡ്രോയർ' : 'Drawer'}</div>
+              <div class="text-xs sm:text-sm font-extrabold text-emerald-400 mt-1">${fmt(appState.cashAccounts?.drawer || 0)}</div>
+            </div>
+            <div class="sub-card p-3">
+              <div class="cash-label text-sm sm:text-base font-black tracking-wide">${isMl ? 'ഷെൽഫ്' : 'Shelf'}</div>
+              <div class="text-xs sm:text-sm font-extrabold text-emerald-400 mt-1">${fmt(appState.cashAccounts?.shelf || 0)}</div>
+            </div>
+            <div class="sub-card p-3">
+              <div class="cash-label text-sm sm:text-base font-black tracking-wide">${isMl ? 'ഓണർ' : 'Owner'}</div>
+              <div class="text-xs sm:text-sm font-extrabold text-emerald-400 mt-1">${fmt(appState.cashAccounts?.owner || 0)}</div>
+            </div>
           </div>
         </div>
         <div class="card p-3.5 space-y-2">

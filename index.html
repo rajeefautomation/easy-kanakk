@@ -190,7 +190,6 @@
     let privacyHidden = false;
     let customerSearchQuery = '';
     let supplierSearchQuery = '';
-    let currentStatementCtx = { id: '', entityType: 'customer', mode: 'summary', from: '', to: '' };
     let _mediaRecorder = null;
     let _audioChunks = [];
     let _isRecordingVoice = false;
@@ -447,14 +446,97 @@
         </div>
         <div class="card p-3.5 space-y-2">
           <h2 class="text-xs font-extrabold text-slate-300">🕒 ${isMl ? 'അവസാന എൻട്രികൾ' : 'Recent Entries'}</h2>
-          ${entries.length ? entries.map(e => `
+          ${entries.length ? entries.map((e, idx) => `
             <div class="sub-card p-2.5 flex items-center justify-between gap-2">
-              <div><div class="text-xs font-extrabold">${escapeHtml(e.title)}</div><div class="text-[10px] text-slate-400">${escapeHtml(e.details || '')} • ${escapeHtml(e.date || '')}</div></div>
-              <div class="text-xs font-black ${e.type === 'credit' ? 'text-rose-400' : 'text-emerald-400'}">${e.type === 'credit' ? '+' : '-'}${fmt(e.amount)}</div>
+              <div>
+                <div class="text-xs font-extrabold">${escapeHtml(e.title)}</div>
+                <div class="text-[10px] text-slate-400">${escapeHtml(e.details || '')} • ${escapeHtml(e.date || '')}</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="text-xs font-black ${e.type === 'credit' ? 'text-rose-400' : 'text-emerald-400'}">
+                  ${e.type === 'credit' ? '+' : '-'}${fmt(e.amount)}
+                </div>
+                <button type="button" onclick="openRecentEntryEditModal(${idx})" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-200 text-[10px] font-bold">
+                  ✏️ ${isMl ? 'മാറ്റുക' : 'Edit'}
+                </button>
+              </div>
             </div>
           `).join('') : `<div class="text-xs text-slate-400 text-center py-4">${isMl ? 'എൻട്രികൾ ഒന്നുമില്ല' : 'No entries yet'}</div>`}
         </div>
       `;
+    }
+
+    function openRecentEntryEditModal(index) {
+      const e = appState.recentEntries?.[index];
+      if (!e) return;
+      const isMl = appState.lang === 'ml';
+      openModal(isMl ? '✏️ റീസന്റ് എൻട്രി തിരുത്തുക' : '✏️ Edit Recent Entry', `
+        <div class="space-y-2.5 text-xs">
+          <div>
+            <label class="text-[10px] font-bold text-slate-500">${isMl ? 'പേര് / വിഭാഗം' : 'Title'}</label>
+            <input id="recTitle" type="text" value="${escapeHtml(e.title || '')}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+          </div>
+          <div>
+            <label class="text-[10px] font-bold text-slate-500">${isMl ? 'തുക' : 'Amount'} (${appState.currency})</label>
+            <input id="recAmt" type="number" step="0.01" value="${Number(e.amount || 0)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+          </div>
+          <div>
+            <label class="text-[10px] font-bold text-slate-500">${isMl ? 'നോട്ട്' : 'Details'}</label>
+            <input id="recDetails" type="text" value="${escapeHtml(e.details || '')}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+          </div>
+          <button type="button" onclick="saveRecentEntryEdit(${index})" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">
+            ${isMl ? 'മാറ്റം സേവ് ചെയ്യുക' : 'Save Changes'}
+          </button>
+        </div>
+      `);
+    }
+
+    function saveRecentEntryEdit(index) {
+      const e = appState.recentEntries?.[index];
+      if (!e) return;
+      const newTitle = document.getElementById('recTitle')?.value?.trim() || e.title;
+      const newAmt = parseFloat(document.getElementById('recAmt')?.value || '0') || 0;
+      const newDetails = document.getElementById('recDetails')?.value?.trim() || '';
+      if (newAmt <= 0) return showBanner(appState.lang === 'ml' ? 'ശരിയായ തുക നൽകുക' : 'Enter valid amount', true);
+
+      const oldAmt = Number(e.amount || 0);
+      const diff = newAmt - oldAmt;
+
+      if (e.title === 'Cash Sale') {
+        appState.todaySales = Math.max(0, Number(appState.todaySales || 0) + diff);
+      } else {
+        const cust = (appState.customers || []).find(c => c.name === e.title);
+        const sup = !cust ? (appState.suppliers || []).find(s => s.name === e.title) : null;
+        if (cust) {
+          cust.balance = Math.max(0, Number(cust.balance || 0) + (e.type === 'credit' ? diff : -diff));
+          if (e.type === 'paid') {
+            appState.todayOldCreditCollected = Math.max(0, Number(appState.todayOldCreditCollected || 0) + diff);
+          }
+          if (cust.history?.[0]) {
+            cust.history[0].amount = newAmt;
+            cust.history[0].note = newDetails;
+            cust.history[0].newBalance = cust.balance;
+          }
+        } else if (sup) {
+          sup.balance = Math.max(0, Number(sup.balance || 0) + (e.type === 'credit' ? diff : -diff));
+          if (sup.history?.[0]) {
+            sup.history[0].amount = newAmt;
+            sup.history[0].note = newDetails;
+            sup.history[0].newBalance = sup.balance;
+          }
+        }
+      }
+
+      e.edits = e.edits || [];
+      e.edits.push({ fromAmount: oldAmt, toAmount: newAmt, editedAt: new Date().toISOString() });
+      e.title = newTitle;
+      e.amount = newAmt;
+      e.details = newDetails;
+
+      saveState();
+      closeModal();
+      renderAll();
+      showBanner(appState.lang === 'ml' ? '✅ റീസന്റ് എൻട്രി അപ്ഡേറ്റ് ചെയ്തു!' : '✅ Recent entry updated!');
     }
 
     function openDailySheetModal() {

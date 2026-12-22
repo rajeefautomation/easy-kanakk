@@ -66,7 +66,7 @@
           <div id="hdrShopName" class="font-extrabold text-sm sm:text-base leading-tight">Maryam Grocery</div>
           <div class="text-[10px] font-bold tracking-wider text-emerald-400 uppercase flex items-center gap-1.5">
             <span>Easy Kanakk</span>
-            <span id="hdrVersionBadge" class="px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-600/40">v1.0.13</span>
+            <span id="hdrVersionBadge" class="px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-600/40">v1.0.14</span>
             <span id="syncDot">• Online</span>
           </div>
         </div>
@@ -74,7 +74,7 @@
       <div class="flex items-center gap-1.5">
         <button type="button" onclick="togglePrivacy()" class="w-9 h-9 rounded-full card flex items-center justify-center text-sm" title="Hide/Show Amounts">👁️</button>
         <button type="button" onclick="toggleTheme()" class="w-9 h-9 rounded-full card flex items-center justify-center text-sm" title="Light/Dark Theme">☀️</button>
-        <button type="button" onclick="toggleLang()" id="langBtn" class="px-3 h-9 rounded-full bg-emerald-600 text-white font-extrabold text-xs">മലയാളം</button>
+        <button type="button" onclick="toggleLang()" id="langBtn" class="px-3 h-9 rounded-full bg-emerald-600 text-white font-extrabold text-xs">EN</button>
       </div>
     </header>
 
@@ -130,7 +130,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.13';
+    const APP_VERSION = '1.0.14';
     const STORAGE_KEY = 'easy_kanakk_clean_v1';
     const SUPABASE_URL = 'https://ghviaimzopuznwwgegzj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_j6X4rIfEDGC7wExcyyUGGQ_BTfPjKhK';
@@ -151,52 +151,40 @@
       recentEntries: []
     };
 
-    let sbClient = null;
-    let currentUser = null;
-    let activeTab = 'home';
-    let privacyHidden = false;
-    let customerSearchQuery = '';
-    let supplierSearchQuery = '';
-    let currentStatementCtx = { id: '', entityType: 'customer', mode: 'summary', from: '', to: '' };
-    let _mediaRecorder = null;
-    let _audioChunks = [];
-    let _isRecordingVoice = false;
-
-    // Secure Supabase Edge Function AI Caller (No API key stored in GitHub!)
     async function callGeminiWithFallback(_ignoredKey, payload) {
       if (sbClient && sbClient.functions) {
-        const { data, error } = await sbClient.functions.invoke('gemini-proxy', {
-          body: { payload }
-        });
+        const { data, error } = await sbClient.functions.invoke('gemini-proxy', { body: { payload } });
         if (error) throw new Error(error.message || 'AI server error');
         if (data && data.error) throw new Error(data.error);
         return data;
       }
       const res = await fetch(`${SUPABASE_URL}/functions/v1/gemini-proxy`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_ANON_KEY
-        },
+        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
         body: JSON.stringify({ payload })
       });
       if (!res.ok) throw new Error('API Error ' + res.status);
       return await res.json();
     }
 
-    async function callGeminiAudio(blob, promptText) {
-      const base64 = await new Promise((resolve, reject) => {
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onloadend = () => resolve(String(reader.result || '').split(',')[1] || '');
         reader.onerror = reject;
         reader.readAsDataURL(blob);
       });
+    }
+
+    async function callGeminiAudio(blob, prompt) {
+      const base64 = await blobToBase64(blob);
+      const mimeType = (blob.type || 'audio/webm').split(';')[0];
       const json = await callGeminiWithFallback('', {
         contents: [{
           role: 'user',
           parts: [
-            { text: promptText },
-            { inlineData: { mimeType: blob.type || 'audio/webm', data: base64 } }
+            { text: prompt },
+            { inlineData: { mimeType, data: base64 } }
           ]
         }]
       });
@@ -211,7 +199,18 @@
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     })();
 
-    // Init Supabase Client
+    let sbClient = null;
+    let currentUser = null;
+    let activeTab = 'home';
+    let privacyHidden = false;
+    let customerSearchQuery = '';
+    let supplierSearchQuery = '';
+    let currentStatementCtx = { id: '', entityType: 'customer', mode: 'summary', from: '', to: '' };
+    let _mediaRecorder = null;
+    let _audioChunks = [];
+    let _isRecordingVoice = false;
+    let lastSyncError = '';
+
     try {
       if (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY) {
         sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -220,7 +219,6 @@
       sbClient = null;
     }
 
-    // Utility Helpers
     function fmt(val) {
       if (privacyHidden) return '•••• ' + appState.currency;
       return Number(val || 0).toFixed(2) + ' ' + appState.currency;
@@ -241,14 +239,14 @@
         : 'mb-3 px-4 py-2.5 rounded-2xl text-xs font-extrabold text-center border bg-emerald-950/80 border-emerald-700 text-emerald-200';
       el.classList.remove('hidden');
       clearTimeout(window._bannerTimer);
-      window._bannerTimer = setTimeout(() => el.classList.add('hidden'), 4000);
+      window._bannerTimer = setTimeout(() => el.classList.add('hidden'), 6000);
     }
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {}
-      if (sbClient && currentUser) {
+      if (sbClient && currentUser && navigator.onLine) {
         pushStateToCloud(false);
       }
     }
@@ -257,26 +255,43 @@
       return appState.country === 'Bahrain' ? '🇧🇭 BHD • BenefitPay QR' : '🇶🇦 QAR • Fawran QR';
     }
 
-    // Supabase Cloud Sync
+    function updateSyncDot(cloudOk = false) {
+      const el = document.getElementById('syncDot');
+      if (!el) return;
+      if (!navigator.onLine) {
+        el.textContent = '• Offline';
+        el.className = 'text-amber-300';
+      } else if (currentUser && cloudOk) {
+        el.textContent = '• Cloud Active';
+        el.className = 'text-emerald-300';
+      } else {
+        el.textContent = '• Online';
+        el.className = 'text-emerald-300';
+      }
+    }
+
     async function pushStateToCloud(notify = true) {
-      if (!sbClient || !currentUser) return false;
+      if (!sbClient || !currentUser) return { ok: false, error: 'Not logged in' };
       try {
         const { error } = await sbClient
           .from('app_backups')
           .upsert({ user_id: currentUser.id, state: appState, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
         if (error) throw error;
+        lastSyncError = '';
         updateSyncDot(true);
         if (notify) showBanner(appState.lang === 'ml' ? '☁️ ക്ലൗഡിലേക്ക് സേവ് ചെയ്തു!' : '☁️ Synced to Cloud!');
-        return true;
+        return { ok: true, error: '' };
       } catch (e) {
+        const msg = e?.message || 'Push failed';
+        lastSyncError = 'Push: ' + msg;
         updateSyncDot(false);
-        if (notify) showBanner('Sync error: ' + (e.message || 'Check table'), true);
-        return false;
+        if (notify) showBanner('Sync push error: ' + msg, true);
+        return { ok: false, error: msg };
       }
     }
 
     async function pullStateFromCloud(notify = false) {
-      if (!sbClient || !currentUser) return false;
+      if (!sbClient || !currentUser) return { ok: false, error: 'Not logged in' };
       try {
         const { data, error } = await sbClient
           .from('app_backups')
@@ -290,20 +305,28 @@
           renderAll();
           if (notify) showBanner(appState.lang === 'ml' ? '☁️ ഏറ്റവും പുതിയ ഡാറ്റ ലോഡ് ചെയ്തു!' : '☁️ Pulled latest cloud data!');
         } else {
-          await pushStateToCloud(false);
+          const pushed = await pushStateToCloud(false);
+          if (!pushed.ok) return pushed;
         }
+        lastSyncError = '';
         updateSyncDot(true);
-        return true;
+        return { ok: true, error: '' };
       } catch (e) {
+        const msg = e?.message || 'Pull failed';
+        lastSyncError = 'Pull: ' + msg;
         updateSyncDot(false);
-        if (notify) showBanner('Pull error: ' + (e.message || 'Offline'), true);
-        return false;
+        if (notify) showBanner('Sync pull error: ' + msg, true);
+        return { ok: false, error: msg };
       }
     }
 
     async function syncNowBothWays() {
       const btn = document.getElementById('syncNowBtn');
       if (!sbClient) return showBanner('Supabase client not loaded', true);
+      if (!navigator.onLine) {
+        updateSyncDot(false);
+        return showBanner(appState.lang === 'ml' ? '⚠️ ഇന്റർനെറ്റ് ഓഫ് ആണ് (Offline)' : '⚠️ You are offline', true);
+      }
       if (!currentUser) {
         const { data } = await sbClient.auth.getSession();
         if (data?.session?.user) {
@@ -317,27 +340,14 @@
       const pushed = await pushStateToCloud(false);
       const pulled = await pullStateFromCloud(false);
       if (btn) { btn.disabled = false; btn.textContent = '🔄 Sync Now'; }
-      if (pushed && pulled) {
+
+      if (pushed.ok && pulled.ok) {
         showBanner(appState.lang === 'ml' ? '✅ സിങ്ക് പൂർത്തിയായി! (v' + APP_VERSION + ')' : '✅ Sync complete! (v' + APP_VERSION + ')');
       } else {
-        showBanner(appState.lang === 'ml' ? '⚠️ സിങ്ക് പരാജയപ്പെട്ടു. ഇന്റർനെറ്റ് പരിശോധിക്കുക.' : '⚠️ Sync failed. Check internet/Supabase.', true);
+        const detail = [!pushed.ok ? 'Push: ' + pushed.error : '', !pulled.ok ? 'Pull: ' + pulled.error : ''].filter(Boolean).join(' | ');
+        showBanner('⚠️ Sync failed — ' + detail, true);
       }
       renderAll();
-    }
-
-    function updateSyncDot(online) {
-      const el = document.getElementById('syncDot');
-      if (!el) return;
-      if (!navigator.onLine) {
-        el.textContent = '• Offline';
-        el.className = 'text-amber-300';
-      } else if (online && currentUser) {
-        el.textContent = '• Cloud Active';
-        el.className = 'text-emerald-300';
-      } else {
-        el.textContent = '• Online';
-        el.className = 'text-emerald-200';
-      }
     }
 
     async function cloudLogin() {
@@ -348,7 +358,6 @@
         const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
         if (error) throw error;
         currentUser = data.user;
-        updateSyncDot(true);
         await pullStateFromCloud(true);
         renderAll();
       } catch (e) {
@@ -374,12 +383,12 @@
     async function cloudLogout() {
       if (sbClient) await sbClient.auth.signOut();
       currentUser = null;
+      lastSyncError = '';
       updateSyncDot(false);
       renderAll();
       showBanner('Logged out');
     }
 
-    // Automatic Version Check
     async function checkAppVersion() {
       try {
         const res = await fetch(window.location.pathname + '?t=' + Date.now(), { cache: 'no-store' });
@@ -392,7 +401,6 @@
       } catch (e) {}
     }
 
-    // Modal Helpers
     function openModal(title, html) {
       document.getElementById('modalTitle').textContent = title;
       document.getElementById('modalBody').innerHTML = html;
@@ -402,7 +410,6 @@
       document.getElementById('modalBackdrop').classList.add('hidden');
     }
 
-    // Navigation & Theme
     function switchTab(tab) {
       activeTab = tab;
       ['home', 'credit', 'suppliers', 'settings'].forEach(t => {
@@ -432,7 +439,6 @@
       renderAll();
     }
 
-    // Date Helpers
     function toIsoDateStr(dStr) {
       if (!dStr) return '';
       if (/^\d{4}-\d{2}-\d{2}$/.test(dStr)) return dStr;
@@ -441,11 +447,9 @@
         return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
       }
       const d = new Date(dStr);
-      if (isNaN(d.getTime())) return '';
-      return d.toISOString().slice(0, 10);
+      return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
     }
 
-    // Main Render
     function renderAll() {
       const isMl = appState.lang === 'ml';
       document.body.classList.toggle('light-theme', appState.theme === 'light');
@@ -454,6 +458,7 @@
       if (vb) vb.textContent = 'v' + APP_VERSION;
       document.getElementById('railBadge').textContent = getActiveRail();
       document.getElementById('langBtn').textContent = isMl ? 'EN' : 'മലയാളം';
+      document.getElementById('dailySheetLbl').textContent = isMl ? 'ഓട്ടോ ഡെയ്‌ലി ഷീറ്റ്' : 'Auto Daily Sheet';
       document.getElementById('lbl-home').textContent = isMl ? 'ഹോം' : 'Home';
       document.getElementById('lbl-credit').textContent = isMl ? 'പറ്റ്' : 'Credit';
       document.getElementById('lbl-suppliers').textContent = isMl ? 'സപ്ലയർ' : 'Suppliers';
@@ -466,7 +471,6 @@
       else main.innerHTML = renderSettingsTab();
     }
 
-    // HOME TAB
     function renderHomeTab() {
       const isMl = appState.lang === 'ml';
       const totalCreditDue = appState.customers.reduce((s, c) => s + Number(c.balance || 0), 0);
@@ -499,20 +503,20 @@
         <div class="card p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-extrabold text-emerald-400">💵 ${isMl ? 'ക്യാഷ് അക്കൗണ്ടുകൾ & പിൻവലിക്കൽ' : 'Cash Accounts & Withdrawal'}</h2>
-            <button type="button" onclick="openCashAccountModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold text-white">✏️ Edit</button>
+            <button type="button" onclick="openCashAccountModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold text-white">✏️ ${isMl ? 'മാറ്റുക' : 'Edit'}</button>
           </div>
           <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="sub-card p-2">
-              <div class="text-[9px] text-slate-400 font-bold">Drawer</div>
-              <div class="text-xs font-black">${fmt(drawer)}</div>
+            <div class="sub-card p-2.5">
+              <div class="text-xs text-slate-300 font-extrabold">${isMl ? 'ഡ്രോയർ' : 'Drawer'}</div>
+              <div class="text-xs font-black mt-0.5">${fmt(drawer)}</div>
             </div>
-            <div class="sub-card p-2">
-              <div class="text-[9px] text-slate-400 font-bold">Shelf</div>
-              <div class="text-xs font-black">${fmt(shelf)}</div>
+            <div class="sub-card p-2.5">
+              <div class="text-xs text-slate-300 font-extrabold">${isMl ? 'ഷെൽഫ്' : 'Shelf'}</div>
+              <div class="text-xs font-black mt-0.5">${fmt(shelf)}</div>
             </div>
-            <div class="sub-card p-2">
-              <div class="text-[9px] text-slate-400 font-bold">Owner Biz</div>
-              <div class="text-xs font-black">${fmt(ownerCash)}</div>
+            <div class="sub-card p-2.5">
+              <div class="text-xs text-slate-300 font-extrabold">${isMl ? 'ഓണർ' : 'Owner Biz'}</div>
+              <div class="text-xs font-black mt-0.5">${fmt(ownerCash)}</div>
             </div>
           </div>
         </div>
@@ -532,6 +536,24 @@
           `).join('') : `<div class="text-xs text-slate-400 text-center py-4">${isMl ? 'എൻട്രികൾ ഒന്നുമില്ല' : 'No entries yet'}</div>`}
         </div>
       `;
+    }
+
+    function openDailySheetModal() {
+      const isMl = appState.lang === 'ml';
+      const totalCreditDue = appState.customers.reduce((s, c) => s + Number(c.balance || 0), 0);
+      const totalSupplierDue = appState.suppliers.reduce((s, c) => s + Number(c.balance || 0), 0);
+      openModal(isMl ? '📊 ഓട്ടോ ഡെയ്‌ലി ഷീറ്റ്' : '📊 Auto Daily Sheet', `
+        <div class="space-y-2 text-xs">
+          <div class="p-3 rounded-xl bg-slate-100 space-y-1">
+            <div><strong>${isMl ? 'ഇന്നത്തെ വിൽപ്പന:' : 'Today Sales:'}</strong> ${fmt(appState.todaySales)}</div>
+            <div><strong>${isMl ? 'പഴയ പറ്റ് പിരിവ്:' : 'Old Credit Collected:'}</strong> ${fmt(appState.todayOldCreditCollected)}</div>
+            <div><strong>${isMl ? 'ഓണർ പിൻവലിക്കൽ:' : 'Owner Withdrawal:'}</strong> ${fmt(appState.todayOwnerWithdrawal)}</div>
+            <div><strong>${isMl ? 'കസ്റ്റമർ പറ്റ്:' : 'Total Credit Due:'}</strong> ${fmt(totalCreditDue)}</div>
+            <div><strong>${isMl ? 'സപ്ലയർ ബാക്കി:' : 'Total Supplier Due:'}</strong> ${fmt(totalSupplierDue)}</div>
+          </div>
+          <button type="button" onclick="exportExcelCsv()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">📊 ${isMl ? 'CSV ഡൗൺലോഡ്' : 'Download CSV'}</button>
+        </div>
+      `);
     }
 
     function openCashAccountModal() {
@@ -557,21 +579,6 @@
       showBanner('Cash accounts updated! ✅');
     }
 
-    function openDailySheetModal() {
-      const totalCreditDue = appState.customers.reduce((s, c) => s + Number(c.balance || 0), 0);
-      const totalSupplierDue = appState.suppliers.reduce((s, c) => s + Number(c.balance || 0), 0);
-      openModal('📊 Auto Daily Sheet', `
-        <div class="space-y-2 text-xs">
-          <div class="p-2.5 rounded-xl bg-slate-100 flex justify-between"><span>Today Sales</span><strong>${fmt(appState.todaySales)}</strong></div>
-          <div class="p-2.5 rounded-xl bg-slate-100 flex justify-between"><span>Old Credit Collected</span><strong>${fmt(appState.todayOldCreditCollected)}</strong></div>
-          <div class="p-2.5 rounded-xl bg-slate-100 flex justify-between"><span>Owner Withdrawal</span><strong>${fmt(appState.todayOwnerWithdrawal)}</strong></div>
-          <div class="p-2.5 rounded-xl bg-rose-50 flex justify-between"><span>Customer Credit Due</span><strong class="text-rose-700">${fmt(totalCreditDue)}</strong></div>
-          <div class="p-2.5 rounded-xl bg-amber-50 flex justify-between"><span>Supplier Due</span><strong class="text-amber-700">${fmt(totalSupplierDue)}</strong></div>
-        </div>
-      `);
-    }
-
-    // CREDIT TAB
     function renderCreditTab() {
       const isMl = appState.lang === 'ml';
       const q = customerSearchQuery.trim().toLowerCase();
@@ -632,19 +639,17 @@
       const c = appState.customers.find(x => x.id === id);
       if (!c) return;
       const isMl = appState.lang === 'ml';
-      openModal('👤 ' + c.name, `
+      openModal('📖 ' + c.name, `
         <div class="space-y-3 text-xs">
           <div class="p-3 rounded-2xl bg-rose-50 flex justify-between">
             <span class="font-bold">Balance Due:</span>
             <span class="font-black text-rose-700">${fmt(c.balance)}</span>
           </div>
           <input id="custTxAmt" type="number" step="0.01" placeholder="Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="custTxNote" type="text" placeholder="Items / Note" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <button type="button" id="custVoiceBtn" onclick="startFieldVoiceFill('custTxAmt', 'custTxNote', 'custVoiceBtn')" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center gap-2">
-            🎤 ${isMl ? 'മലയാളത്തിൽ സംസാരിച്ച് ചേർക്കുക' : 'Speak Amount & Note'}
-          </button>
+          <input id="custTxNote" type="text" placeholder="Note" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <button type="button" id="custVoiceBtn" onclick="startFieldVoiceFill('custTxAmt', 'custTxNote', 'custVoiceBtn')" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">🎤 ${isMl ? 'മലയാളത്തിൽ സംസാരിച്ച് ചേർക്കുക' : 'Speak Amount & Note'}</button>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="applyCustomerTx('${escapeHtml(c.id)}','credit')" class="py-2.5 rounded-xl bg-rose-500 text-white font-extrabold">+ Add Credit</button>
+            <button type="button" onclick="applyCustomerTx('${escapeHtml(c.id)}','credit')" class="py-2.5 rounded-xl bg-rose-600 text-white font-extrabold">+ Add Credit</button>
             <button type="button" onclick="applyCustomerTx('${escapeHtml(c.id)}','paid')" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">− Received</button>
           </div>
           <div class="grid grid-cols-2 gap-2">
@@ -666,7 +671,7 @@
       const now = new Date();
       c.history = c.history || [];
       c.history.unshift({ type, amount: amt, note, prevBalance: prev, newBalance: c.balance, date: now.toLocaleDateString('en-GB'), isoDate: now.toISOString().slice(0, 10) });
-      appState.recentEntries.unshift({ title: c.name, details: note || (type === 'credit' ? 'Credit Sale' : 'Credit Paid'), type, amount: amt, date: now.toLocaleDateString('en-GB') });
+      appState.recentEntries.unshift({ title: c.name, details: note || (type === 'credit' ? 'Credit Added' : 'Credit Paid'), type, amount: amt, date: now.toLocaleDateString('en-GB') });
       saveState();
       closeModal();
       renderAll();
@@ -683,7 +688,6 @@
       window.open('https://wa.me/' + (c.phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(msg), '_blank');
     }
 
-    // Standard Colorful Image Statement Generator (Supports both Customer & Supplier)
     function openStatementImageModal(id, mode = 'summary', entityType = 'customer') {
       currentStatementCtx = { id, entityType, mode, from: '', to: '' };
       openModal(entityType === 'supplier' ? '🖼️ Supplier Statement' : '🖼️ Statement Image', `
@@ -730,15 +734,6 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      ctx.save();
-      ctx.translate(W / 2, H / 2);
-      ctx.rotate(-0.3);
-      ctx.fillStyle = 'rgba(255,255,255,0.035)';
-      ctx.font = '900 44px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('EASY KANAKK', 0, 0);
-      ctx.restore();
-
       ctx.fillStyle = currentStatementCtx.entityType === 'supplier' ? '#f59e0b' : '#10b981';
       ctx.beginPath();
       ctx.roundRect(28, 24, W - 56, 76, 18);
@@ -746,66 +741,15 @@
       ctx.fillStyle = '#0f172a';
       ctx.font = '900 28px Inter, sans-serif';
       ctx.fillText(appState.shopName || 'Maryam Grocery', 48, 62);
-      ctx.font = '700 14px Inter, sans-serif';
-      ctx.fillText(currentStatementCtx.mode === 'full' ? 'STATEMENT OF ACCOUNT' : 'BALANCE SUMMARY', W - 220, 62);
 
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 26px Inter, sans-serif';
       ctx.fillText(c.name, 40, 150);
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 15px Inter, sans-serif';
-      ctx.fillText(c.phone || (currentStatementCtx.entityType === 'supplier' ? 'Supplier' : ''), 40, 174);
-      ctx.fillStyle = currentStatementCtx.entityType === 'supplier' ? '#fbbf24' : '#fb7185';
+      ctx.fillStyle = '#fb7185';
       ctx.font = '900 32px Inter, sans-serif';
       ctx.textAlign = 'right';
       ctx.fillText(Number(c.balance || 0).toFixed(2) + ' ' + appState.currency, W - 40, 158);
       ctx.textAlign = 'left';
-
-      let y = 218;
-      if (currentStatementCtx.mode === 'full') {
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '700 14px Inter, sans-serif';
-        ctx.fillText('DATE', 40, y); ctx.fillText('DETAILS', 165, y); ctx.fillText('TYPE', 470, y);
-        ctx.textAlign = 'right'; ctx.fillText('AMOUNT', W - 40, y); ctx.textAlign = 'left';
-        y += 28;
-        rows.forEach(r => {
-          ctx.fillStyle = '#e2e8f0';
-          ctx.font = '600 14px Inter, sans-serif';
-          ctx.fillText(String(r.date || ''), 40, y);
-          ctx.fillText(String(r.note || '-').slice(0, 28), 165, y);
-          const isAdd = r.type === 'credit' || r.type === 'bill';
-          ctx.fillStyle = isAdd ? '#fb7185' : '#34d399';
-          ctx.fillText(String(r.type || '').toUpperCase(), 470, y);
-          ctx.textAlign = 'right';
-          ctx.fillText((isAdd ? '+' : '-') + Number(r.amount || 0).toFixed(2), W - 40, y);
-          ctx.textAlign = 'left';
-          y += 34;
-        });
-      } else {
-        const last = (c.history || [])[0];
-        ctx.fillStyle = '#13221d';
-        ctx.beginPath(); ctx.roundRect(28, y, W - 56, 118, 16); ctx.fill();
-        ctx.fillStyle = '#cbd5e1'; ctx.font = '700 17px Inter, sans-serif';
-        ctx.fillText('Previous Balance (OB)', 48, y + 36);
-        ctx.fillText(last ? `Last Entry (${last.type})` : 'Last Entry', 48, y + 68);
-        ctx.fillText('Total Outstanding', 48, y + 100);
-        ctx.textAlign = 'right'; ctx.fillStyle = '#fff';
-        ctx.fillText(Number(last ? last.prevBalance : c.balance).toFixed(2) + ' ' + appState.currency, W - 48, y + 36);
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillText(Number(last ? last.amount : 0).toFixed(2) + ' ' + appState.currency, W - 48, y + 68);
-        ctx.fillStyle = '#fb7185';
-        ctx.fillText(Number(c.balance || 0).toFixed(2) + ' ' + appState.currency, W - 48, y + 100);
-        ctx.textAlign = 'left';
-      }
-
-      ctx.strokeStyle = 'rgba(148,163,184,0.25)';
-      ctx.beginPath(); ctx.moveTo(28, H - 46); ctx.lineTo(W - 28, H - 46); ctx.stroke();
-      ctx.fillStyle = '#10b981';
-      ctx.beginPath(); ctx.arc(46, H - 24, 11, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#052e1e'; ctx.font = '900 10px Inter, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('EK', 46, H - 20.5);
-      ctx.textAlign = 'left'; ctx.fillStyle = '#94a3b8'; ctx.font = '600 13px Inter, sans-serif';
-      ctx.fillText('Powered by Easy Kanakk', 65, H - 20);
     }
 
     function downloadStatementPng() {
@@ -830,7 +774,6 @@
       });
     }
 
-    // SUPPLIERS TAB + AI BILL PHOTO SCANNER
     function renderSuppliersTab() {
       const isMl = appState.lang === 'ml';
       const q = supplierSearchQuery.trim().toLowerCase();
@@ -912,9 +855,7 @@
           </div>
           <input id="supTxAmt" type="number" step="0.01" placeholder="Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
           <input id="supTxNote" type="text" placeholder="Invoice / Note" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
-          <button type="button" id="supVoiceBtn" onclick="startFieldVoiceFill('supTxAmt', 'supTxNote', 'supVoiceBtn')" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center gap-2">
-            🎤 ${isMl ? 'മലയാളത്തിൽ സംസാരിച്ച് ചേർക്കുക' : 'Speak Amount & Note'}
-          </button>
+          <button type="button" id="supVoiceBtn" onclick="startFieldVoiceFill('supTxAmt', 'supTxNote', 'supVoiceBtn')" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">🎤 ${isMl ? 'മലയാളത്തിൽ സംസാരിച്ച് ചേർക്കുക' : 'Speak Amount & Note'}</button>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="applySupplierTx('${escapeHtml(s.id)}','bill')" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold">+ Add Bill</button>
             <button type="button" onclick="applySupplierTx('${escapeHtml(s.id)}','paid')" class="py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold">− Paid Cash</button>
@@ -923,23 +864,16 @@
             <button type="button" onclick="openStatementImageModal('${escapeHtml(s.id)}','summary','supplier')" class="py-2 rounded-xl bg-indigo-600 text-white font-bold">🖼️ ${isMl ? 'ഇമേജ് സ്റ്റേറ്റ്‌മെന്റ്' : 'Image Statement'}</button>
             <button type="button" onclick="shareWhatsAppText('${escapeHtml(s.id)}','supplier')" class="py-2 rounded-xl bg-green-600 text-white font-bold">📲 WhatsApp</button>
           </div>
-          <div class="pt-2 border-t border-slate-200 space-y-2">
-            <div class="font-bold text-slate-600">${isMl ? 'പഴയ എൻട്രികൾ (Date Filter)' : 'History (Date Filter)'}</div>
-            <div class="grid grid-cols-2 gap-2">
-              <input type="date" value="${escapeHtml(fromFilter)}" onchange="openSupplierModal('${escapeHtml(s.id)}', this.value, '${escapeHtml(toFilter)}')" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
-              <input type="date" value="${escapeHtml(toFilter)}" onchange="openSupplierModal('${escapeHtml(s.id)}', '${escapeHtml(fromFilter)}', this.value)" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
-            </div>
-            <div class="max-h-40 overflow-y-auto space-y-1.5">
-              ${hist.length ? hist.map(h => `
-                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between">
-                  <div>
-                    <div class="font-bold text-[11px]">${escapeHtml(h.note || h.type)}</div>
-                    <div class="text-[10px] text-slate-500">${escapeHtml(h.date || '')}</div>
-                  </div>
-                  <div class="font-black ${h.type === 'bill' ? 'text-rose-600' : 'text-emerald-600'}">${h.type === 'bill' ? '+' : '-'}${Number(h.amount || 0).toFixed(2)}</div>
+          <div class="max-h-40 overflow-y-auto space-y-1.5">
+            ${hist.map(h => `
+              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between">
+                <div>
+                  <div class="font-bold text-[11px]">${escapeHtml(h.note || h.type)}</div>
+                  <div class="text-[10px] text-slate-500">${escapeHtml(h.date || '')}</div>
                 </div>
-              `).join('') : `<div class="text-center text-slate-400 py-2">No entries</div>`}
-            </div>
+                <div class="font-black ${h.type === 'bill' ? 'text-rose-600' : 'text-emerald-600'}">${h.type === 'bill' ? '+' : '-'}${Number(h.amount || 0).toFixed(2)}</div>
+              </div>
+            `).join('')}
           </div>
         </div>
       `);
@@ -962,12 +896,10 @@
       showBanner('Supplier entry saved! ✅');
     }
 
-    // AI Supplier Bill Photo Scanner
     function openScanSupplierBillModal() {
       const isMl = appState.lang === 'ml';
       openModal(isMl ? '📸 സപ്ലയർ ബിൽ സ്കാൻ' : '📸 Scan Supplier Bill', `
         <div class="space-y-3 text-xs">
-          <p class="text-slate-600">${isMl ? 'ഏത് നിറത്തിലുള്ള പേനയിൽ എഴുതിയതായാലും ബിൽ തുകയുടെ അടിയിലോ സൈഡിലോ കുറച്ച ക്യാഷ് പേയ്മെന്റ് AI തനിയെ വായിച്ച് ലെഡ്ജറും റെസീപ്റ്റും അപ്‌ഡേറ്റ് ചെയ്യും.' : 'Upload or take a photo of a supplier bill. AI reads handwritten deductions in any ink color and updates the ledger automatically.'}</p>
           <label class="block w-full py-4 rounded-2xl border-2 border-dashed border-indigo-400 bg-indigo-50 text-indigo-700 font-extrabold text-center cursor-pointer">
             📷 ${isMl ? 'ഫോട്ടോ എടുക്കുക / അപ്‌ലോഡ് ചെയ്യുക' : 'Take Photo / Upload Bill'}
             <input type="file" accept="image/*" capture="environment" onchange="handleBillPhotoSelected(event)" class="hidden" />
@@ -1031,25 +963,21 @@
           contents: [{
             role: 'user',
             parts: [
-              { text: 'Analyze this supplier credit bill. Extract supplierName, invoiceNo, totalAmount (number), and paidAmount (number). Detect ANY handwritten deduction in ANY ink color (blue, red, green, black, pencil) written below or beside the total (e.g. "- 500", "paid 500", "less 500", "adv 600") and extract it as paidAmount. Return ONLY valid JSON: { "supplierName": "", "invoiceNo": "", "totalAmount": 0, "paidAmount": 0 }' },
+              { text: 'Analyze this supplier credit bill. Return ONLY valid JSON: { "supplierName": "", "invoiceNo": "", "totalAmount": 0, "paidAmount": 0 }' },
               { inlineData: { mimeType: 'image/jpeg', data: String(dataUrl).split(',')[1] || '' } }
             ]
           }],
           generationConfig: { responseMimeType: 'application/json' }
         });
-        const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        if (!rawText) throw new Error('Empty AI response');
-        const parsed = JSON.parse(rawText);
+        const parsed = JSON.parse(json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
         document.getElementById('scanSupName').value = parsed.supplierName || '';
         document.getElementById('scanInvNo').value = parsed.invoiceNo || '';
         document.getElementById('scanTotalAmt').value = Number(parsed.totalAmount || 0).toFixed(2);
         document.getElementById('scanPaidAmt').value = Number(parsed.paidAmount || 0).toFixed(2);
         updateScanBalancePreview();
-        statusEl.textContent = parsed.supplierName
-          ? '✅ ബിൽ വായിച്ചു! പരിശോധിച്ച് Save ചെയ്യുക.'
-          : '⚠️ പേര് വ്യക്തമായില്ല. താഴെ നൽകി Save ചെയ്യുക.';
+        statusEl.textContent = '✅ ബിൽ വായിച്ചു! Save ചെയ്യുക.';
       } catch (e) {
-        statusEl.textContent = '⚠️ ബിൽ വായിക്കാനായില്ല. വിവരങ്ങൾ താഴെ നൽകി Save ചെയ്യുക.';
+        statusEl.textContent = '⚠️ ബിൽ വായിക്കാനായില്ല. വിവരങ്ങൾ താഴെ നൽകുക.';
       }
       document.getElementById('billScanForm').classList.remove('hidden');
     }
@@ -1072,30 +1000,23 @@
       const now = new Date();
       const today = now.toLocaleDateString('en-GB');
       const iso = now.toISOString().slice(0, 10);
-      sup.history = sup.history || [];
       sup.history.unshift({ type: 'bill', amount: netDue, note: `${invNo} (Total: ${total.toFixed(2)}, Paid: ${paid.toFixed(2)})`, prevBalance: prev, newBalance: sup.balance, date: today, isoDate: iso });
-      if (paid > 0) {
-        sup.history.unshift({ type: 'paid', amount: paid, note: `${invNo} Cash Paid`, prevBalance: prev + total, newBalance: sup.balance, date: today, isoDate: iso });
-      }
       appState.recentEntries.unshift({ title: sup.name, details: `${invNo} (Total: ${total.toFixed(2)}, Paid: ${paid.toFixed(2)})`, type: 'credit', amount: netDue, date: today });
-      if (paid > 0) {
-        appState.recentEntries.unshift({ title: sup.name, details: `${invNo} Cash Receipt (Partial Paid)`, type: 'paid', amount: paid, date: today });
-      }
       saveState();
       closeModal();
       renderAll();
       showBanner(`✅ ${sup.name} ledger updated!`);
     }
 
-    // SETTINGS TAB
     function renderSettingsTab() {
       const isMl = appState.lang === 'ml';
       return `
         <div class="card p-4 space-y-2.5">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-extrabold text-sky-400">☁️ Cloud Sync (Supabase)</h2>
-            <span class="text-[10px] font-bold ${currentUser ? 'text-emerald-400' : 'text-slate-400'}">${currentUser ? currentUser.email : (navigator.onLine ? 'Online' : 'Offline')}</span>
+            <span class="text-[10px] font-bold ${currentUser ? 'text-emerald-400' : 'text-slate-400'}">${currentUser ? currentUser.email : 'Offline'}</span>
           </div>
+          ${lastSyncError ? `<div class="p-2 rounded-xl bg-rose-950/70 border border-rose-700/60 text-[10px] text-rose-200 font-bold">${escapeHtml(lastSyncError)}</div>` : ''}
           ${currentUser ? `
             <div class="grid grid-cols-2 gap-2">
               <button type="button" id="syncNowBtn" onclick="syncNowBothWays()" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">🔄 Sync Now</button>
@@ -1125,20 +1046,14 @@
             <button type="button" onclick="openAddSpecialModal()" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-black">+ Add</button>
           </div>
           ${(appState.specialItems || []).map(it => {
-            const openV = Number(it.open || 0);
-            const purchV = Number(it.purch || 0);
-            const closeV = Number(it.close || 0);
-            const sold = Math.max(0, openV + purchV - closeV);
+            const sold = Math.max(0, Number(it.open || 0) + Number(it.purch || 0) - Number(it.close || 0));
             return `
               <div class="sub-card p-3 flex items-center justify-between">
                 <div>
                   <div class="text-xs font-extrabold">${escapeHtml(it.name || 'Item')}</div>
-                  <div class="text-[10px] text-slate-400">Open: ${openV} • Purch: ${purchV} • Close: ${closeV}</div>
+                  <div class="text-[10px] text-slate-400">Open: ${Number(it.open || 0)} • Purch: ${Number(it.purch || 0)} • Close: ${Number(it.close || 0)}</div>
                 </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-black text-emerald-400">${fmt(sold)}</span>
-                  <button type="button" onclick="openEditSpecialModal('${escapeHtml(it.id)}')" class="w-7 h-7 rounded-lg bg-slate-800 text-xs">✏️</button>
-                </div>
+                <div class="text-xs font-black text-emerald-400">${fmt(sold)}</div>
               </div>
             `;
           }).join('')}
@@ -1166,22 +1081,91 @@
       `;
     }
 
+    function openAddSpecialModal() {
+      openModal('+ Add Special Item', `
+        <div class="space-y-2 text-xs">
+          <input id="spName" type="text" placeholder="Item Name" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+          <div class="grid grid-cols-3 gap-2">
+            <input id="spOpen" type="number" step="0.01" placeholder="Open" class="px-2 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+            <input id="spPurch" type="number" step="0.01" placeholder="Purch" class="px-2 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+            <input id="spClose" type="number" step="0.01" placeholder="Close" class="px-2 py-2 rounded-xl border-2 border-slate-200 font-bold" />
+          </div>
+          <button type="button" onclick="saveSpecialItem()" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold">Save</button>
+        </div>
+      `);
+    }
+
+    function saveSpecialItem() {
+      const name = document.getElementById('spName')?.value?.trim();
+      if (!name) return showBanner('Enter item name', true);
+      appState.specialItems.push({
+        id: 'sp-' + Date.now(),
+        name,
+        open: parseFloat(document.getElementById('spOpen')?.value || '0') || 0,
+        purch: parseFloat(document.getElementById('spPurch')?.value || '0') || 0,
+        close: parseFloat(document.getElementById('spClose')?.value || '0') || 0
+      });
+      saveState();
+      closeModal();
+      renderAll();
+    }
+
+    function downloadJsonBackup() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'easy-kanakk-backup.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function restoreJsonBackup(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(String(e.target.result || '{}'));
+          appState = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...parsed };
+          saveState();
+          renderAll();
+          showBanner('✅ Backup restored!');
+        } catch (err) {
+          showBanner('Invalid JSON backup', true);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportExcelCsv() {
+      const rows = [['Type', 'Name', 'Details', 'Amount', 'Date']];
+      (appState.recentEntries || []).forEach(e => rows.push([e.type, e.title, e.details || '', e.amount || 0, e.date || '']));
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'easy-kanakk-entries.csv';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
     function openClearDataModal() {
-      const isMl = appState.lang === 'ml';
-      openModal(isMl ? '⚠️ മുഴുവൻ ഡാറ്റയും മായ്ക്കണോ?' : '⚠️ Clear All Data?', `
+      openModal('🗑️ Clear All Data', `
         <div class="space-y-3 text-xs">
-          <p class="text-rose-600 font-bold">${isMl ? 'ഇത് ചെയ്താൽ നിങ്ങളുടെ എല്ലാ കണക്കുകളും നഷ്ടപ്പെടും! ഉറപ്പാണെങ്കിൽ താഴെ CLEAR എന്ന് ടൈപ്പ് ചെയ്യുക.' : 'This will delete all your local data! Type CLEAR below to confirm.'}</p>
-          <input id="clearConfirmInput" type="text" placeholder="Type CLEAR" class="w-full px-3 py-2.5 rounded-xl border-2 border-rose-300 font-extrabold uppercase text-center" />
-          <button type="button" onclick="confirmClearAllData()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-extrabold">🗑️ Delete Everything</button>
+          <p class="text-rose-700 font-bold">ഈ ആപ്പിലെ ലോക്കൽ ഡാറ്റ മായ്ക്കാൻ താഴെ CLEAR എന്ന് ടൈപ്പ് ചെയ്യുക.</p>
+          <input id="clearConfirmInput" type="text" placeholder="Type CLEAR" class="w-full px-3 py-2.5 rounded-xl border-2 border-rose-300 font-bold" />
+          <button type="button" onclick="confirmClearAllData()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-extrabold">Confirm Clear</button>
         </div>
       `);
     }
 
     function confirmClearAllData() {
-      const val = (document.getElementById('clearConfirmInput')?.value || '').trim().toUpperCase();
-      if (val !== 'CLEAR') return showBanner(appState.lang === 'ml' ? 'ഉറപ്പിക്കാൻ CLEAR എന്ന് ടൈപ്പ് ചെയ്യുക' : 'Type CLEAR to confirm', true);
+      const val = document.getElementById('clearConfirmInput')?.value?.trim();
+      if (val !== 'CLEAR') return showBanner('CLEAR എന്ന് കൃത്യമായി ടൈപ്പ് ചെയ്യുക', true);
       appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
-      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       closeModal();
       renderAll();
       showBanner('All local data cleared.');
@@ -1215,191 +1199,78 @@
       showBanner('Shop profile updated! ✅');
     }
 
-    function openAddSpecialModal() {
-      openModal('➕ Add Special Item', `
-        <div class="space-y-2 text-xs">
-          <input id="spName" type="text" placeholder="Item Name" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="spOpen" type="number" step="0.01" placeholder="Opening" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="spPurch" type="number" step="0.01" placeholder="Purchase" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="spClose" type="number" step="0.01" placeholder="Closing" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-          <button type="button" onclick="saveSpecialItem()" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold">Save</button>
-        </div>
-      `);
-    }
-
-    function saveSpecialItem() {
-      const name = document.getElementById('spName')?.value?.trim();
-      if (!name) return;
-      appState.specialItems.push({
-        id: 'sp-' + Date.now(),
-        name,
-        open: parseFloat(document.getElementById('spOpen')?.value || '0') || 0,
-        purch: parseFloat(document.getElementById('spPurch')?.value || '0') || 0,
-        close: parseFloat(document.getElementById('spClose')?.value || '0') || 0
-      });
-      saveState();
-      closeModal();
-      renderAll();
-    }
-
-    function openEditSpecialModal(id) {
-      const it = (appState.specialItems || []).find(x => x.id === id);
-      if (!it) return;
-      openModal('✏️ Edit ' + it.name, `
-        <div class="space-y-2 text-xs">
-          <input id="edSpOpen" type="number" step="0.01" value="${it.open || 0}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="edSpPurch" type="number" step="0.01" value="${it.purch || 0}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-          <input id="edSpClose" type="number" step="0.01" value="${it.close || 0}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold" />
-          <button type="button" onclick="updateSpecialItem('${escapeHtml(id)}')" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold">Update</button>
-        </div>
-      `);
-    }
-
-    function updateSpecialItem(id) {
-      const it = (appState.specialItems || []).find(x => x.id === id);
-      if (!it) return;
-      it.open = parseFloat(document.getElementById('edSpOpen')?.value || '0') || 0;
-      it.purch = parseFloat(document.getElementById('edSpPurch')?.value || '0') || 0;
-      it.close = parseFloat(document.getElementById('edSpClose')?.value || '0') || 0;
-      saveState();
-      closeModal();
-      renderAll();
-    }
-
-    function downloadJsonBackup() {
-      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'easy-kanakk-backup.json';
-      a.click();
-    }
-
-    function restoreJsonBackup(event) {
-      const file = event?.target?.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          appState = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...parsed };
-          saveState();
-          renderAll();
-          showBanner('Backup restored! ✅');
-        } catch (err) {
-          showBanner('Invalid backup file', true);
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function exportExcelCsv() {
-      const rows = [['Type', 'Title', 'Details', 'Amount', 'Date']];
-      (appState.recentEntries || []).forEach(e => rows.push([e.type, e.title, e.details || '', e.amount, e.date || '']));
-      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-      a.download = 'easy-kanakk-report.csv';
-      a.click();
-    }
-
-    // Reusable AI Voice Fill for any Amount + Note input pair
     async function startFieldVoiceFill(amtId, noteId, btnId) {
       const btn = document.getElementById(btnId);
-      if (_isRecordingVoice && _mediaRecorder) {
-        _mediaRecorder.stop();
-        return;
-      }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        return showBanner('Microphone not supported on this browser', true);
-      }
+      if (_isRecordingVoice && _mediaRecorder) { _mediaRecorder.stop(); return; }
+      if (!navigator.mediaDevices?.getUserMedia) return showBanner('Microphone not supported', true);
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         _audioChunks = [];
         _mediaRecorder = new MediaRecorder(stream);
         _isRecordingVoice = true;
-        if (btn) btn.textContent = '⏹️ നിർത്താൻ അമർത്തുക (Listening...)';
-
-        _mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) _audioChunks.push(e.data); };
+        if (btn) btn.textContent = '⏹️ Listening...';
+        _mediaRecorder.ondataavailable = e => { if (e.data?.size > 0) _audioChunks.push(e.data); };
         _mediaRecorder.onstop = async () => {
           _isRecordingVoice = false;
           stream.getTracks().forEach(t => t.stop());
-          if (btn) btn.textContent = '⏳ AI വായിക്കുന്നു...';
           const blob = new Blob(_audioChunks, { type: _mediaRecorder.mimeType || 'audio/webm' });
           try {
-            const prompt = 'Listen to this shopkeeper voice entry (Malayalam, Manglish, English, or Indian English). Return ONLY valid JSON: { "amount": 0, "note": "" }.';
-            const raw = await callGeminiAudio(blob, prompt);
-            const clean = raw.replace(/```json|```/g, '').trim();
-            const parsed = JSON.parse(clean);
-            const amtEl = document.getElementById(amtId);
-            const noteEl = document.getElementById(noteId);
-            if (amtEl && parsed.amount > 0) amtEl.value = Number(parsed.amount).toFixed(2);
-            if (noteEl && parsed.note) noteEl.value = parsed.note;
-            showBanner('✅ ശബ്ദം വായിച്ചു! പരിശോധിച്ച് Save ചെയ്യൂ.');
+            const raw = await callGeminiAudio(blob, 'Return ONLY JSON: { "amount": 0, "note": "" }');
+            const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+            if (parsed.amount > 0) document.getElementById(amtId).value = Number(parsed.amount).toFixed(2);
+            if (parsed.note) document.getElementById(noteId).value = parsed.note;
+            showBanner('✅ ശബ്ദം വായിച്ചു!');
           } catch (e) {
-            showBanner('ശബ്ദം വായിക്കാനായില്ല, വീണ്ടും ശ്രമിക്കുക.', true);
+            showBanner('ശബ്ദം വായിക്കാനായില്ല.', true);
           } finally {
             if (btn) btn.textContent = appState.lang === 'ml' ? '🎤 മലയാളത്തിൽ സംസാരിച്ച് ചേർക്കുക' : '🎤 Speak Amount & Note';
           }
         };
         _mediaRecorder.start();
-        setTimeout(() => { if (_isRecordingVoice && _mediaRecorder && _mediaRecorder.state === 'recording') _mediaRecorder.stop(); }, 6000);
+        setTimeout(() => { if (_isRecordingVoice && _mediaRecorder?.state === 'recording') _mediaRecorder.stop(); }, 6000);
       } catch (e) {
         _isRecordingVoice = false;
         showBanner('മൈക്ക് പെർമിഷൻ അനുവദിക്കുക', true);
       }
     }
 
-    // Voice Search using Gemini AI (for Customers & Suppliers)
     async function startVoiceSearch(target) {
-      if (_isRecordingVoice && _mediaRecorder) {
-        _mediaRecorder.stop();
-        return;
-      }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        return showBanner('Microphone not supported on this browser', true);
-      }
+      if (_isRecordingVoice && _mediaRecorder) { _mediaRecorder.stop(); return; }
+      if (!navigator.mediaDevices?.getUserMedia) return showBanner('Microphone not supported', true);
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         _audioChunks = [];
         _mediaRecorder = new MediaRecorder(stream);
         _isRecordingVoice = true;
-        showBanner(appState.lang === 'ml' ? '🎤 സംസാരിക്കൂ... (നിർത്താൻ വീണ്ടും മൈക്ക് അമർത്തുക)' : '🎤 Listening... (Tap mic again to stop)');
-
-        _mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) _audioChunks.push(e.data); };
+        showBanner('🎤 സംസാരിക്കൂ...');
+        _mediaRecorder.ondataavailable = e => { if (e.data?.size > 0) _audioChunks.push(e.data); };
         _mediaRecorder.onstop = async () => {
           _isRecordingVoice = false;
           stream.getTracks().forEach(t => t.stop());
           const blob = new Blob(_audioChunks, { type: _mediaRecorder.mimeType || 'audio/webm' });
-          showBanner(appState.lang === 'ml' ? '⏳ AI ശബ്ദം വായിക്കുന്നു...' : '⏳ AI is transcribing...');
           try {
-            const prompt = 'Listen to this audio (it may be Malayalam, Manglish, English, or Indian English). Extract ONLY the person name, shop name, or phone number being searched. Return plain text only, no quotes, no extra words.';
-            const text = await callGeminiAudio(blob, prompt);
-            if (!text) return showBanner(appState.lang === 'ml' ? 'ഒന്നും കേട്ടില്ല, വീണ്ടും ശ്രമിക്കുക' : 'No speech detected', true);
+            const text = await callGeminiAudio(blob, 'Extract ONLY the person name or phone number being searched. Plain text only.');
             if (target === 'credit') customerSearchQuery = text;
             else supplierSearchQuery = text;
             renderAll();
             showBanner('✅ ' + text);
           } catch (e) {
-            showBanner('ശബ്ദം വായിക്കാനായില്ല, വീണ്ടും ശ്രമിക്കുക.', true);
+            showBanner('ശബ്ദം വായിക്കാനായില്ല.', true);
           }
         };
         _mediaRecorder.start();
-        setTimeout(() => { if (_isRecordingVoice && _mediaRecorder && _mediaRecorder.state === 'recording') _mediaRecorder.stop(); }, 5000);
+        setTimeout(() => { if (_isRecordingVoice && _mediaRecorder?.state === 'recording') _mediaRecorder.stop(); }, 5000);
       } catch (e) {
         _isRecordingVoice = false;
         showBanner('മൈക്ക് പെർമിഷൻ അനുവദിക്കുക', true);
       }
     }
 
-    // AI Voice Entry Modal (Sales / Credit / Paid)
     function openVoiceEntryModal() {
       const isMl = appState.lang === 'ml';
       openModal(isMl ? '🎤 AI വോയിസ് എൻട്രി' : '🎤 AI Voice Entry', `
         <div class="space-y-3 text-xs">
-          <p class="text-slate-600">${isMl ? 'മലയാളത്തിലോ മംഗ്ലീഷിലോ ഇംഗ്ലീഷിലോ സംസാരിക്കൂ — ഉദാ: "250 രൂപ ക്യാഷ് സെയിൽ" അല്ലെങ്കിൽ "ഷാനവാസ് 50 പറ്റ്".' : 'Speak in Malayalam, Manglish, or English — e.g. "250 cash sale" or "Shanavas 50 credit".'}</p>
-          <button type="button" id="aiVoiceRecBtn" onclick="toggleVoiceEntryRecording()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-extrabold flex items-center justify-center gap-2">
-            🎤 ${isMl ? 'സംസാരിക്കാൻ അമർത്തുക (Start AI Voice)' : 'Tap to Speak (AI Voice)'}
-          </button>
+          <button type="button" id="aiVoiceRecBtn" onclick="toggleVoiceEntryRecording()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-extrabold">🎤 ${isMl ? 'സംസാരിക്കാൻ അമർത്തുക' : 'Tap to Speak'}</button>
           <div id="aiVoiceStatus" class="hidden text-center font-bold text-indigo-600"></div>
           <input id="quickSaleAmt" type="number" step="0.01" placeholder="Sale Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
           <input id="quickSaleNote" type="text" placeholder="Note / Details" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
@@ -1411,42 +1282,33 @@
     async function toggleVoiceEntryRecording() {
       const btn = document.getElementById('aiVoiceRecBtn');
       const status = document.getElementById('aiVoiceStatus');
-      if (_isRecordingVoice && _mediaRecorder) {
-        _mediaRecorder.stop();
-        return;
-      }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        return showBanner('Microphone not supported on this browser', true);
-      }
+      if (_isRecordingVoice && _mediaRecorder) { _mediaRecorder.stop(); return; }
+      if (!navigator.mediaDevices?.getUserMedia) return showBanner('Microphone not supported', true);
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         _audioChunks = [];
         _mediaRecorder = new MediaRecorder(stream);
         _isRecordingVoice = true;
-        if (btn) btn.textContent = '⏹️ നിർത്താൻ അമർത്തുക (Stop Recording)';
-        if (status) { status.classList.remove('hidden'); status.textContent = '🎤 കേൾക്കുന്നുണ്ട്... സംസാരിക്കൂ'; }
-
-        _mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) _audioChunks.push(e.data); };
+        if (btn) btn.textContent = '⏹️ Stop Recording';
+        if (status) { status.classList.remove('hidden'); status.textContent = '🎤 കേൾക്കുന്നുണ്ട്...'; }
+        _mediaRecorder.ondataavailable = e => { if (e.data?.size > 0) _audioChunks.push(e.data); };
         _mediaRecorder.onstop = async () => {
           _isRecordingVoice = false;
           stream.getTracks().forEach(t => t.stop());
-          if (btn) btn.textContent = '🎤 സംസാരിക്കാൻ അമർത്തുക (Start AI Voice)';
-          if (status) status.textContent = '⏳ AI വായിക്കുന്നു...';
+          if (btn) btn.textContent = '🎤 Tap to Speak';
           const blob = new Blob(_audioChunks, { type: _mediaRecorder.mimeType || 'audio/webm' });
           try {
-            const prompt = 'Listen to this shopkeeper voice entry (Malayalam, Manglish, English, or Indian English). Return ONLY valid JSON: { "amount": 0, "note": "" }. Extract the numeric amount and a short description/note (including customer name if mentioned).';
-            const raw = await callGeminiAudio(blob, prompt);
-            const clean = raw.replace(/```json|```/g, '').trim();
-            const parsed = JSON.parse(clean);
+            const raw = await callGeminiAudio(blob, 'Return ONLY JSON: { "amount": 0, "note": "" }');
+            const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
             if (parsed.amount > 0) document.getElementById('quickSaleAmt').value = Number(parsed.amount).toFixed(2);
             if (parsed.note) document.getElementById('quickSaleNote').value = parsed.note;
-            if (status) status.textContent = '✅ വായിച്ചു! വിവരങ്ങൾ പരിശോധിച്ച് Save ചെയ്യൂ.';
+            if (status) status.textContent = '✅ വായിച്ചു!';
           } catch (e) {
-            if (status) status.textContent = '⚠️ ശബ്ദം വായിക്കാനായില്ല, വീണ്ടും ശ്രമിക്കുക.';
+            if (status) status.textContent = '⚠️ വായിക്കാനായില്ല.';
           }
         };
         _mediaRecorder.start();
-        setTimeout(() => { if (_isRecordingVoice && _mediaRecorder && _mediaRecorder.state === 'recording') _mediaRecorder.stop(); }, 6000);
+        setTimeout(() => { if (_isRecordingVoice && _mediaRecorder?.state === 'recording') _mediaRecorder.stop(); }, 6000);
       } catch (e) {
         _isRecordingVoice = false;
         showBanner('മൈക്ക് പെർമിഷൻ അനുവദിക്കുക', true);
@@ -1465,30 +1327,26 @@
       showBanner('Sale added! ✅');
     }
 
-    // Boot
+    window.addEventListener('online', () => {
+      updateSyncDot(false);
+      if (currentUser) syncNowBothWays();
+    });
+    window.addEventListener('offline', () => updateSyncDot(false));
+
     window.onload = async function () {
+      updateSyncDot(false);
       renderAll();
-      updateSyncDot(!!currentUser);
-      window.addEventListener('online', () => {
-        updateSyncDot(!!currentUser);
-        if (currentUser) syncNowBothWays();
-      });
-      window.addEventListener('offline', () => {
-        updateSyncDot(false);
-        showBanner(appState.lang === 'ml' ? '⚠️ ഇന്റർനെറ്റ് ഇല്ല (Offline Mode)' : '⚠️ You are offline', true);
-      });
       if (sbClient) {
         const { data } = await sbClient.auth.getSession();
         if (data?.session?.user) {
           currentUser = data.session.user;
-          updateSyncDot(true);
           await pullStateFromCloud(false);
         }
       }
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           checkAppVersion();
-          if (currentUser) pullStateFromCloud(false);
+          if (currentUser && navigator.onLine) pullStateFromCloud(false);
         }
       });
       checkAppVersion();

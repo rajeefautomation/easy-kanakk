@@ -71,7 +71,7 @@
           <div id="hdrShopName" class="font-extrabold text-sm sm:text-base leading-tight">Maryam Grocery</div>
           <div class="text-[10px] font-bold tracking-wider text-emerald-400 uppercase flex items-center gap-1.5">
             <span>Easy Kanakk</span>
-            <span id="hdrVersionBadge" class="px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-600/40">v1.0.16</span>
+            <span id="hdrVersionBadge" class="px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-600/40">v1.0.17</span>
             <span id="syncDot">• Online</span>
           </div>
         </div>
@@ -127,7 +127,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.16';
+    const APP_VERSION = '1.0.17';
     const STORAGE_KEY = 'easy_kanakk_clean_v1';
     const SUPABASE_URL = 'https://ghviaimzopuznwwgegzj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_j6X4rIfEDGC7wExcyyUGGQ_BTfPjKhK';
@@ -961,26 +961,67 @@
       return opts.join('');
     }
 
+    function findCustomerMatches(name) {
+      const clean = String(name || '').trim().toLowerCase();
+      if (!clean) return { exact: null, matches: [] };
+      const customers = appState.customers || [];
+      const exact = customers.find(c => String(c.name || '').trim().toLowerCase() === clean) || null;
+      const matches = customers.filter(c => {
+        const cn = String(c.name || '').trim().toLowerCase();
+        return cn === clean || cn.startsWith(clean + ' ') || cn.includes(clean) || clean.includes(cn);
+      });
+      return { exact, matches };
+    }
+
+    function setVoiceCustomerWarning(msg = '') {
+      const warn = document.getElementById('quickCustWarning');
+      if (!warn) return;
+      if (msg) {
+        warn.textContent = msg;
+        warn.classList.remove('hidden');
+      } else {
+        warn.textContent = '';
+        warn.classList.add('hidden');
+      }
+    }
+
     function handleVoiceCustomerSelect(val) {
       const input = document.getElementById('quickCustName');
       if (!input) return;
       if (val === '__NEW__') {
         input.value = '';
         input.placeholder = appState.lang === 'ml' ? 'പുതിയ കസ്റ്റമറുടെ പേര് ടൈപ്പ് ചെയ്യുക' : 'Enter new customer name';
+        setVoiceCustomerWarning('');
         input.focus();
       } else if (val) {
         input.value = val;
+        setVoiceCustomerWarning('');
       }
     }
 
     function syncCustomerDropdownFromName(name) {
       const sel = document.getElementById('quickCustSelect');
       if (!sel) return;
-      const clean = String(name || '').trim().toLowerCase();
-      const match = (appState.customers || []).find(c => String(c.name || '').trim().toLowerCase() === clean);
-      if (match) sel.value = match.name;
-      else if (clean) sel.value = '__NEW__';
-      else sel.value = '';
+      const clean = String(name || '').trim();
+      const { exact, matches } = findCustomerMatches(clean);
+      if (exact) {
+        sel.value = exact.name;
+        setVoiceCustomerWarning('');
+      } else if (matches.length > 1) {
+        sel.value = '';
+        const names = matches.map(m => m.name).join(', ');
+        setVoiceCustomerWarning(
+          appState.lang === 'ml'
+            ? `⚠️ സമാനമായ പേരുകൾ ഉണ്ട്: ${names} — ശരിയായ കസ്റ്റമറെ തിരഞ്ഞെടുക്കുക`
+            : `⚠️ Multiple similar customers: ${names} — please select the right one`
+        );
+      } else if (clean) {
+        sel.value = '__NEW__';
+        setVoiceCustomerWarning('');
+      } else {
+        sel.value = '';
+        setVoiceCustomerWarning('');
+      }
     }
 
     function openVoiceEntryModal() {
@@ -1010,6 +1051,7 @@
             <select id="quickCustSelect" onchange="handleVoiceCustomerSelect(this.value)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 font-bold text-slate-800">
               ${buildCustomerDropdownOptions('')}
             </select>
+            <div id="quickCustWarning" class="hidden px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[11px] font-extrabold"></div>
             <input id="quickCustName" type="text" oninput="syncCustomerDropdownFromName(this.value)" placeholder="${isMl ? 'പേര് (ഉദാ: Ismail / Ismail CTC)' : 'Customer Name (e.g. Ismail)'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
           </div>
 
@@ -1077,6 +1119,7 @@
         }
 
         _isRecordingVoice = true;
+        setVoiceCustomerWarning('');
         if (btn) btn.textContent = '⏹️ Stop Recording';
         if (status) {
           status.classList.remove('hidden');
@@ -1106,6 +1149,7 @@
           const prompt =
             'JSON only: {"amount":0,"type":"cash|credit","customerName":"","note":""}. ' +
             'Malayalam/English shop note. Credit if കടം/പറ്റ്/credit. ' +
+            'Keep any shop/branch suffix spoken with name. ' +
             'English-only customerName & note (e.g. "Ismail", "Credit purchase").';
 
           const t0 = performance.now();
@@ -1131,10 +1175,32 @@
 
             if (amt > 0) document.getElementById('quickSaleAmt').value = amt.toFixed(2);
             if (custName) {
-              document.getElementById('quickCustName').value = custName;
+              const { exact, matches } = findCustomerMatches(custName);
               const sel = document.getElementById('quickCustSelect');
-              if (sel) sel.innerHTML = buildCustomerDropdownOptions(custName);
-              syncCustomerDropdownFromName(custName);
+              if (exact) {
+                document.getElementById('quickCustName').value = exact.name;
+                if (sel) sel.innerHTML = buildCustomerDropdownOptions(exact.name);
+                setVoiceCustomerWarning('');
+              } else if (matches.length > 1) {
+                document.getElementById('quickCustName').value = custName;
+                if (sel) {
+                  sel.innerHTML = buildCustomerDropdownOptions('');
+                  sel.value = '';
+                }
+                const names = matches.map(m => m.name).join(', ');
+                setVoiceCustomerWarning(
+                  appState.lang === 'ml'
+                    ? `⚠️ സമാനമായ പേരുകൾ ഉണ്ട്: ${names} — ശരിയായ കസ്റ്റമറെ തിരഞ്ഞെടുക്കുക`
+                    : `⚠️ Multiple similar customers: ${names} — please select the right one`
+                );
+              } else {
+                document.getElementById('quickCustName').value = custName;
+                if (sel) {
+                  sel.innerHTML = buildCustomerDropdownOptions('');
+                  sel.value = '__NEW__';
+                }
+                setVoiceCustomerWarning('');
+              }
             }
             document.getElementById('quickSaleNote').value = note || (entryType === 'credit' ? 'Credit purchase' : 'Cash sale');
             setVoiceEntryType(entryType);

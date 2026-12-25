@@ -71,7 +71,7 @@
           <div id="hdrShopName" class="font-extrabold text-sm sm:text-base leading-tight">Maryam Grocery</div>
           <div class="text-[10px] font-bold tracking-wider text-emerald-400 uppercase flex items-center gap-1.5">
             <span>Easy Kanakk</span>
-            <span id="hdrVersionBadge" class="px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-600/40">v1.0.15</span>
+            <span id="hdrVersionBadge" class="px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-600/40">v1.0.16</span>
             <span id="syncDot">• Online</span>
           </div>
         </div>
@@ -127,7 +127,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.15';
+    const APP_VERSION = '1.0.16';
     const STORAGE_KEY = 'easy_kanakk_clean_v1';
     const SUPABASE_URL = 'https://ghviaimzopuznwwgegzj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_j6X4rIfEDGC7wExcyyUGGQ_BTfPjKhK';
@@ -151,8 +151,17 @@
     async function callGeminiWithFallback(_ignoredKey, payload) {
       if (sbClient && sbClient.functions) {
         const { data, error } = await sbClient.functions.invoke('gemini-proxy', { body: { payload } });
-        if (error) throw new Error(error.message || 'AI server error');
-        if (data && data.error) throw new Error(data.error);
+        if (error) {
+          let detail = error.message || 'AI server error';
+          try {
+            const json = await error.context?.json?.();
+            if (json?.error) detail = typeof json.error === 'string' ? json.error : (json.error.message || detail);
+          } catch (_) {}
+          throw new Error(detail);
+        }
+        if (data && data.error) {
+          throw new Error(typeof data.error === 'string' ? data.error : (data.error.message || 'AI error'));
+        }
         return data;
       }
       const res = await fetch(`${SUPABASE_URL}/functions/v1/gemini-proxy`, {
@@ -173,9 +182,11 @@
       });
     }
 
-    async function callGeminiAudio(blob, prompt) {
+    async function callGeminiAudio(blob, prompt, onStage) {
+      if (onStage) onStage('encoding');
       const base64 = await blobToBase64(blob);
       const mimeType = (blob.type || 'audio/mp4').split(';')[0];
+      if (onStage) onStage('ai');
       const json = await callGeminiWithFallback('', {
         contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: base64 } }] }]
       });
@@ -936,7 +947,43 @@
       } catch (e) { _isRecordingVoice = false; showBanner('മൈക്ക് പെർമിഷൻ അനുവദിക്കുക', true); }
     }
 
-  function openVoiceEntryModal() {
+    function buildCustomerDropdownOptions(selectedName = '') {
+      const isMl = appState.lang === 'ml';
+      const sorted = [...(appState.customers || [])].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+      const opts = [
+        `<option value="">${isMl ? '-- കസ്റ്റമറെ തിരഞ്ഞെടുക്കുക --' : '-- Select Customer --'}</option>`,
+        ...sorted.map(c => {
+          const isSel = selectedName && String(c.name || '').toLowerCase() === String(selectedName).toLowerCase();
+          return `<option value="${escapeHtml(c.name)}" ${isSel ? 'selected' : ''}>${escapeHtml(c.name)} (${fmt(c.balance)})</option>`;
+        }),
+        `<option value="__NEW__">${isMl ? '➕ പുതിയ കസ്റ്റമർ (+ New Customer)' : '➕ + New Customer'}</option>`
+      ];
+      return opts.join('');
+    }
+
+    function handleVoiceCustomerSelect(val) {
+      const input = document.getElementById('quickCustName');
+      if (!input) return;
+      if (val === '__NEW__') {
+        input.value = '';
+        input.placeholder = appState.lang === 'ml' ? 'പുതിയ കസ്റ്റമറുടെ പേര് ടൈപ്പ് ചെയ്യുക' : 'Enter new customer name';
+        input.focus();
+      } else if (val) {
+        input.value = val;
+      }
+    }
+
+    function syncCustomerDropdownFromName(name) {
+      const sel = document.getElementById('quickCustSelect');
+      if (!sel) return;
+      const clean = String(name || '').trim().toLowerCase();
+      const match = (appState.customers || []).find(c => String(c.name || '').trim().toLowerCase() === clean);
+      if (match) sel.value = match.name;
+      else if (clean) sel.value = '__NEW__';
+      else sel.value = '';
+    }
+
+    function openVoiceEntryModal() {
       const isMl = appState.lang === 'ml';
       _voiceParsedMeta = { type: 'cash', customerName: '' };
       clearTimeout(_voiceStopTimer);
@@ -958,9 +1005,12 @@
             </button>
           </div>
 
-          <div>
-            <label class="block text-[10px] font-bold text-slate-500 mb-1">${isMl ? 'കസ്റ്റമറുടെ പേര് (കടം ആണെങ്കിൽ)' : 'Customer Name (for Credit)'}</label>
-            <input id="quickCustName" type="text" placeholder="e.g. Ismail" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <div class="space-y-1.5">
+            <label class="block text-[10px] font-bold text-slate-500">${isMl ? 'കസ്റ്റമറെ തിരഞ്ഞെടുക്കുക / മാറ്റുക (കടം ആണെങ്കിൽ)' : 'Select / Change Customer (for Credit)'}</label>
+            <select id="quickCustSelect" onchange="handleVoiceCustomerSelect(this.value)" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 font-bold text-slate-800">
+              ${buildCustomerDropdownOptions('')}
+            </select>
+            <input id="quickCustName" type="text" oninput="syncCustomerDropdownFromName(this.value)" placeholder="${isMl ? 'പേര് (ഉദാ: Ismail / Ismail CTC)' : 'Customer Name (e.g. Ismail)'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
           </div>
 
           <input id="quickSaleAmt" type="number" step="0.01" placeholder="Amount (${appState.currency})" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
@@ -1017,7 +1067,7 @@
 
         const mimeOptions = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
         const chosenMime = mimeOptions.find(m => window.MediaRecorder?.isTypeSupported?.(m)) || '';
-        const recorderOpts = { audioBitsPerSecond: 32000 };
+        const recorderOpts = { audioBitsPerSecond: 16000 };
         if (chosenMime) recorderOpts.mimeType = chosenMime;
 
         try {
@@ -1030,7 +1080,7 @@
         if (btn) btn.textContent = '⏹️ Stop Recording';
         if (status) {
           status.classList.remove('hidden');
-          status.textContent = '🎤 സംസാരിക്കൂ... പൂർത്തിയായാൽ Stop അമർത്തുക';
+          status.textContent = '🎤 സംസാരിക്കൂ... (പരമാവധി 10 സെക്കൻഡ്)';
         }
 
         _mediaRecorder.ondataavailable = e => {
@@ -1044,13 +1094,14 @@
           stream.getTracks().forEach(t => t.stop());
 
           if (btn) btn.textContent = '🎤 Tap to Speak';
-          if (status) status.textContent = '⚡ വായിക്കുന്നു...';
-
-          const blob = new Blob(_audioChunks, { type: _mediaRecorder.mimeType || 'audio/mp4' });
+          const blob = new Blob(_audioChunks, { type: _mediaRecorder.mimeType || chosenMime || 'audio/mp4' });
+          const kb = (blob.size / 1024).toFixed(1);
           if (!blob.size) {
             if (status) status.textContent = '⚠️ ശബ്ദം ലഭിച്ചില്ല. വീണ്ടും ശ്രമിക്കുക.';
             return;
           }
+
+          if (status) status.textContent = `📤 Uploading ${kb} KB...`;
 
           const prompt =
             'JSON only: {"amount":0,"type":"cash|credit","customerName":"","note":""}. ' +
@@ -1059,7 +1110,12 @@
 
           const t0 = performance.now();
           try {
-            const raw = await callGeminiAudio(blob, prompt);
+            const raw = await callGeminiAudio(blob, prompt, (stage) => {
+              if (!status) return;
+              const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+              if (stage === 'encoding') status.textContent = `📤 Preparing ${kb} KB (${elapsed}s)...`;
+              else if (stage === 'ai') status.textContent = `⚡ AI Parsing ${kb} KB (${elapsed}s)...`;
+            });
             if (!raw) throw new Error('Empty AI response');
             const match = String(raw).replace(/```json|```/g, '').trim().match(/\{[\s\S]*\}/);
             if (!match) throw new Error('Invalid JSON');
@@ -1074,15 +1130,20 @@
             }
 
             if (amt > 0) document.getElementById('quickSaleAmt').value = amt.toFixed(2);
-            if (custName) document.getElementById('quickCustName').value = custName;
+            if (custName) {
+              document.getElementById('quickCustName').value = custName;
+              const sel = document.getElementById('quickCustSelect');
+              if (sel) sel.innerHTML = buildCustomerDropdownOptions(custName);
+              syncCustomerDropdownFromName(custName);
+            }
             document.getElementById('quickSaleNote').value = note || (entryType === 'credit' ? 'Credit purchase' : 'Cash sale');
             setVoiceEntryType(entryType);
 
             const sec = ((performance.now() - t0) / 1000).toFixed(1);
             if (status) {
               status.textContent = entryType === 'credit'
-                ? `✅ Credit: ${custName || 'Customer'} • ${amt || ''} (${sec}s)`
-                : `✅ Cash Sale • ${amt || ''} (${sec}s)`;
+                ? `✅ Credit: ${custName || 'Customer'} • ${amt || ''} (${sec}s • ${kb}KB)`
+                : `✅ Cash Sale • ${amt || ''} (${sec}s • ${kb}KB)`;
             }
           } catch (e) {
             console.error('Voice error:', e);
@@ -1091,12 +1152,13 @@
         };
 
         _mediaRecorder.start();
-        _voiceStopTimer = setTimeout(() => stopVoiceRecordingNow(), 60000);
+        _voiceStopTimer = setTimeout(() => stopVoiceRecordingNow(), 10000);
       } catch (e) {
         _isRecordingVoice = false;
         showBanner('മൈക്ക് പെർമിഷൻ അനുവദിക്കുക', true);
       }
     }
+
     function saveQuickSale() {
       stopVoiceRecordingNow();
       const amt = parseFloat(document.getElementById('quickSaleAmt')?.value || '0') || 0;

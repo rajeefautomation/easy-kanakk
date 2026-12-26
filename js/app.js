@@ -36,7 +36,7 @@ function renderAll() {
 
   // Button shows the language you will switch TO
   const langBtn = document.getElementById('langBtn');
-  if (langBtn) langBtn.textContent = isMl ? 'EN' : 'മലയാളം';
+  if (langBtn) langBtn.textContent = isMl ? 'മലയാളം' : 'EN';
 
   const dailyLbl = document.getElementById('dailySheetLbl');
   if (dailyLbl) dailyLbl.textContent = isMl ? 'ഓട്ടോ ഡെയ്‌ലി ഷീറ്റ്' : 'Auto Daily Sheet';

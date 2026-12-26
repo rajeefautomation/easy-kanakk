@@ -33,7 +33,20 @@ function renderAll() {
   document.getElementById('hdrShopName').textContent = appState.shopName || 'Maryam Grocery';
   document.getElementById('hdrVersionBadge').textContent = 'v' + APP_VERSION;
   document.getElementById('railBadge').textContent = appState.country === 'Bahrain' ? '🇧🇭 BHD • BenefitPay QR' : '🇶🇦 QAR • Fawran QR';
-  document.getElementById('langBtn').textContent = isMl ? 'EN' : 'മലയാളം';
+
+  // Button shows the language you will switch TO
+  const langBtn = document.getElementById('langBtn');
+  if (langBtn) langBtn.textContent = isMl ? 'EN' : 'മലയാളം';
+
+  const dailyLbl = document.getElementById('dailySheetLbl');
+  if (dailyLbl) dailyLbl.textContent = isMl ? 'ഓട്ടോ ഡെയ്‌ലി ഷീറ്റ്' : 'Auto Daily Sheet';
+
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  setTxt('lbl-home', isMl ? 'ഹോം' : 'Home');
+  setTxt('lbl-credit', isMl ? 'പറ്റ്' : 'Credit');
+  setTxt('lbl-suppliers', isMl ? 'സപ്ലയർ' : 'Suppliers');
+  setTxt('lbl-settings', isMl ? 'കണക്ക്' : 'Settings');
+
   const main = document.getElementById('mainContent');
   if (activeTab === 'home') main.innerHTML = renderHomeTab();
   else if (activeTab === 'credit') main.innerHTML = renderCreditTab();
@@ -42,45 +55,48 @@ function renderAll() {
 }
 
 function renderHomeTab() {
+  const isMl = appState.lang === 'ml';
   const totalCredit = appState.customers.reduce((s, c) => s + Number(c.balance || 0), 0);
   const totalSupplier = appState.suppliers.reduce((s, c) => s + Number(c.balance || 0), 0);
   const entries = (appState.recentEntries || []).slice(0, 10);
   return `
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-      <div class="card p-3.5"><div class="text-[10px] text-slate-400 uppercase">Today Sales</div><div class="text-lg font-black text-emerald-400 mt-1">${fmt(appState.todaySales)}</div></div>
-      <div class="card p-3.5"><div class="text-[10px] text-slate-400 uppercase">Credit Due</div><div class="text-lg font-black text-rose-400 mt-1">${fmt(totalCredit)}</div></div>
-      <div class="card p-3.5"><div class="text-[10px] text-slate-400 uppercase">Supplier Due</div><div class="text-lg font-black text-amber-400 mt-1">${fmt(totalSupplier)}</div></div>
-      <div class="card p-3.5"><div class="text-[10px] text-slate-400 uppercase">Old Credit Paid</div><div class="text-lg font-black text-sky-400 mt-1">${fmt(appState.todayOldCreditCollected)}</div></div>
+      <div class="card p-3.5"><div class="text-[10px] text-slate-400 uppercase">${isMl ? 'ഇന്നത്തെ വിൽപ്പന' : 'Today Sales'}</div><div class="text-lg font-black text-emerald-400 mt-1">${fmt(appState.todaySales)}</div></div>
+      <div class="card p-3.5"><div class="text-[10px] text-slate-400 uppercase">${isMl ? 'കസ്റ്റമർ പറ്റ്' : 'Credit Due'}</div><div class="text-lg font-black text-rose-400 mt-1">${fmt(totalCredit)}</div></div>
+      <div class="card p-3.5"><div class="text-[10px] text-slate-400 uppercase">${isMl ? 'സപ്ലയർ ബാക്കി' : 'Supplier Due'}</div><div class="text-lg font-black text-amber-400 mt-1">${fmt(totalSupplier)}</div></div>
+      <div class="card p-3.5"><div class="text-[10px] text-slate-400 uppercase">${isMl ? 'പഴയ പറ്റ് പിരിവ്' : 'Old Credit Paid'}</div><div class="text-lg font-black text-sky-400 mt-1">${fmt(appState.todayOldCreditCollected)}</div></div>
     </div>
     ${renderSpecialItemsCard()}
     <div class="card p-3.5 space-y-2">
-      <h2 class="text-xs font-extrabold text-slate-300">🕒 Recent Entries</h2>
+      <h2 class="text-xs font-extrabold text-slate-300">🕒 ${isMl ? 'അവസാന എൻട്രികൾ' : 'Recent Entries'}</h2>
       ${entries.length ? entries.map(e => `
         <div class="sub-card p-2.5 flex items-center justify-between">
           <div><div class="text-xs font-extrabold">${escapeHtml(e.title)}</div><div class="text-[10px] text-slate-400">${escapeHtml(e.details || '')} • ${escapeHtml(e.date || '')}</div></div>
           <div class="text-xs font-black ${e.type === 'credit' ? 'text-rose-400' : 'text-emerald-400'}">${e.type === 'credit' ? '+' : '-'}${fmt(e.amount)}</div>
         </div>
-      `).join('') : '<div class="text-xs text-slate-400 text-center py-4">No entries yet</div>'}
+      `).join('') : `<div class="text-xs text-slate-400 text-center py-4">${isMl ? 'എൻട്രികൾ ഒന്നുമില്ല' : 'No entries yet'}</div>`}
     </div>
   `;
 }
 
 function renderCreditTab() {
+  const isMl = appState.lang === 'ml';
   const q = customerSearchQuery.trim().toLowerCase();
   const list = (appState.customers || []).filter(c => !q || c.name.toLowerCase().includes(q));
   return `
-    <div class="flex items-center justify-between mb-2"><h2 class="text-sm font-extrabold">📖 Credit Book</h2><button type="button" onclick="openAddCustomerModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">+ Add</button></div>
-    <input type="text" value="${escapeHtml(customerSearchQuery)}" oninput="customerSearchQuery=this.value;renderAll()" placeholder="Search..." class="w-full card px-3 py-2 mb-3 text-xs font-bold outline-none" />
+    <div class="flex items-center justify-between mb-2"><h2 class="text-sm font-extrabold">📖 ${isMl ? 'പറ്റ് ബുക്ക്' : 'Credit Book'}</h2><button type="button" onclick="openAddCustomerModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">+ Add</button></div>
+    <input type="text" value="${escapeHtml(customerSearchQuery)}" oninput="customerSearchQuery=this.value;renderAll()" placeholder="${isMl ? 'തിരയുക...' : 'Search...'}" class="w-full card px-3 py-2 mb-3 text-xs font-bold outline-none" />
     <div class="space-y-2">${list.map(c => `<button type="button" onclick="openCustomerModal('${escapeHtml(c.id)}')" class="w-full text-left card p-3.5 flex justify-between"><div><div class="text-sm font-extrabold">${escapeHtml(c.name)}</div></div><div class="text-sm font-black text-rose-400">${fmt(c.balance)}</div></button>`).join('')}</div>
   `;
 }
 
 function renderSuppliersTab() {
+  const isMl = appState.lang === 'ml';
   const q = supplierSearchQuery.trim().toLowerCase();
   const list = (appState.suppliers || []).filter(s => !q || s.name.toLowerCase().includes(q));
   return `
-    <div class="flex items-center justify-between mb-2"><h2 class="text-sm font-extrabold">📄 Supplier Ledger</h2><button type="button" onclick="openAddSupplierModal()" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">+ Add</button></div>
-    <input type="text" value="${escapeHtml(supplierSearchQuery)}" oninput="supplierSearchQuery=this.value;renderAll()" placeholder="Search..." class="w-full card px-3 py-2 mb-3 text-xs font-bold outline-none" />
+    <div class="flex items-center justify-between mb-2"><h2 class="text-sm font-extrabold">📄 ${isMl ? 'സപ്ലയർ ബില്ലുകൾ' : 'Supplier Ledger'}</h2><button type="button" onclick="openAddSupplierModal()" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">+ Add</button></div>
+    <input type="text" value="${escapeHtml(supplierSearchQuery)}" oninput="supplierSearchQuery=this.value;renderAll()" placeholder="${isMl ? 'തിരയുക...' : 'Search...'}" class="w-full card px-3 py-2 mb-3 text-xs font-bold outline-none" />
     <div class="space-y-2">${list.map(s => `<button type="button" onclick="openSupplierModal('${escapeHtml(s.id)}')" class="w-full text-left card p-3.5 flex justify-between"><div><div class="text-sm font-extrabold">${escapeHtml(s.name)}</div></div><div class="text-sm font-black text-amber-400">${fmt(s.balance)}</div></button>`).join('')}</div>
   `;
 }
@@ -164,9 +180,10 @@ function applySupplierTx(id, type) {
 }
 
 function renderSettingsTab() {
+  const isMl = appState.lang === 'ml';
   return `
     <div class="card p-4 space-y-2.5">
-      <div class="flex items-center justify-between"><h2 class="text-xs font-extrabold text-sky-400">☁️ Cloud Sync</h2><span class="text-[10px] text-slate-400">${currentUser ? currentUser.email : 'Offline'}</span></div>
+      <div class="flex items-center justify-between"><h2 class="text-xs font-extrabold text-sky-400">☁️ ${isMl ? 'ക്ലൗഡ് സിങ്ക്' : 'Cloud Sync'}</h2><span class="text-[10px] text-slate-400">${currentUser ? currentUser.email : 'Offline'}</span></div>
       ${currentUser ? `<div class="grid grid-cols-2 gap-2"><button type="button" id="syncNowBtn" onclick="syncNowBothWays()" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">🔄 Sync Now</button><button type="button" onclick="cloudLogout()" class="py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">Logout</button></div>` : `<input id="sbEmail" type="email" placeholder="Email" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" /><input id="sbPass" type="password" placeholder="Password" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" /><div class="grid grid-cols-2 gap-2"><button type="button" onclick="cloudLogin()" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Login</button><button type="button" onclick="cloudSignUp()" class="py-2 rounded-xl bg-slate-700 text-white text-xs font-extrabold">Sign Up</button></div>`}
     </div>
     <div class="card p-4 space-y-2">

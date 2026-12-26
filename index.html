@@ -71,7 +71,7 @@
           <div id="hdrShopName" class="font-extrabold text-sm sm:text-base leading-tight">Maryam Grocery</div>
           <div class="text-[10px] font-bold tracking-wider text-emerald-400 uppercase flex items-center gap-1.5">
             <span>Easy Kanakk</span>
-            <span id="hdrVersionBadge" class="px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-600/40">v1.0.18</span>
+            <span id="hdrVersionBadge" class="px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-600/40">v1.0.19</span>
             <span id="syncDot">• Online</span>
           </div>
         </div>
@@ -127,7 +127,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.18';
+    const APP_VERSION = '1.0.19';
     const STORAGE_KEY = 'easy_kanakk_clean_v1';
     const SUPABASE_URL = 'https://ghviaimzopuznwwgegzj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_j6X4rIfEDGC7wExcyyUGGQ_BTfPjKhK';
@@ -537,7 +537,7 @@
         const cust = (appState.customers || []).find(c => c.name === e.title);
         const sup = !cust ? (appState.suppliers || []).find(s => s.name === e.title) : null;
         if (cust) {
-          cust.balance = Math.max(0, Number(cust.balance || 0) + (e.type === 'credit' ? diff : -diff));
+          cust.balance = Number(cust.balance || 0) + (e.type === 'credit' ? diff : -diff);
           if (e.type === 'paid') {
             appState.todayOldCreditCollected = Math.max(0, Number(appState.todayOldCreditCollected || 0) + diff);
           }
@@ -547,7 +547,7 @@
             cust.history[0].newBalance = cust.balance;
           }
         } else if (sup) {
-          sup.balance = Math.max(0, Number(sup.balance || 0) + (e.type === 'credit' ? diff : -diff));
+          sup.balance = Number(sup.balance || 0) + (e.type === 'credit' ? diff : -diff);
           if (sup.history?.[0]) {
             sup.history[0].amount = newAmt;
             sup.history[0].note = newDetails;
@@ -619,7 +619,7 @@
       saveState(); closeModal(); renderAll(); showBanner('Cash accounts updated! ✅');
     }
 
-    // --- SOA + Date Filter + WhatsApp Image Share ---
+    // --- SOA + Opening Balance Reconciliation + Date Filter + WhatsApp Image Share ---
     function parseEntryIsoDate(h) {
       if (h?.isoDate && /^\d{4}-\d{2}-\d{2}$/.test(String(h.isoDate))) return String(h.isoDate);
       const d = String(h?.date || '').trim();
@@ -628,20 +628,55 @@
       return '';
     }
 
-    function getFilteredHistory(history, fromIso, toIso) {
-      const list = [...(history || [])].sort((a, b) => parseEntryIsoDate(a).localeCompare(parseEntryIsoDate(b)));
-      let running = 0;
-      const rows = list.map(h => {
-        const isInc = h.type === 'credit' || h.type === 'bill';
-        const amt = Number(h.amount || 0);
-        running = isInc ? running + amt : Math.max(0, running - amt);
-        return { ...h, iso: parseEntryIsoDate(h), isInc, amt, runningBalance: running };
+    function computeSoaData(entity, fromIso, toIso) {
+      const rawHistory = [...(entity.history || [])];
+      // Preserve insertion order for ties on same date (unshift stores newest first, so reverse for chronological)
+      const chrono = rawHistory.map((h, i) => ({
+        ...h,
+        _idx: i,
+        iso: parseEntryIsoDate(h),
+        isInc: h.type === 'credit' || h.type === 'bill',
+        amt: Number(h.amount || 0)
+      })).sort((a, b) => {
+        if (a.iso && b.iso && a.iso !== b.iso) return a.iso.localeCompare(b.iso);
+        return b._idx - a._idx;
       });
-      return rows.filter(r => {
+
+      const totalNetHistory = chrono.reduce((sum, r) => sum + (r.isInc ? r.amt : -r.amt), 0);
+      const currentBalance = Number(entity.balance || 0);
+      // Opening / unlogged balance before recorded history
+      const openingBalance = Number((currentBalance - totalNetHistory).toFixed(2));
+
+      const beforeRows = chrono.filter(r => fromIso && r.iso && r.iso < fromIso);
+      const periodOpening = Number((openingBalance + beforeRows.reduce((sum, r) => sum + (r.isInc ? r.amt : -r.amt), 0)).toFixed(2));
+
+      const rows = chrono.filter(r => {
         if (fromIso && r.iso && r.iso < fromIso) return false;
         if (toIso && r.iso && r.iso > toIso) return false;
         return true;
       });
+
+      let running = periodOpening;
+      const computedRows = rows.map(r => {
+        running = Number((running + (r.isInc ? r.amt : -r.amt)).toFixed(2));
+        return { ...r, runningBalance: running };
+      });
+
+      const totalInc = Number(rows.filter(r => r.isInc).reduce((s, r) => s + r.amt, 0).toFixed(2));
+      const totalPaid = Number(rows.filter(r => !r.isInc).reduce((s, r) => s + r.amt, 0).toFixed(2));
+      const periodNet = Number((totalInc - totalPaid).toFixed(2));
+      const closingBalance = Number((periodOpening + periodNet).toFixed(2));
+
+      return {
+        currentBalance,
+        openingBalance,
+        periodOpening,
+        totalInc,
+        totalPaid,
+        periodNet,
+        closingBalance,
+        rows: computedRows
+      };
     }
 
     function openSoaModal(entityType, id) {
@@ -702,10 +737,9 @@
       const isMl = appState.lang === 'ml';
       const fromIso = document.getElementById('soaFrom')?.value || '';
       const toIso = document.getElementById('soaTo')?.value || '';
-      const rows = getFilteredHistory(entity.history || [], fromIso, toIso);
+      const soa = computeSoaData(entity, fromIso, toIso);
 
-      const totalInc = rows.filter(r => r.isInc).reduce((s, r) => s + r.amt, 0);
-      const totalPaid = rows.filter(r => !r.isInc).reduce((s, r) => s + r.amt, 0);
+      const hasMismatch = Math.abs(soa.closingBalance - soa.currentBalance) > 0.01;
 
       box.innerHTML = `
         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
@@ -716,13 +750,42 @@
             </div>
             <div class="text-right">
               <div class="text-[10px] text-slate-500 font-bold">${isMl ? 'നിലവിലെ ബാക്കി' : 'Current Due'}</div>
-              <div class="font-black text-rose-600">${fmt(entity.balance)}</div>
+              <div class="font-black text-rose-600">${fmt(soa.currentBalance)}</div>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-2 text-[11px] font-extrabold">
-            <div class="p-2 rounded-xl bg-rose-50 text-rose-700">${entityType === 'supplier' ? '+ Bills' : '+ Credit'}: ${totalInc.toFixed(2)} ${appState.currency}</div>
-            <div class="p-2 rounded-xl bg-emerald-50 text-emerald-700">− Paid: ${totalPaid.toFixed(2)} ${appState.currency}</div>
+
+          <div class="grid grid-cols-3 gap-1.5 text-[10px] font-extrabold">
+            <div class="p-2 rounded-xl bg-white border border-slate-200 text-slate-700">
+              <div class="text-slate-400">Opening</div>
+              <div>${soa.periodOpening.toFixed(2)}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white border border-slate-200">
+              <div class="text-slate-400">Period Net</div>
+              <div class="${soa.periodNet >= 0 ? 'text-rose-600' : 'text-emerald-600'}">${soa.periodNet >= 0 ? '+' : ''}${soa.periodNet.toFixed(2)}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white border border-slate-200 text-slate-900">
+              <div class="text-slate-400">Closing</div>
+              <div>${soa.closingBalance.toFixed(2)}</div>
+            </div>
           </div>
+
+          <div class="grid grid-cols-2 gap-2 text-[11px] font-extrabold">
+            <div class="p-2 rounded-xl bg-rose-50 text-rose-700">${entityType === 'supplier' ? '+ Bills' : '+ Credit'}: ${soa.totalInc.toFixed(2)} ${appState.currency}</div>
+            <div class="p-2 rounded-xl bg-emerald-50 text-emerald-700">− Paid: ${soa.totalPaid.toFixed(2)} ${appState.currency}</div>
+          </div>
+
+          ${Math.abs(soa.openingBalance) > 0.01 ? `
+            <div class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800">
+              ℹ️ ${isMl ? 'ഹിസ്റ്ററിയിൽ രേഖപ്പെടുത്താത്ത പ്രാരംഭ/പഴയ ബാലൻസ്:' : 'Unlogged / Prior Opening Balance:'} ${soa.openingBalance.toFixed(2)} ${appState.currency}
+            </div>
+          ` : ''}
+
+          ${hasMismatch ? `
+            <div class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-[10px] font-bold text-rose-700">
+              ⚠️ Ledger vs Filtered Closing diff: ${(soa.currentBalance - soa.closingBalance).toFixed(2)} ${appState.currency} (use "All Dates" to verify full ledger)
+            </div>
+          ` : ''}
+
           <div class="max-h-48 overflow-y-auto border border-slate-200 rounded-xl bg-white">
             <table class="w-full text-[10px] text-left">
               <thead class="bg-slate-100 text-slate-600 font-extrabold">
@@ -734,7 +797,12 @@
                 </tr>
               </thead>
               <tbody>
-                ${rows.length ? rows.map(r => `
+                <tr class="bg-slate-50 font-bold text-slate-600">
+                  <td class="p-1.5" colspan="2">${isMl ? 'ഓപ്പണിംഗ് ബാലൻസ്' : 'Opening Balance'}</td>
+                  <td class="p-1.5 text-right">—</td>
+                  <td class="p-1.5 text-right">${soa.periodOpening.toFixed(2)}</td>
+                </tr>
+                ${soa.rows.length ? soa.rows.map(r => `
                   <tr class="border-t border-slate-100">
                     <td class="p-1.5 whitespace-nowrap">${escapeHtml(r.date || r.iso || '')}</td>
                     <td class="p-1.5">${escapeHtml(r.note || r.type)}</td>
@@ -756,11 +824,11 @@
         if (!entity) return reject(new Error('Entity not found'));
         const fromIso = document.getElementById('soaFrom')?.value || '';
         const toIso = document.getElementById('soaTo')?.value || '';
-        const rows = getFilteredHistory(entity.history || [], fromIso, toIso);
+        const soa = computeSoaData(entity, fromIso, toIso);
 
         const width = 760;
         const rowH = 38;
-        const height = 260 + Math.max(1, rows.length) * rowH;
+        const height = 310 + Math.max(1, soa.rows.length) * rowH;
 
         const canvas = document.createElement('canvas');
         canvas.width = width;
@@ -780,12 +848,16 @@
         ctx.fillText(`Statement of Account • ${entity.name}`, 28, 72);
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = '700 15px Inter, sans-serif';
-        ctx.fillText(`Period: ${fromIso || 'Start'}  to  ${toIso || 'Today'}`, 28, 130);
+        ctx.font = '700 14px Inter, sans-serif';
+        ctx.fillText(`Period: ${fromIso || 'Start'}  to  ${toIso || 'Today'}`, 28, 128);
         ctx.fillStyle = '#be123c';
-        ctx.fillText(`Current Balance: ${Number(entity.balance || 0).toFixed(2)} ${appState.currency}`, 460, 130);
+        ctx.fillText(`Current Due: ${soa.currentBalance.toFixed(2)} ${appState.currency}`, 465, 128);
 
-        const tableTop = 156;
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 13px Inter, sans-serif';
+        ctx.fillText(`Opening: ${soa.periodOpening.toFixed(2)}   |   +In: ${soa.totalInc.toFixed(2)}   |   -Paid: ${soa.totalPaid.toFixed(2)}   |   Closing: ${soa.closingBalance.toFixed(2)}`, 28, 152);
+
+        const tableTop = 172;
         ctx.fillStyle = '#f1f5f9';
         ctx.fillRect(28, tableTop, width - 56, 36);
         ctx.fillStyle = '#334155';
@@ -797,11 +869,18 @@
 
         let y = tableTop + 36;
         ctx.font = '600 13px Inter, sans-serif';
-        if (!rows.length) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(28, y, width - 56, rowH);
+        ctx.fillStyle = '#475569';
+        ctx.fillText('Opening Balance', 40, y + 24);
+        ctx.fillText(`${soa.periodOpening.toFixed(2)}`, 615, y + 24);
+        y += rowH;
+
+        if (!soa.rows.length) {
           ctx.fillStyle = '#64748b';
           ctx.fillText('No transactions in selected date range.', 40, y + 24);
         } else {
-          rows.forEach((r, i) => {
+          soa.rows.forEach((r, i) => {
             if (i % 2 === 1) {
               ctx.fillStyle = '#f8fafc';
               ctx.fillRect(28, y, width - 56, rowH);
@@ -939,7 +1018,7 @@
       const note = document.getElementById('custTxNote')?.value?.trim() || '';
       if (!c || amt <= 0) return showBanner('Enter valid amount', true);
       const prev = Number(c.balance || 0);
-      c.balance = type === 'credit' ? prev + amt : Math.max(0, prev - amt);
+      c.balance = type === 'credit' ? prev + amt : prev - amt;
       if (type === 'paid') appState.todayOldCreditCollected = Number(appState.todayOldCreditCollected || 0) + amt;
       const now = new Date();
       c.history = c.history || [];
@@ -1030,7 +1109,7 @@
       const note = document.getElementById('supTxNote')?.value?.trim() || '';
       if (!s || amt <= 0) return showBanner('Enter valid amount', true);
       const prev = Number(s.balance || 0);
-      s.balance = type === 'bill' ? prev + amt : Math.max(0, prev - amt);
+      s.balance = type === 'bill' ? prev + amt : prev - amt;
       const now = new Date();
       s.history = s.history || [];
       s.history.unshift({ type, amount: amt, note, prevBalance: prev, newBalance: s.balance, date: now.toLocaleDateString('en-GB'), isoDate: now.toISOString().slice(0, 10) });
@@ -1072,7 +1151,7 @@
       const oldAmt = Number(h.amount || 0);
       const diff = newAmt - oldAmt;
       const isIncrease = (entityType === 'supplier' && h.type === 'bill') || (entityType === 'customer' && h.type === 'credit');
-      entity.balance = Math.max(0, Number(entity.balance || 0) + (isIncrease ? diff : -diff));
+      entity.balance = Number(entity.balance || 0) + (isIncrease ? diff : -diff);
       if (entityType === 'customer' && h.type === 'paid') {
         appState.todayOldCreditCollected = Math.max(0, Number(appState.todayOldCreditCollected || 0) + diff);
       }

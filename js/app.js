@@ -34,7 +34,6 @@ function renderAll() {
   document.getElementById('hdrVersionBadge').textContent = 'v' + APP_VERSION;
   document.getElementById('railBadge').textContent = appState.country === 'Bahrain' ? '🇧🇭 BHD • BenefitPay QR' : '🇶🇦 QAR • Fawran QR';
 
-  // Button shows the language you will switch TO
   const langBtn = document.getElementById('langBtn');
   if (langBtn) langBtn.textContent = isMl ? 'മലയാളം' : 'EN';
 
@@ -138,16 +137,26 @@ function openCustomerModal(id) {
 }
 
 function applyCustomerTx(id, type) {
+  const isMl = appState.lang === 'ml';
   const c = appState.customers.find(x => x.id === id);
   const amt = parseFloat(document.getElementById('custTxAmt')?.value || '0') || 0;
   const note = document.getElementById('custTxNote')?.value?.trim() || '';
   if (!c || amt <= 0) return;
-  const prev = Number(c.balance || 0);
-  c.balance = type === 'credit' ? prev + amt : prev - amt;
-  const now = new Date();
-  c.history.unshift({ type, amount: amt, note, prevBalance: prev, newBalance: c.balance, date: now.toLocaleDateString('en-GB'), isoDate: now.toISOString().slice(0, 10) });
-  appState.recentEntries.unshift({ title: c.name, details: note || type, type, amount: amt, date: now.toLocaleDateString('en-GB') });
-  saveState(); closeModal(); renderAll();
+
+  const label = type === 'credit' ? (isMl ? 'കടം ചേർക്കുക' : 'Add Credit') : (isMl ? 'പണം സ്വീകരിക്കുക' : 'Receive Payment');
+  openConfirmPopup(
+    `⚠️ ${label}`,
+    isMl ? `${c.name} — ${amt.toFixed(2)} ${appState.currency} സേവ് ചെയ്യണോ?` : `Confirm ${label} of ${amt.toFixed(2)} ${appState.currency} for ${c.name}?`,
+    () => {
+      const prev = Number(c.balance || 0);
+      c.balance = type === 'credit' ? prev + amt : prev - amt;
+      const now = new Date();
+      c.history.unshift({ type, amount: amt, note, prevBalance: prev, newBalance: c.balance, date: now.toLocaleDateString('en-GB'), isoDate: now.toISOString().slice(0, 10) });
+      appState.recentEntries.unshift({ title: c.name, details: note || type, type, amount: amt, date: now.toLocaleDateString('en-GB') });
+      saveState(); renderAll(); showBanner('✅ Saved!');
+    },
+    isMl ? 'ഉറപ്പ്' : 'Confirm'
+  );
 }
 
 function openSupplierModal(id) {
@@ -167,21 +176,32 @@ function openSupplierModal(id) {
 }
 
 function applySupplierTx(id, type) {
+  const isMl = appState.lang === 'ml';
   const s = appState.suppliers.find(x => x.id === id);
   const amt = parseFloat(document.getElementById('supTxAmt')?.value || '0') || 0;
   const note = document.getElementById('supTxNote')?.value?.trim() || '';
   if (!s || amt <= 0) return;
-  const prev = Number(s.balance || 0);
-  s.balance = type === 'bill' ? prev + amt : prev - amt;
-  const now = new Date();
-  s.history.unshift({ type, amount: amt, note, prevBalance: prev, newBalance: s.balance, date: now.toLocaleDateString('en-GB'), isoDate: now.toISOString().slice(0, 10) });
-  appState.recentEntries.unshift({ title: s.name, details: note || type, type: type === 'bill' ? 'credit' : 'paid', amount: amt, date: now.toLocaleDateString('en-GB') });
-  saveState(); closeModal(); renderAll();
+
+  const label = type === 'bill' ? (isMl ? 'ബിൽ ചേർക്കുക' : 'Add Bill') : (isMl ? 'പണം നൽകുക' : 'Pay Cash');
+  openConfirmPopup(
+    `⚠️ ${label}`,
+    isMl ? `${s.name} — ${amt.toFixed(2)} ${appState.currency} സേവ് ചെയ്യണോ?` : `Confirm ${label} of ${amt.toFixed(2)} ${appState.currency} for ${s.name}?`,
+    () => {
+      const prev = Number(s.balance || 0);
+      s.balance = type === 'bill' ? prev + amt : prev - amt;
+      const now = new Date();
+      s.history.unshift({ type, amount: amt, note, prevBalance: prev, newBalance: s.balance, date: now.toLocaleDateString('en-GB'), isoDate: now.toISOString().slice(0, 10) });
+      appState.recentEntries.unshift({ title: s.name, details: note || type, type: type === 'bill' ? 'credit' : 'paid', amount: amt, date: now.toLocaleDateString('en-GB') });
+      saveState(); renderAll(); showBanner('✅ Saved!');
+    },
+    isMl ? 'ഉറപ്പ്' : 'Confirm'
+  );
 }
 
 function renderSettingsTab() {
   const isMl = appState.lang === 'ml';
   return `
+    ${renderSpecialItemsManagerCard()}
     <div class="card p-4 space-y-2.5">
       <div class="flex items-center justify-between"><h2 class="text-xs font-extrabold text-sky-400">☁️ ${isMl ? 'ക്ലൗഡ് സിങ്ക്' : 'Cloud Sync'}</h2><span class="text-[10px] text-slate-400">${currentUser ? currentUser.email : 'Offline'}</span></div>
       ${currentUser ? `<div class="grid grid-cols-2 gap-2"><button type="button" id="syncNowBtn" onclick="syncNowBothWays()" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">🔄 Sync Now</button><button type="button" onclick="cloudLogout()" class="py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">Logout</button></div>` : `<input id="sbEmail" type="email" placeholder="Email" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" /><input id="sbPass" type="password" placeholder="Password" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" /><div class="grid grid-cols-2 gap-2"><button type="button" onclick="cloudLogin()" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Login</button><button type="button" onclick="cloudSignUp()" class="py-2 rounded-xl bg-slate-700 text-white text-xs font-extrabold">Sign Up</button></div>`}

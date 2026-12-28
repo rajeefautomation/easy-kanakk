@@ -121,41 +121,83 @@ function renderSuppliersTab() {
   `;
 }
 
-// Supplier Quick Entry: Normal Bill, Item-wise Special Items Bill, or Cash Payment
+// Supplier Quick Entry: OCR Bill Upload + Normal/Special(Item-wise/Total) + Handwritten(-/+/=)
 function openSupplierQuickEntryModal(mode = 'bill') {
   ensureCounterState();
   const isMl = appState.lang === 'ml';
-  if (!appState.suppliers.length) {
-    return showBanner(isMl ? 'ആദ്യം ഒരു സപ്ലയറെ ചേർക്കുക' : 'Add a supplier first', true);
-  }
-  const supOpts = appState.suppliers.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${fmt(s.balance)})</option>`).join('');
   const spItems = appState.specialItems || [];
+  const spMode = appState.specialItemsMode || 'total';
+  const supOpts = appState.suppliers
+    .map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${fmt(s.balance)})</option>`)
+    .join('');
 
   const billHtml = `
     <div class="space-y-3 text-xs">
+      <div class="p-2.5 rounded-xl bg-slate-100 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="font-extrabold text-slate-800">📷 ${isMl ? 'ബിൽ ഫോട്ടോ അപ്‌ലോഡ് (Auto Detect)' : 'Upload Bill Photo (OCR)'}</span>
+          <span id="ocrStatus" class="text-[10px] font-bold text-slate-500">${isMl ? 'തയ്യാർ' : 'Ready'}</span>
+        </div>
+        <input id="billPhotoInput" type="file" accept="image/*" capture="environment" onchange="handleBillOcrUpload(this.files?.[0])" class="w-full text-[11px]" />
+      </div>
+
       <div>
         <label class="font-bold text-slate-600">${isMl ? 'സപ്ലയർ' : 'Supplier'}</label>
         <select id="sqSupId" class="w-full mt-1 px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold">${supOpts}</select>
+        <input id="sqDetectedSupName" type="text" placeholder="${isMl ? 'ബില്ലിൽ കണ്ട പുതിയ സപ്ലയർ പേര് (വേണമെങ്കിൽ)' : 'Detected / new supplier name'}" class="w-full mt-1.5 px-3 py-2 rounded-xl border border-slate-200 text-[11px] font-bold" />
       </div>
+
       <div class="grid grid-cols-2 gap-2">
         <button type="button" id="sqModeNormal" onclick="toggleSupBillMode('normal')" class="py-2 rounded-xl bg-slate-900 text-white font-extrabold">${isMl ? 'നോർമൽ പർച്ചേസ്' : 'Normal Bill'}</button>
         <button type="button" id="sqModeSpecial" onclick="toggleSupBillMode('special')" class="py-2 rounded-xl bg-amber-100 text-amber-900 font-extrabold">${isMl ? 'സ്പെഷ്യൽ ഐറ്റംസ്' : 'Special Items'}</button>
       </div>
+
       <div id="sqNormalBox">
         <input id="sqNormalAmt" type="number" step="0.01" placeholder="${isMl ? 'ആകെ ബിൽ തുക' : 'Total Bill Amount'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
       </div>
+
       <div id="sqSpecialBox" class="hidden space-y-2">
-        <div class="text-[11px] text-slate-500 font-bold">${isMl ? 'ഓരോ സ്പെഷ്യൽ ഐറ്റത്തിന്റെയും വാല്യൂ നൽകുക (ആകെത്തുക ബില്ലിൽ ചേരും):' : 'Enter value per special item (total adds to bill):'}</div>
-        ${spItems.length ? spItems.map((it, i) => `
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-slate-700">${escapeHtml(it.name || 'Item')}</span>
-            <input data-sp-idx="${i}" type="number" step="0.01" placeholder="0.00" class="sq-sp-val w-28 px-2.5 py-1.5 rounded-xl border-2 border-slate-200 font-bold text-right" />
-          </div>
-        `).join('') : `<div class="text-rose-600 font-bold">${isMl ? 'സ്പെഷ്യൽ ഐറ്റംസ് ഇല്ല. കണക്ക് പേജിൽ ചേർക്കുക.' : 'No special items. Add in Settings.'}</div>`}
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" onclick="switchSpecialApplyMode('itemwise')" id="spModeItemBtn" class="py-1.5 rounded-lg font-extrabold ${spMode === 'itemwise' ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-700'}">${isMl ? 'ഐറ്റം വൈസ് (ബ്രാൻഡ്)' : 'Item-wise'}</button>
+          <button type="button" onclick="switchSpecialApplyMode('total')" id="spModeTotalBtn" class="py-1.5 rounded-lg font-extrabold ${spMode === 'total' ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-700'}">${isMl ? 'ടോട്ടൽ എമൗണ്ട് മാത്രം' : 'Total Only'}</button>
+        </div>
+
+        <div id="spItemwiseInputs" class="${spMode === 'itemwise' ? '' : 'hidden'} space-y-2">
+          ${spItems.length ? spItems.map((it, i) => `
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-700">${escapeHtml(it.name || 'Item')}</span>
+              <input data-sp-idx="${i}" type="number" step="0.01" placeholder="0.00" class="sq-sp-val w-28 px-2.5 py-1.5 rounded-xl border-2 border-slate-200 font-bold text-right" />
+            </div>
+          `).join('') : `<div class="text-rose-600 font-bold">${isMl ? 'സ്പെഷ്യൽ ഐറ്റംസ് ഇല്ല' : 'No special items'}</div>`}
+        </div>
+
+        <div id="spTotalInput" class="${spMode === 'total' ? '' : 'hidden'} space-y-1.5">
+          <select id="sqSpTargetIdx" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 font-bold">
+            ${spItems.map((it, i) => `<option value="${i}">${escapeHtml(it.name || 'Item')}</option>`).join('')}
+          </select>
+          <input id="sqSpTotalAmt" type="number" step="0.01" placeholder="${isMl ? 'സ്പെഷ്യൽ ഐറ്റം ആകെ തുക' : 'Special Items Total'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+        </div>
       </div>
-      <input id="sqNote" type="text" placeholder="${isMl ? 'ഇൻവോയ്സ് നമ്പർ / കുറിപ്പ്' : 'Invoice No / Note'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+
+      <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+        <div class="font-extrabold text-slate-800">✍️ ${isMl ? 'പേന കൊണ്ട് എഴുതിയ തുക / അഡ്ജസ്റ്റ്മെന്റ്' : 'Handwritten Amount / Adjustment'}</div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" id="adjMinusBtn" onclick="setHandwrittenAdjType('minus')" class="py-1.5 rounded-lg bg-emerald-700 text-white font-extrabold">− ${isMl ? 'കുറയ്ക്കുക' : 'Paid'}</button>
+          <button type="button" id="adjPlusBtn" onclick="setHandwrittenAdjType('plus')" class="py-1.5 rounded-lg bg-slate-200 text-slate-800 font-extrabold">+ ${isMl ? 'കൂട്ടുക' : 'Add'}</button>
+          <button type="button" id="adjSetBtn" onclick="setHandwrittenAdjType('set')" class="py-1.5 rounded-lg bg-slate-200 text-slate-800 font-extrabold">= ${isMl ? 'ഫൈനൽ' : 'Final'}</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="sqAdjAmt" type="number" step="0.01" placeholder="${isMl ? 'എഴുതിയ തുക' : 'Amount'}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 bg-white font-bold" />
+          <input id="sqNote" type="text" placeholder="${isMl ? 'ഇൻവോയ്സ് / കുറിപ്പ്' : 'Invoice / Note'}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 bg-white font-bold" />
+        </div>
+        <label class="flex items-center gap-2 font-bold text-slate-700">
+          <input id="sqPaidFromCounter" type="checkbox" checked class="w-4 h-4" />
+          ${isMl ? 'കുറയ്ക്കുന്ന (Paid) തുക കൗണ്ടർ ക്യാഷിൽ നിന്ന് കുറയ്ക്കുക' : 'Deduct Paid from Counter Cash'}
+        </label>
+      </div>
+
       <button type="button" onclick="requestSaveSupplierQuickBill()" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black">
-        ${isMl ? 'ബിൽ സേവ് ചെയ്യുക' : 'Save Bill'}
+        ${isMl ? 'ബിൽ & ലെഡ്ജർ സേവ് ചെയ്യുക' : 'Save Bill & Ledger'}
       </button>
     </div>
   `;
@@ -171,7 +213,7 @@ function openSupplierQuickEntryModal(mode = 'bill') {
         <input id="sqPayFromCounter" type="checkbox" checked class="w-4 h-4" />
         ${isMl ? 'കൗണ്ടർ ക്യാഷിൽ നിന്ന് എടുത്തത്' : 'Deduct from Counter Cash'}
       </label>
-      <input id="sqPayNote" type="text" placeholder="${isMl ? 'കുറിപ്പ് (ഉദാ: Cash settlement)' : 'Note'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+      <input id="sqPayNote" type="text" placeholder="${isMl ? 'കുറിപ്പ്' : 'Note'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
       <button type="button" onclick="requestSaveSupplierCashPay()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-black">
         ${isMl ? 'പേയ്‌മെന്റ് സേവ് ചെയ്യുക' : 'Save Payment'}
       </button>
@@ -183,6 +225,7 @@ function openSupplierQuickEntryModal(mode = 'bill') {
     mode === 'pay' ? payHtml : billHtml
   );
   window._sqBillMode = 'normal';
+  window._sqAdjType = 'minus';
 }
 
 function toggleSupBillMode(mode) {
@@ -191,20 +234,83 @@ function toggleSupBillMode(mode) {
   document.getElementById('sqSpecialBox')?.classList.toggle('hidden', mode !== 'special');
 }
 
+function switchSpecialApplyMode(spMode) {
+  appState.specialItemsMode = spMode === 'itemwise' ? 'itemwise' : 'total';
+  saveState();
+  document.getElementById('spItemwiseInputs')?.classList.toggle('hidden', appState.specialItemsMode !== 'itemwise');
+  document.getElementById('spTotalInput')?.classList.toggle('hidden', appState.specialItemsMode !== 'total');
+  const itemBtn = document.getElementById('spModeItemBtn');
+  const totalBtn = document.getElementById('spModeTotalBtn');
+  if (itemBtn) itemBtn.className = `py-1.5 rounded-lg font-extrabold ${appState.specialItemsMode === 'itemwise' ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-700'}`;
+  if (totalBtn) totalBtn.className = `py-1.5 rounded-lg font-extrabold ${appState.specialItemsMode === 'total' ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-700'}`;
+}
+
+function setHandwrittenAdjType(type) {
+  window._sqAdjType = ['minus', 'plus', 'set'].includes(type) ? type : 'minus';
+  const map = { minus: 'adjMinusBtn', plus: 'adjPlusBtn', set: 'adjSetBtn' };
+  Object.entries(map).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = k === window._sqAdjType
+      ? 'py-1.5 rounded-lg bg-emerald-700 text-white font-extrabold'
+      : 'py-1.5 rounded-lg bg-slate-200 text-slate-800 font-extrabold';
+  });
+}
+
+async function handleBillOcrUpload(file) {
+  if (!file || !window.Tesseract) return;
+  const statusEl = document.getElementById('ocrStatus');
+  if (statusEl) statusEl.textContent = 'Scanning...';
+  try {
+    const { data } = await window.Tesseract.recognize(file, 'eng');
+    const raw = String(data?.text || '');
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+    const knownSup = (appState.suppliers || []).find(s => raw.toLowerCase().includes(String(s.name || '').split(' ')[0].toLowerCase()));
+    const supSelect = document.getElementById('sqSupId');
+    const detInput = document.getElementById('sqDetectedSupName');
+
+    if (knownSup && supSelect) {
+      supSelect.value = knownSup.id;
+    } else if (detInput && lines[0]) {
+      detInput.value = lines[0].slice(0, 60);
+    }
+
+    const nums = (raw.match(/\b\d{1,5}(?:[.,]\d{1,2})\b/g) || [])
+      .map(n => parseFloat(n.replace(',', '.')))
+      .filter(n => !isNaN(n) && n > 0 && n < 50000);
+    const maxAmt = nums.length ? Math.max(...nums) : 0;
+
+    const normalAmtEl = document.getElementById('sqNormalAmt');
+    if (normalAmtEl && maxAmt > 0) normalAmtEl.value = maxAmt.toFixed(2);
+
+    const invMatch = raw.match(/(?:inv|invoice|bill|no)[:\s#-]*([A-Z0-9-]{3,18})/i);
+    const noteEl = document.getElementById('sqNote');
+    if (noteEl && invMatch) noteEl.value = invMatch[1];
+
+    if (statusEl) statusEl.textContent = 'Detected ✓';
+  } catch (e) {
+    if (statusEl) statusEl.textContent = 'Manual entry';
+  }
+}
+
 function requestSaveSupplierQuickBill() {
   const isMl = appState.lang === 'ml';
-  const supId = document.getElementById('sqSupId')?.value;
-  const s = appState.suppliers.find(x => x.id === supId);
+  let s = appState.suppliers.find(x => x.id === document.getElementById('sqSupId')?.value);
+  const detectedName = document.getElementById('sqDetectedSupName')?.value?.trim();
   const note = document.getElementById('sqNote')?.value?.trim() || '';
-  if (!s) return;
+  const adjAmt = parseFloat(document.getElementById('sqAdjAmt')?.value || '0') || 0;
+  const adjType = window._sqAdjType || 'minus';
+  const deductCounter = !!document.getElementById('sqPaidFromCounter')?.checked;
 
   const mode = window._sqBillMode || 'normal';
+  const spMode = appState.specialItemsMode || 'total';
   let totalAmt = 0;
   const itemUpdates = [];
 
   if (mode === 'normal') {
     totalAmt = parseFloat(document.getElementById('sqNormalAmt')?.value || '0') || 0;
-  } else {
+  } else if (spMode === 'itemwise') {
     document.querySelectorAll('.sq-sp-val').forEach(inp => {
       const val = parseFloat(inp.value || '0') || 0;
       const idx = Number(inp.dataset.spIdx);
@@ -213,17 +319,53 @@ function requestSaveSupplierQuickBill() {
         itemUpdates.push({ idx, val });
       }
     });
+  } else {
+    const idx = Number(document.getElementById('sqSpTargetIdx')?.value ?? -1);
+    const val = parseFloat(document.getElementById('sqSpTotalAmt')?.value || '0') || 0;
+    if (val > 0 && idx >= 0 && appState.specialItems[idx]) {
+      totalAmt = val;
+      itemUpdates.push({ idx, val });
+    }
   }
-  if (totalAmt <= 0) return showBanner(isMl ? 'ബിൽ തുക നൽകുക' : 'Enter bill amount', true);
+
+  if (!s && !detectedName) return showBanner(isMl ? 'സപ്ലയറെ തിരഞ്ഞെടുക്കുക' : 'Select or enter supplier', true);
+  if (totalAmt <= 0 && adjType !== 'set') return showBanner(isMl ? 'ബിൽ തുക നൽകുക' : 'Enter bill amount', true);
+
+  const supLabel = s ? s.name : detectedName;
+  const prevBal = Number(s?.balance || 0);
+  const afterBill = prevBal + totalAmt;
+
+  let finalBal = afterBill;
+  let paidDeducted = 0;
+  let adjSummary = '';
+
+  if (adjAmt > 0 || adjType === 'set') {
+    if (adjType === 'minus') {
+      paidDeducted = adjAmt;
+      finalBal = afterBill - adjAmt;
+      adjSummary = `− ${adjAmt.toFixed(2)} Paid`;
+    } else if (adjType === 'plus') {
+      finalBal = afterBill + adjAmt;
+      adjSummary = `+ ${adjAmt.toFixed(2)} Added`;
+    } else {
+      finalBal = adjAmt;
+      const diff = finalBal - afterBill;
+      if (diff < 0) paidDeducted = Math.abs(diff);
+      adjSummary = `= ${finalBal.toFixed(2)} Final (${diff >= 0 ? '+' : ''}${diff.toFixed(2)})`;
+    }
+  }
 
   openConfirmPopup(
     isMl ? '⚠️ ബിൽ ഉറപ്പാക്കുക' : '⚠️ Confirm Supplier Bill',
     isMl
-      ? `${s.name} — ${totalAmt.toFixed(2)} ${appState.currency} (${mode === 'special' ? 'സ്പെഷ്യൽ ഐറ്റംസ്' : 'നോർമൽ പർച്ചേസ്'}) ചേർക്കണോ?`
-      : `Add ${totalAmt.toFixed(2)} ${appState.currency} bill for ${s.name}?`,
+      ? `${supLabel}: ബിൽ ${totalAmt.toFixed(2)} ${appState.currency}${adjSummary ? ` (${adjSummary})` : ''} → പുതിയ ബാലൻസ് ${finalBal.toFixed(2)}. ലെഡ്ജറിൽ ചേർക്കണോ?`
+      : `${supLabel}: Bill ${totalAmt.toFixed(2)} ${appState.currency}${adjSummary ? ` (${adjSummary})` : ''} → New Balance ${finalBal.toFixed(2)}. Save?`,
     () => {
-      const prev = Number(s.balance || 0);
-      s.balance = prev + totalAmt;
+      if (!s && detectedName) {
+        s = { id: 'sup-' + Date.now(), name: detectedName, phone: '', balance: 0, history: [] };
+        appState.suppliers.push(s);
+      }
+
       const now = new Date();
       const isoDate = now.toISOString().slice(0, 10);
       const dateStr = now.toLocaleDateString('en-GB');
@@ -237,11 +379,48 @@ function requestSaveSupplierQuickBill() {
         });
       }
 
-      s.history.unshift({ type: 'bill', amount: totalAmt, note: note || (mode === 'special' ? 'Special items bill' : 'Normal purchase'), prevBalance: prev, newBalance: s.balance, date: dateStr, isoDate });
-      appState.recentEntries.unshift({ title: s.name, details: note || (mode === 'special' ? 'Special bill' : 'Purchase bill'), type: 'supplier_bill', amount: totalAmt, date: dateStr, isoDate });
+      const prev = Number(s.balance || 0);
+      s.balance = finalBal;
+
+      s.history.unshift({
+        type: 'bill',
+        amount: totalAmt,
+        adjType,
+        adjAmount: adjAmt,
+        paidAmount: paidDeducted,
+        note: note || (mode === 'special' ? `Special (${spMode})` : 'Purchase bill'),
+        prevBalance: prev,
+        newBalance: finalBal,
+        date: dateStr,
+        isoDate
+      });
+
+      if (totalAmt > 0) {
+        appState.recentEntries.unshift({
+          title: s.name,
+          details: note || (mode === 'special' ? 'Special bill' : 'Purchase bill'),
+          type: 'supplier_bill',
+          amount: totalAmt,
+          date: dateStr,
+          isoDate
+        });
+      }
+
+      if (paidDeducted > 0) {
+        if (deductCounter) appState.cashAccounts.drawer = Number(appState.cashAccounts.drawer || 0) - paidDeducted;
+        appState.recentEntries.unshift({
+          title: s.name,
+          details: deductCounter ? 'Paid (Counter Cash)' : 'Paid (External)',
+          type: 'paid',
+          amount: paidDeducted,
+          date: dateStr,
+          isoDate
+        });
+      }
+
       saveState();
       renderAll();
-      showBanner(isMl ? '✅ സപ്ലയർ ബിൽ ചേർത്തു!' : '✅ Supplier bill saved!');
+      showBanner(isMl ? '✅ സപ്ലയർ ബിൽ & ലെഡ്ജർ അപ്ഡേറ്റ് ചെയ്തു!' : '✅ Bill & ledger updated!');
     },
     isMl ? 'സേവ് ചെയ്യുക' : 'Save'
   );
@@ -419,13 +598,15 @@ function openDailySheetModal(period = dailySheetPeriod) {
   };
 
   const entries = appState.recentEntries.filter(e => inPeriod(e.isoDate));
-  const cashIn = entries.filter(e => e.type === 'paid' && e.title !== (appState.suppliers.find(s => s.name === e.title)?.name)).reduce((a, b) => a + Number(b.amount || 0), 0);
+  const cashIn = entries.filter(e => e.type === 'paid' && !appState.suppliers.some(s => s.name === e.title)).reduce((a, b) => a + Number(b.amount || 0), 0);
   const supPaid = entries.filter(e => e.type === 'paid' && appState.suppliers.some(s => s.name === e.title)).reduce((a, b) => a + Number(b.amount || 0), 0);
   const creditSales = entries.filter(e => e.type === 'credit').reduce((a, b) => a + Number(b.amount || 0), 0);
   const supBills = entries.filter(e => e.type === 'supplier_bill').reduce((a, b) => a + Number(b.amount || 0), 0);
 
   const openingCash = Number(appState.counterClosing.openingCash ?? appState.cashAccounts.drawer ?? 0);
-  const expectedCash = openingCash + Number(appState.todaySales || 0) + cashIn - supPaid;
+  const netFlow = Number(appState.todaySales || 0) + cashIn - supPaid;
+  window._dcNetFlow = netFlow;
+  const expectedCash = openingCash + netFlow;
 
   openModal(isMl ? '📊 ഓട്ടോ ഡെയ്‌ലി ഷീറ്റ്' : '📊 Auto Daily Sheet', `
     <div class="space-y-3 text-xs">
@@ -457,31 +638,41 @@ function openDailySheetModal(period = dailySheetPeriod) {
 
 function recalcCounterDiff() {
   const op = parseFloat(document.getElementById('dcOpening')?.value || '0') || 0;
-  const act = parseFloat(document.getElementById('dcActual')?.value || '0') || 0;
-  const diff = act - op;
+  const expected = op + Number(window._dcNetFlow || 0);
+  const expEl = document.getElementById('dcExpected');
+  if (expEl) expEl.textContent = `${expected.toFixed(2)} ${appState.currency}`;
+
+  const actRaw = document.getElementById('dcActual')?.value;
   const el = document.getElementById('dcDiff');
-  if (el) {
-    el.textContent = `${diff >= 0 ? '+' : ''}${diff.toFixed(2)} ${appState.currency}`;
-    el.className = diff < 0 ? 'text-rose-700 font-black' : 'text-emerald-700 font-black';
+  if (!el) return;
+  if (actRaw === '' || actRaw === undefined) {
+    el.textContent = `0.00 ${appState.currency}`;
+    el.className = 'text-slate-700 font-black';
+    return;
   }
+  const act = parseFloat(actRaw) || 0;
+  const diff = act - expected;
+  el.textContent = `${diff >= 0 ? '+' : ''}${diff.toFixed(2)} ${appState.currency}`;
+  el.className = diff < 0 ? 'text-rose-700 font-black' : 'text-emerald-700 font-black';
 }
 
 function confirmCloseCounterDay() {
   const isMl = appState.lang === 'ml';
   const op = parseFloat(document.getElementById('dcOpening')?.value || '0') || 0;
+  const expected = op + Number(window._dcNetFlow || 0);
   const actRaw = document.getElementById('dcActual')?.value;
   if (actRaw === '' || actRaw === undefined) return showBanner(isMl ? 'ആക്ച്വൽ കൗണ്ടർ ക്യാഷ് നൽകുക' : 'Enter Actual Counter Cash', true);
   const act = parseFloat(actRaw) || 0;
-  const diff = act - op;
+  const diff = act - expected;
 
   openConfirmPopup(
     isMl ? '⚠️ ഡേ ക്ലോസ് ഉറപ്പാക്കുക' : '⚠️ Confirm Day Close',
     isMl
-      ? `ആക്ച്വൽ ക്യാഷ് ${act.toFixed(2)} ${appState.currency} (വ്യത്യാസം: ${diff.toFixed(2)}). നാളത്തെ ഓപ്പണിംഗ് ക്യാഷ് ആയി ഇത് സേവ് ചെയ്യണോ?`
-      : `Close day with Actual Cash ${act.toFixed(2)} ${appState.currency} (Diff: ${diff.toFixed(2)})?`,
+      ? `ആക്ച്വൽ ക്യാഷ് ${act.toFixed(2)} ${appState.currency} (Expected: ${expected.toFixed(2)}, വ്യത്യാസം: ${diff >= 0 ? '+' : ''}${diff.toFixed(2)}). നാളത്തെ ഓപ്പണിംഗ് ക്യാഷ് ആയി ഇത് സേവ് ചെയ്യണോ?`
+      : `Close day with Actual Cash ${act.toFixed(2)} ${appState.currency} (Expected: ${expected.toFixed(2)}, Diff: ${diff >= 0 ? '+' : ''}${diff.toFixed(2)})?`,
     () => {
       const todayIso = new Date().toISOString().slice(0, 10);
-      appState.counterClosing.history.unshift({ date: todayIso, openingCash: op, actualCash: act, diff });
+      appState.counterClosing.history.unshift({ date: todayIso, openingCash: op, expectedCash: expected, actualCash: act, diff });
       appState.counterClosing.openingCash = act;
       appState.counterClosing.lastClosedDate = todayIso;
       appState.cashAccounts.drawer = act;

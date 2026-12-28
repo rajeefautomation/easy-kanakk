@@ -266,18 +266,29 @@ async function handleBillOcrUpload(file) {
     const { data } = await window.Tesseract.recognize(file, 'eng');
     const raw = String(data?.text || '');
     const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const rawLower = raw.toLowerCase();
+
+    const cleanTokens = (str) =>
+      String(str || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length >= 3 && !['trading', 'company', 'co', 'wll', 'llc', 'ltd', 'inc'].includes(w));
 
     const knownSup = (appState.suppliers || []).find(s => {
-      const firstWord = String(s.name || '').split(/\s+/)[0].toLowerCase();
-      return firstWord.length > 2 && raw.toLowerCase().includes(firstWord);
+      const tokens = cleanTokens(s.name);
+      return tokens.some(t => rawLower.includes(t));
     });
+
     const supSelect = document.getElementById('sqSupId');
     const detInput = document.getElementById('sqDetectedSupName');
 
     if (knownSup && supSelect) {
       supSelect.value = knownSup.id;
-    } else if (detInput && lines[0]) {
-      detInput.value = lines[0].replace(/[^A-Za-z0-9 .&-]/g, '').trim().slice(0, 60);
+      if (detInput) detInput.value = '';
+    } else if (detInput) {
+      const headerCandidate = lines.find(l => !/(tax\s*invoice|credit\s*bill|invoice|date|tel|cr[:\s])/i.test(l) && l.length >= 4);
+      if (headerCandidate) detInput.value = headerCandidate.replace(/[^A-Za-z0-9 .&-]/g, '').trim().slice(0, 60);
     }
 
     // Prioritize TOTAL DUE / GRAND TOTAL / INVOICE TOTAL lines
@@ -297,10 +308,13 @@ async function handleBillOcrUpload(file) {
     const normalAmtEl = document.getElementById('sqNormalAmt');
     if (normalAmtEl && detectedTotal > 0) normalAmtEl.value = detectedTotal.toFixed(2);
 
-    // Clean invoice number only (avoids fragments like "OICE")
-    const invMatch = raw.match(/\b(?:INV|INVOICE)[-\s:#]*([A-Z0-9-]{4,18})\b/i);
+    // Clean invoice number only (avoids "INV-OICE")
+    const invMatch = raw.match(/\bINV[-:\s#]*([A-Z0-9-]{4,18})\b/i);
     const noteEl = document.getElementById('sqNote');
-    if (noteEl && invMatch) noteEl.value = `INV-${invMatch[1].replace(/^INV[-:#]*/i, '')}`;
+    if (noteEl && invMatch) {
+      const code = invMatch[1].replace(/^INV[-:#]*/i, '').trim();
+      if (code && !/^OICE$/i.test(code)) noteEl.value = `INV-${code}`;
+    }
 
     // Best-effort handwritten Paid / Bal hint
     const paidMatch = raw.match(/\bpaid[^\d-]*(-?\d{1,5}(?:[.,]\d{1,2})?)/i);

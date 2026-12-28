@@ -25,6 +25,15 @@ function executeConfirmPopup() {
   if (fn) fn();
 }
 
+function getSpecialItemsMode() {
+  return appState.specialItemsMode || 'total'; // 'itemwise' | 'total'
+}
+
+function setSpecialItemsMode(mode) {
+  appState.specialItemsMode = mode === 'itemwise' ? 'itemwise' : 'total';
+  saveState();
+}
+
 function renderSpecialItemsCard() {
   const isMl = appState.lang === 'ml';
   const items = appState.specialItems || [];

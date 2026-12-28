@@ -106,6 +106,9 @@
   <script src="js/voice.js?v=1.0.20"></script>
   <script src="js/app.js?v=1.0.20"></script>
   <script>
+    function openResetPasswordModal() {
+      document.getElementById('resetPasswordModal')?.classList.remove('hidden');
+    }
     async function submitRecoveryPassword() {
       const pw = document.getElementById('newRecoveryPass')?.value || '';
       if (typeof cloudUpdatePassword === 'function') {
@@ -115,13 +118,19 @@
         }
       }
     }
-    if (window.sbClient?.auth?.onAuthStateChange) {
-      window.sbClient.auth.onAuthStateChange((event) => {
-        if (event === 'PASSWORD_RECOVERY') {
-          document.getElementById('resetPasswordModal')?.classList.remove('hidden');
-        }
-      });
-    }
-  </script>
-</body>
+    (function initRecoveryWatcher() {
+      const client = window.sbClient || (typeof sbClient !== 'undefined' ? sbClient : null);
+      const urlStr = window.location.href || '';
+      const hasRecoveryParam = urlStr.includes('type=recovery') || urlStr.includes('code=');
+
+      if (client?.auth?.onAuthStateChange) {
+        client.auth.onAuthStateChange((event) => {
+          if (event === 'PASSWORD_RECOVERY') openResetPasswordModal();
+        });
+      }
+      if (hasRecoveryParam) {
+        setTimeout(openResetPasswordModal, 600);
+      }
+    })();
+  </script></body>
 </html>

@@ -187,13 +187,14 @@ function openSupplierQuickEntryModal(mode = 'bill') {
           <button type="button" id="adjSetBtn" onclick="setHandwrittenAdjType('set')" class="py-1.5 rounded-lg bg-slate-200 text-slate-800 font-extrabold">= ${isMl ? 'ഫൈനൽ' : 'Final'}</button>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <input id="sqAdjAmt" type="number" step="0.01" placeholder="${isMl ? 'എഴുതിയ തുക' : 'Amount'}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 bg-white font-bold" />
+          <input id="sqAdjAmt" type="number" step="0.01" oninput="updateSupplierQuickPreview()" placeholder="${isMl ? 'എഴുതിയ തുക' : 'Amount'}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 bg-white font-bold" />
           <input id="sqNote" type="text" placeholder="${isMl ? 'ഇൻവോയ്സ് / കുറിപ്പ്' : 'Invoice / Note'}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 bg-white font-bold" />
         </div>
         <label class="flex items-center gap-2 font-bold text-slate-700">
           <input id="sqPaidFromCounter" type="checkbox" checked class="w-4 h-4" />
           ${isMl ? 'കുറയ്ക്കുന്ന (Paid) തുക കൗണ്ടർ ക്യാഷിൽ നിന്ന് കുറയ്ക്കുക' : 'Deduct Paid from Counter Cash'}
         </label>
+        <div id="sqPreviewLine" class="text-[11px] font-extrabold text-emerald-900 bg-white/80 px-2.5 py-1.5 rounded-lg border border-emerald-200"></div>
       </div>
 
       <button type="button" onclick="requestSaveSupplierQuickBill()" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black">

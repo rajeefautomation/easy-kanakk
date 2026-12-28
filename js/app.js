@@ -261,32 +261,66 @@ async function handleBillOcrUpload(file) {
   if (!file || !window.Tesseract) return;
   const statusEl = document.getElementById('ocrStatus');
   if (statusEl) statusEl.textContent = 'Scanning...';
+
   try {
     const { data } = await window.Tesseract.recognize(file, 'eng');
     const raw = String(data?.text || '');
     const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
-    const knownSup = (appState.suppliers || []).find(s => raw.toLowerCase().includes(String(s.name || '').split(' ')[0].toLowerCase()));
+    const knownSup = (appState.suppliers || []).find(s => {
+      const firstWord = String(s.name || '').split(/\s+/)[0].toLowerCase();
+      return firstWord.length > 2 && raw.toLowerCase().includes(firstWord);
+    });
     const supSelect = document.getElementById('sqSupId');
     const detInput = document.getElementById('sqDetectedSupName');
 
     if (knownSup && supSelect) {
       supSelect.value = knownSup.id;
     } else if (detInput && lines[0]) {
-      detInput.value = lines[0].slice(0, 60);
+      detInput.value = lines[0].replace(/[^A-Za-z0-9 .&-]/g, '').trim().slice(0, 60);
     }
 
-    const nums = (raw.match(/\b\d{1,5}(?:[.,]\d{1,2})\b/g) || [])
-      .map(n => parseFloat(n.replace(',', '.')))
-      .filter(n => !isNaN(n) && n > 0 && n < 50000);
-    const maxAmt = nums.length ? Math.max(...nums) : 0;
+    // Prioritize TOTAL DUE / GRAND TOTAL / INVOICE TOTAL lines
+    const totalLine = lines.find(l => /(total\s*due|grand\s*total|invoice\s*total|net\s*total)/i.test(l));
+    let detectedTotal = 0;
+    if (totalLine) {
+      const m = totalLine.match(/\b\d{1,5}(?:[.,]\d{1,2})\b/g);
+      if (m?.length) detectedTotal = parseFloat(m[m.length - 1].replace(',', '.')) || 0;
+    }
+    if (!detectedTotal) {
+      const nums = (raw.match(/\b\d{1,5}(?:[.,]\d{1,2})\b/g) || [])
+        .map(n => parseFloat(n.replace(',', '.')))
+        .filter(n => !isNaN(n) && n > 0 && n < 50000);
+      detectedTotal = nums.length ? Math.max(...nums) : 0;
+    }
 
     const normalAmtEl = document.getElementById('sqNormalAmt');
-    if (normalAmtEl && maxAmt > 0) normalAmtEl.value = maxAmt.toFixed(2);
+    if (normalAmtEl && detectedTotal > 0) normalAmtEl.value = detectedTotal.toFixed(2);
 
-    const invMatch = raw.match(/(?:inv|invoice|bill|no)[:\s#-]*([A-Z0-9-]{3,18})/i);
+    // Clean invoice number only (avoids fragments like "OICE")
+    const invMatch = raw.match(/\b(?:INV|INVOICE)[-\s:#]*([A-Z0-9-]{4,18})\b/i);
     const noteEl = document.getElementById('sqNote');
-    if (noteEl && invMatch) noteEl.value = invMatch[1];
+    if (noteEl && invMatch) noteEl.value = `INV-${invMatch[1].replace(/^INV[-:#]*/i, '')}`;
+
+    // Best-effort handwritten Paid / Bal hint
+    const paidMatch = raw.match(/\bpaid[^\d-]*(-?\d{1,5}(?:[.,]\d{1,2})?)/i);
+    const balMatch = raw.match(/\bbal(?:ance)?[^\d]*(\d{1,5}(?:[.,]\d{1,2})?)/i);
+    const adjEl = document.getElementById('sqAdjAmt');
+    if (adjEl && !adjEl.value) {
+      if (paidMatch) {
+        const p = Math.abs(parseFloat(paidMatch[1].replace(',', '.')) || 0);
+        if (p > 0) {
+          setHandwrittenAdjType('minus');
+          adjEl.value = p.toFixed(2);
+        }
+      } else if (balMatch && detectedTotal > 0) {
+        const b = parseFloat(balMatch[1].replace(',', '.')) || 0;
+        if (b > 0 && b < detectedTotal) {
+          setHandwrittenAdjType('minus');
+          adjEl.value = (detectedTotal - b).toFixed(2);
+        }
+      }
+    }
 
     if (statusEl) statusEl.textContent = 'Detected ✓';
   } catch (e) {

@@ -263,80 +263,130 @@ async function handleBillOcrUpload(file) {
   const statusEl = document.getElementById('ocrStatus');
   if (statusEl) statusEl.textContent = 'Scanning...';
 
+  const parseAmt = (txt) => {
+    const clean = String(txt || '').replace(/,/g, '.').replace(/[^\d.-]/g, '');
+    const n = parseFloat(clean);
+    return Number.isFinite(n) ? n : 0;
+  };
+
   try {
     const { data } = await window.Tesseract.recognize(file, 'eng');
     const raw = String(data?.text || '');
     const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     const rawLower = raw.toLowerCase();
 
-    const cleanTokens = (str) =>
+    // 1. Supplier match (token-based, ignores common company suffixes)
+    const stopWords = new Set(['trading', 'company', 'co', 'wll', 'w.l.l', 'llc', 'ltd', 'inc', 'est', 'qatar', 'doha', 'general', 'stores', 'grocery']);
+    const tokenize = (str) =>
       String(str || '')
         .toLowerCase()
         .replace(/[^a-z0-9\s]/g, ' ')
         .split(/\s+/)
-        .filter(w => w.length >= 3 && !['trading', 'company', 'co', 'wll', 'llc', 'ltd', 'inc'].includes(w));
-
-    const knownSup = (appState.suppliers || []).find(s => {
-      const tokens = cleanTokens(s.name);
-      return tokens.some(t => rawLower.includes(t));
-    });
+        .filter(w => w.length >= 3 && !stopWords.has(w));
 
     const supSelect = document.getElementById('sqSupId');
     const detInput = document.getElementById('sqDetectedSupName');
 
-    if (knownSup && supSelect) {
-      supSelect.value = knownSup.id;
-      if (detInput) detInput.value = '';
-    } else if (detInput) {
-      const headerCandidate = lines.find(l => !/(tax\s*invoice|credit\s*bill|invoice|date|tel|cr[:\s])/i.test(l) && l.length >= 4);
-      if (headerCandidate) detInput.value = headerCandidate.replace(/[^A-Za-z0-9 .&-]/g, '').trim().slice(0, 60);
+    let bestSup = null;
+    let bestScore = 0;
+    for (const s of (appState.suppliers || [])) {
+      const tokens = tokenize(s.name);
+      if (!tokens.length) continue;
+      let score = 0;
+      for (const t of tokens) {
+        if (rawLower.includes(t)) score += (t.length >= 5 ? 2 : 1);
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestSup = s;
+      }
     }
 
-    // Prioritize TOTAL DUE / GRAND TOTAL / INVOICE TOTAL lines
-    const totalLine = lines.find(l => /(total\s*due|grand\s*total|invoice\s*total|net\s*total)/i.test(l));
-    let detectedTotal = 0;
-    if (totalLine) {
-      const m = totalLine.match(/\b\d{1,5}(?:[.,]\d{1,2})\b/g);
-      if (m?.length) detectedTotal = parseFloat(m[m.length - 1].replace(',', '.')) || 0;
+    if (bestSup && bestScore >= 2 && supSelect) {
+      supSelect.value = bestSup.id;
+      if (detInput) detInput.value = '';
+    } else if (detInput) {
+      const headerLine = lines.find(l => {
+        const cleaned = l.replace(/[^A-Za-z0-9 .&-]/g, '').trim();
+        const words = cleaned.split(/\s+/).filter(w => /[A-Za-z]{3,}/.test(w));
+        return (
+          cleaned.length >= 6 &&
+          words.length >= 2 &&
+          !/(tax\s*invoice|credit\s*bill|invoice|bill\s*to|date|tel|cr[:\s]|subtotal|total\s*due|payment|location)/i.test(cleaned)
+        );
+      });
+      detInput.value = headerLine ? headerLine.replace(/[^A-Za-z0-9 .&-]/g, '').trim().slice(0, 60) : '';
     }
+
+    // 2. Total / Credit bill amount (prioritize TOTAL DUE / GRAND TOTAL / NET TOTAL)
+    const totalLine = lines.find(l => /(total\s*due|grand\s*total|invoice\s*total|net\s*total|total\s*amount)/i.test(l));
+    let detectedTotal = 0;
+
+    if (totalLine) {
+      const matches = totalLine.match(/\b\d{1,5}(?:[.,]\d{1,2})\b/g);
+      if (matches?.length) detectedTotal = parseAmt(matches[matches.length - 1]);
+    }
+
+    if (!detectedTotal) {
+      const subLine = lines.find(l => /\bsubtotal\b/i.test(l));
+      if (subLine) {
+        const matches = subLine.match(/\b\d{1,5}(?:[.,]\d{1,2})\b/g);
+        if (matches?.length) detectedTotal = parseAmt(matches[matches.length - 1]);
+      }
+    }
+
     if (!detectedTotal) {
       const nums = (raw.match(/\b\d{1,5}(?:[.,]\d{1,2})\b/g) || [])
-        .map(n => parseFloat(n.replace(',', '.')))
-        .filter(n => !isNaN(n) && n > 0 && n < 50000);
+        .map(parseAmt)
+        .filter(n => n > 0 && n < 50000);
       detectedTotal = nums.length ? Math.max(...nums) : 0;
     }
 
     const normalAmtEl = document.getElementById('sqNormalAmt');
     if (normalAmtEl && detectedTotal > 0) normalAmtEl.value = detectedTotal.toFixed(2);
 
-    // Clean invoice number only (avoids "INV-OICE")
+    // 3. Clean Invoice number (avoids INV-OICE)
     const invMatch = raw.match(/\bINV[-:\s#]*([A-Z0-9-]{4,18})\b/i);
     const noteEl = document.getElementById('sqNote');
     if (noteEl && invMatch) {
       const code = invMatch[1].replace(/^INV[-:#]*/i, '').trim();
-      if (code && !/^OICE$/i.test(code)) noteEl.value = `INV-${code}`;
-    }
-
-    // Best-effort handwritten Paid / Bal hint
-    const paidMatch = raw.match(/\bpaid[^\d-]*(-?\d{1,5}(?:[.,]\d{1,2})?)/i);
-    const balMatch = raw.match(/\bbal(?:ance)?[^\d]*(\d{1,5}(?:[.,]\d{1,2})?)/i);
-    const adjEl = document.getElementById('sqAdjAmt');
-    if (adjEl && !adjEl.value) {
-      if (paidMatch) {
-        const p = Math.abs(parseFloat(paidMatch[1].replace(',', '.')) || 0);
-        if (p > 0) {
-          setHandwrittenAdjType('minus');
-          adjEl.value = p.toFixed(2);
-        }
-      } else if (balMatch && detectedTotal > 0) {
-        const b = parseFloat(balMatch[1].replace(',', '.')) || 0;
-        if (b > 0 && b < detectedTotal) {
-          setHandwrittenAdjType('minus');
-          adjEl.value = (detectedTotal - b).toFixed(2);
-        }
+      if (code && !/^(OICE|NO|NUM)$/i.test(code)) {
+        noteEl.value = `INV-${code}`;
       }
     }
 
+    // 4. Paid / Credit adjustment (printed or handwritten)
+    const adjEl = document.getElementById('sqAdjAmt');
+    const isFullCashPaid = /\b(payment\s*:\s*cash|paid\s*in\s*full|cash\s*paid\s*full)\b/i.test(raw);
+    const paidLine = lines.find(l => /\b(paid|cash\s*paid|amount\s*paid|received|less|discount)\b/i.test(l));
+    const balLine = lines.find(l => /\b(bal(?:ance)?\s*due|balance|bal)\b/i.test(l));
+
+    let paidAmt = 0;
+    if (paidLine) {
+      const m = paidLine.match(/[-−]?\s*\d{1,5}(?:[.,]\d{1,2})?/);
+      if (m) paidAmt = Math.abs(parseAmt(m[0]));
+    }
+
+    let balAmt = 0;
+    if (balLine) {
+      const m = balLine.match(/\d{1,5}(?:[.,]\d{1,2})?/);
+      if (m) balAmt = parseAmt(m[0]);
+    }
+
+    if (adjEl) {
+      if (paidAmt > 0) {
+        setHandwrittenAdjType('minus');
+        adjEl.value = paidAmt.toFixed(2);
+      } else if (isFullCashPaid && detectedTotal > 0) {
+        setHandwrittenAdjType('minus');
+        adjEl.value = detectedTotal.toFixed(2);
+      } else if (balAmt > 0 && detectedTotal > 0 && balAmt < detectedTotal) {
+        setHandwrittenAdjType('minus');
+        adjEl.value = (detectedTotal - balAmt).toFixed(2);
+      }
+    }
+
+    if (typeof updateSupplierQuickPreview === 'function') updateSupplierQuickPreview();
     if (statusEl) statusEl.textContent = 'Detected ✓';
   } catch (e) {
     if (statusEl) statusEl.textContent = 'Manual entry';

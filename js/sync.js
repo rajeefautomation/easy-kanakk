@@ -156,6 +156,32 @@ async function cloudLogout() {
   renderAll();
   showBanner('Logged out');
 }
+async function cloudResetPassword() {
+  const email = document.getElementById('sbEmail')?.value?.trim();
+  if (!email) return showBanner(appState.lang === 'ml' ? 'ഇമെയിൽ നൽകുക' : 'Enter your email first', true);
+  if (!sbClient) return showBanner('Supabase client not loaded', true);
+  try {
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { error } = await sbClient.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) throw error;
+    showBanner(
+      appState.lang === 'ml'
+        ? '📩 പാസ്‌വേർഡ് റീസെറ്റ് ലിങ്ക് ഇമെയിലിലേക്ക് അയച്ചു!'
+        : '📩 Password reset link sent to your email!'
+    );
+  } catch (e) {
+    showBanner('Reset failed: ' + (e.message || ''), true);
+  }
+}
+
+async function cloudUpdatePassword(newPassword) {
+  if (!sbClient) return showBanner('Supabase client not loaded', true);
+  const pw = String(newPassword || '').trim();
+  if (pw.length < 6) return showBanner(appState.lang === 'ml' ? 'കുറഞ്ഞത് 6 അക്ഷരം വേണം' : 'Minimum 6 characters', true);
+  const { error } = await sbClient.auth.updateUser({ password: pw });
+  if (error) return showBanner('Update failed: ' + (error.message || ''), true);
+  showBanner(appState.lang === 'ml' ? '✅ പുതിയ പാസ്‌വേർഡ് സേവ് ചെയ്തു!' : '✅ Password updated!');
+}
 
 async function checkAppVersion() {
   try {

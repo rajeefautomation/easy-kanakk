@@ -153,7 +153,7 @@ function openSupplierQuickEntryModal(mode = 'bill') {
       </div>
 
       <div id="sqNormalBox">
-        <input id="sqNormalAmt" type="number" step="0.01" placeholder="${isMl ? 'ആകെ ബിൽ തുക' : 'Total Bill Amount'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+       <input id="sqNormalAmt" type="number" step="0.01" oninput="updateSupplierQuickPreview()" placeholder="${isMl ? 'ആകെ ബിൽ തുക' : 'Total Bill Amount'}" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
       </div>
 
       <div id="sqSpecialBox" class="hidden space-y-2">
